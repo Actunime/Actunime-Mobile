@@ -38,7 +38,7 @@ export default function SecuritySettings() {
   };
 
   return (
-    <SettingsPage title="Sécurité" description="Change ton mot de passe. Les autres appareils restent connectés ; ferme leurs sessions depuis « Appareils » si besoin.">
+    <SettingsPage title="Sécurité" description="Change ton mot de passe ; les autres appareils restent connectés.">
       {account.isPending ? (
         <Loading />
       ) : account.isError ? (
@@ -61,7 +61,7 @@ export default function SecuritySettings() {
           {problem ? <StatusNote tone="error">{problem}</StatusNote> : null}
           {save.isSuccess ? <StatusNote tone="success">Mot de passe modifié.</StatusNote> : null}
           {save.isError ? <StatusNote tone="error">{errorMessage(save.error)}</StatusNote> : null}
-          <Button label={save.isPending ? 'Enregistrement…' : 'Changer le mot de passe'} disabled={!currentPassword || !newPassword || save.isPending} onPress={submit} />
+          <Button label={save.isPending ? 'Enregistrement…' : 'Changer le mot de passe'} disabled={!currentPassword || !newPassword || save.isPending} reason={!currentPassword ? 'Saisis ton mot de passe actuel.' : !newPassword ? 'Saisis le nouveau mot de passe.' : undefined} onPress={submit} />
         </SettingsCard>
       )}
     </SettingsPage>

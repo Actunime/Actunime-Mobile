@@ -11,7 +11,7 @@ const go = (path: string) => router.push(path as Href);
 /** Paramètres du compte (`/settings` du site) : un écran par section, tous dans l'app. */
 export default function SettingsHub() {
   return (
-    <SettingsPage title="Paramètres" description="Ton profil, tes notifications, qui peut te voir, tes amis et la sécurité du compte.">
+    <SettingsPage title="Paramètres" description="Profil, notifications, confidentialité, amis et sécurité du compte.">
       <SettingsCard>
         <SettingsLink icon={User} label="Modifier mon profil" hint="Photo, bannière, nom affiché et présentation" onPress={() => go('/settings/profile')} />
         <SettingsLink icon={Palette} label="Thème & signature" hint="Pseudo coloré, couleurs, aura de ta photo" onPress={() => go('/settings/theme')} />

@@ -232,17 +232,11 @@ export function BrowserHome({ onOpen, tabCount = 0, onOpenTabs }: Readonly<{ onO
         {sites.length === 0 && items.length === 0 ? (
           <View style={styles.card}>
             <Sheen />
-            <ThemedText type="subtitle">Comment ça marche</ThemedText>
-            {[
-              'Ouvre ton site de lecture ou de streaming avec l’adresse ci-dessus.',
-              'Une barre Actunime apparaît en bas : elle indique l’œuvre et le chapitre ou l’épisode reconnus.',
-              'À la fin, ta liste est mise à jour (ou touche « Marquer comme lu »).',
-              'Ensuite, tes sites et ta dernière lecture se retrouvent ici.',
-            ].map((step, index) => (
-              <ThemedText key={step} type="small" themeColor="textSecondary">
-                {index + 1}. {step}
-              </ThemedText>
-            ))}
+            {/* État vide en une ligne (règle L8) : le mode d'emploi en quatre étapes est devenu cette phrase. */}
+            <ThemedText type="subtitle">Aucun site pour l’instant</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Ouvre ton site de lecture ou de streaming : Actunime reconnaît l’œuvre et met ta liste à jour.
+            </ThemedText>
           </View>
         ) : null}
       </ScrollView>

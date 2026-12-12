@@ -81,7 +81,8 @@ export function StatusNote({ tone, children }: Readonly<{ tone: 'success' | 'err
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  content: { padding: ScreenGutter, gap: 16, paddingBottom: 32 },
+  // Haut à 8 dp : le bouton « Retour » à la même hauteur que sur les fiches et le profil (règle C4).
+  content: { padding: ScreenGutter, paddingTop: 8, gap: 16, paddingBottom: 32 },
   back: {
     flexDirection: 'row',
     alignItems: 'center',

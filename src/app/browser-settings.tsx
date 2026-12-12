@@ -1,12 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Alert, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Share, StyleSheet, Switch, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Screen } from '@/components/screen';
+import { SettingsPage } from '@/components/settings/settings-ui';
 import { Pressable } from '@/components/tap';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Floating, ScreenGutter, Spacing } from '@/constants/theme';
+import { Colors, Floating, Spacing } from '@/constants/theme';
 import { EPISODE_THRESHOLDS, setBrowserSetting, useBrowserSettings, type EpisodeEnd, type IBrowserSettings, type StartPage } from '@/lib/browser-settings';
 import { clearHistory } from '@/lib/browsing';
 import { clearDiagnosticLog, formatDiagnosticLog, getDiagnosticEntries, useDiagnosticEntries } from '@/lib/diagnostic-log';
@@ -104,16 +102,8 @@ export default function BrowserSettingsScreen() {
   const settings = useBrowserSettings();
   const journal = useDiagnosticEntries();
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.back}>
-            <Ionicons name="chevron-back" size={26} color={Colors.text} />
-          </Pressable>
-          <ThemedText type="title" style={styles.title}>
-            Réglages du navigateur
-          </ThemedText>
-        </View>
+    // Même en-tête que les autres réglages (bouton « Retour », titre dessous) : règles C4, M2.
+    <SettingsPage title="Réglages du navigateur">
 
         <View style={styles.section}>
           <ThemedText type="subtitle">Pendant la lecture</ThemedText>
@@ -213,16 +203,11 @@ export default function BrowserSettingsScreen() {
             <Button label="Vider le journal" variant="outline" onPress={clearDiagnosticLog} />
           </View>
         </View>
-      </ScrollView>
-    </Screen>
+      </SettingsPage>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: ScreenGutter, gap: Spacing.four, paddingBottom: Spacing.five },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  back: { width: 44, height: 44, marginLeft: -Spacing.two, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontSize: 28, lineHeight: 34 },
   section: { gap: Spacing.three },
   card: { ...Floating, overflow: 'hidden', padding: Spacing.three, gap: Spacing.three },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 44 },

@@ -268,7 +268,7 @@ export default function ThemeSettings() {
   const setEffect = (patch: Partial<IMemberAppearanceBody['effects']>) => update('effects', { ...draft.effects, ...patch });
 
   return (
-    <SettingsPage title="Thème & signature" description="Ton pseudo, tes couleurs et ton aura, pour toi dans toute l’app et pour ceux qui visitent ton profil. Ce qui se débloque en contribuant s’essaie ici avant d’être enregistré.">
+    <SettingsPage title="Thème & signature" description="Ton pseudo, tes couleurs et ton aura, dans toute l’app et sur ton profil.">
       <Preview draft={draft} tier={data.tier} />
 
       <SettingsCard>

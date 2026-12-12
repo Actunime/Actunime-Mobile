@@ -88,7 +88,7 @@ export default function SupportScreen() {
     Alert.alert('Résilier l’abonnement ?', 'Tes avantages restent actifs jusqu’à la fin de la période déjà payée.', [{ text: 'Garder', style: 'cancel' }, { text: 'Résilier', style: 'destructive', onPress: () => change.mutate('cancel') }]);
 
   return (
-    <SettingsPage title="Soutenir Actunime" description="Actunime est gratuit et le reste. Le Soutien finance le site et débloque la personnalisation, sans rien retirer à personne.">
+    <SettingsPage title="Soutenir Actunime" description="Actunime reste gratuit. Le Soutien finance le site et débloque la personnalisation.">
       {line ? <StatusNote tone="success">{line}</StatusNote> : null}
 
       <SettingsCard>

@@ -69,7 +69,7 @@ export default function ProposeScreen() {
             <DateField allowFuture value={draft.end} onChange={(end) => setDraft({ ...draft, end })} />
           </Field>
           {send.isError ? <StatusNote tone="error">{errorMessage(send.error)}</StatusNote> : null}
-          <Button label={send.isPending ? 'Envoi…' : 'Envoyer la proposition'} disabled={!changed || send.isPending} onPress={() => send.mutate()} />
+          <Button label={send.isPending ? 'Envoi…' : 'Envoyer la proposition'} disabled={!changed || send.isPending} reason={!changed ? 'Modifie au moins un champ pour proposer une correction.' : undefined} onPress={() => send.mutate()} />
           {!changed ? (
             <Txt size="xs" color={Tw.color.mutedForeground}>
               Modifie au moins un champ pour pouvoir envoyer.

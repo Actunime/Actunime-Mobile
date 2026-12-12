@@ -102,7 +102,7 @@ export function SearchSheet({
           returnKeyType="search"
           style={styles.input}
         />
-        <Button label="Rechercher" onPress={search} disabled={!query.trim() || loading} />
+        <Button label="Rechercher" onPress={search} disabled={!query.trim() || loading} reason={!query.trim() ? 'Saisis un titre.' : undefined} />
 
         {loading && <ActivityIndicator color={Colors.primary} />}
         <ScrollView contentContainerStyle={styles.results} keyboardShouldPersistTaps="handled">
@@ -151,7 +151,7 @@ export function SearchSheet({
               placeholderTextColor={Colors.textSecondary}
               style={styles.input}
             />
-            <Button label="Ajouter à ma liste" onPress={submit} disabled={!number.trim()} />
+            <Button label="Ajouter à ma liste" onPress={submit} disabled={!number.trim()} reason={`Indique le numéro du ${unit}.`} />
           </View>
         )}
         {error && (

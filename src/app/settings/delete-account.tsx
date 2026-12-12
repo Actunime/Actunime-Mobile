@@ -42,7 +42,7 @@ export default function DeleteAccountSettings() {
   const ready = reason.trim().length >= MIN_REASON && (!needsPassword || password.length > 0);
 
   return (
-    <SettingsPage title="Supprimer le compte" description="Cette action est définitive une fois le délai passé : liste, favoris et profil disparaissent.">
+    <SettingsPage title="Supprimer le compte" description="Définitif après le délai : liste, favoris et profil disparaissent.">
       {account.isPending || status.isPending ? (
         <Loading />
       ) : account.isError || status.isError ? (
@@ -68,7 +68,13 @@ export default function DeleteAccountSettings() {
             </Txt>
           )}
           {request.isError ? <StatusNote tone="error">{errorMessage(request.error)}</StatusNote> : null}
-          <Button label={request.isPending ? 'Envoi…' : 'Demander la suppression'} disabled={!ready || request.isPending} onPress={confirm} />
+          <Button
+            label={request.isPending ? 'Envoi…' : 'Demander la suppression'}
+            variant="destructive"
+            disabled={!ready || request.isPending}
+            reason={reason.trim().length < MIN_REASON ? `Explique ton départ en ${MIN_REASON} caractères au moins.` : needsPassword && !password ? 'Saisis ton mot de passe pour confirmer.' : undefined}
+            onPress={confirm}
+          />
         </SettingsCard>
       )}
     </SettingsPage>

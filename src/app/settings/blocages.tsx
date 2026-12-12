@@ -19,7 +19,7 @@ export default function BlocksSettings() {
   const rows = blocks.data?.results ?? [];
 
   return (
-    <SettingsPage title="Blocages" description="Les membres que tu as bloqués. Le blocage est silencieux : la personne bloquée n’en est jamais informée.">
+    <SettingsPage title="Blocages" description="Les membres que tu as bloqués. Ils n’en sont jamais informés.">
       {blocks.isPending ? (
         <Loading />
       ) : blocks.isError ? (

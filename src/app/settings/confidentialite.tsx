@@ -26,7 +26,7 @@ export default function PrivacySettings() {
   const current = privacy.data?.profileVisibility ?? 'PUBLIC';
 
   return (
-    <SettingsPage title="Confidentialité" description="Choisis qui peut voir ton profil, tes listes et tes activités. Les niveaux plus restrictifs masquent automatiquement les contenus aux autres.">
+    <SettingsPage title="Confidentialité" description="Qui peut voir ton profil, tes listes et tes activités.">
       {privacy.isPending ? (
         <Loading />
       ) : privacy.isError ? (

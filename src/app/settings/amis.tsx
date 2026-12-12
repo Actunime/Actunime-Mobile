@@ -43,7 +43,7 @@ export default function FriendsSettings() {
   const rows = requests.data?.results ?? [];
 
   return (
-    <SettingsPage title="Mes amis" description="Tes amis, les demandes reçues et envoyées, et la recherche d’un membre à ajouter.">
+    <SettingsPage title="Mes amis" description="Tes amis, les demandes en cours et la recherche d’un membre.">
       <View style={styles.tabs}>
         {(['friends', 'incoming', 'outgoing'] as const).map((value) => (
           <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.tabSelected]}>

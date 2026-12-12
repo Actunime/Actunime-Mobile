@@ -29,7 +29,7 @@ export default function SessionsSettings() {
   const rows = sessions.data ?? [];
 
   return (
-    <SettingsPage title="Appareils" description="Les sessions ouvertes sur le site avec ton compte. Ferme une session que tu ne reconnais pas.">
+    <SettingsPage title="Appareils" description="Les sessions ouvertes avec ton compte. Ferme celle que tu ne reconnais pas.">
       {sessions.isPending ? (
         <Loading />
       ) : sessions.isError ? (
