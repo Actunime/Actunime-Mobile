@@ -13,7 +13,7 @@ import { ReceivedRecommendations } from '@/components/recommendations/received-r
 import { Screen } from '@/components/screen';
 import { ErrorState } from '@/components/states';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Floating, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Colors, Floating, Radius, Spacing } from '@/constants/theme';
 import { mediaId } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { isDisplayableEntry } from '@/lib/entry-media';
@@ -63,7 +63,8 @@ export default function SuiviScreen() {
   const reads = useLastReads();
   const { width: screenWidth } = useWindowDimensions();
   // Une carte par page, l'œuvre suivante dépassant à peine : on voit tout de suite où l'on s'est arrêté.
-  const slideWidth = screenWidth - Spacing.three * 2 - 24;
+  // Largeur de la colonne, pas de l'écran : sur tablette, la carte débordait de la colonne et se coupait (E202).
+  const slideWidth = Math.min(screenWidth, MaxContentWidth) - Spacing.three * 2 - 24;
 
   const watching = useAllMyList('Anime', 'WATCHING');
   const planned = useAllMyList('Anime', 'PLAN_TO_WATCH');
