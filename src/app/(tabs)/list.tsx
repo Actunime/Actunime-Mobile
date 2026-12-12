@@ -1,5 +1,5 @@
 import { CircleX, Clock } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { CardActionButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
@@ -8,9 +8,10 @@ import { KindSwitch, ListStatusStrip, ListViewSwitcher, type ViewMode } from '@/
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
-import { ErrorState, Loading } from '@/components/states';
+import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { LIST_PANE_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useViewMode } from '@/hooks/use-view-mode';
 import type { IListEntry, IMedia, MediaKind } from '@/lib/api';
 import {
@@ -26,6 +27,7 @@ import {
 import { mediaOf } from '@/lib/entry-media';
 import { ANIME_STATUSES, MANGA_STATUSES, STATUS_LABELS } from '@/lib/list-form';
 import { useMetadataNames, useMyEntries, usePatchEntry } from '@/lib/queries';
+import { MediaDetail } from '../media/[kind]/[id]';
 
 const COLUMNS: Record<ViewMode, number> = { grid: 2, dense: 3, list: 1, rows: 1 };
 const GAP: Record<ViewMode, number> = { grid: 12, dense: 8, list: 12, rows: 8 };
@@ -65,6 +67,10 @@ export default function MyListScreen() {
   const [sort, setSort] = useState<IListSort>({});
   const [viewMode, setViewMode] = useViewMode();
   const [sheetId, setSheetId] = useState<string | null>(null);
+  // Deux volets (tablette en paysage, M-9) : l'œuvre affichée à droite ; en grille (tablette en portrait), deux fois plus de colonnes.
+  const { tablet, twoPane, gutter } = useLayout();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const columns = COLUMNS[viewMode] * (tablet && !twoPane ? 2 : 1);
 
   const list = useMyEntries(mediaType);
   const patch = usePatchEntry();
@@ -78,7 +84,13 @@ export default function MyListScreen() {
   const counts = useMemo(() => countByStatus(all), [all]);
   const filtered = useMemo(() => filterListEntries(all, status, query, sort), [all, status, query, sort]);
   const sections = useMemo(() => groupListEntries(filtered, kind, status, query, sort, STATUS_LABELS), [filtered, kind, status, query, sort]);
-  const items = useMemo(() => buildItems(sections, filtered, COLUMNS[viewMode]), [sections, filtered, viewMode]);
+  const items = useMemo(() => buildItems(sections, filtered, columns), [sections, filtered, columns]);
+  // Le volet de droite n'est jamais vide : la première œuvre de la liste filtrée s'y affiche d'office.
+  const firstMediaId = filtered.find((e) => e.mediaId)?.mediaId ?? null;
+  const shownId = selectedId && filtered.some((e) => e.mediaId === selectedId) ? selectedId : firstMediaId;
+  useEffect(() => {
+    if (!twoPane) setSelectedId(null);
+  }, [twoPane]);
   const hasQuery = Object.keys(query).length > 0;
 
   const switchKind = (next: MediaKind) => {
@@ -96,8 +108,10 @@ export default function MyListScreen() {
     const rejected = entry.listEntryStatus === 'REJECTED';
     const manageable = !!entry.media && !!entry.mediaId;
     const id = entry.id;
-    const open = entry.mediaId ? () => openMedia(kind, entry.mediaId as string) : undefined;
-    const edit = () => setSheetId(id);
+    const mediaId = entry.mediaId;
+    const open = mediaId ? () => (twoPane ? setSelectedId(mediaId) : openMedia(kind, mediaId)) : undefined;
+    // En deux volets, toucher une carte affiche sa fiche à droite ; « Gérer dans ma liste » reste sur la fiche.
+    const edit = twoPane && open ? open : () => setSheetId(id);
     const footer = pending ? (
       <View style={[styles.notice, styles.noticePending]}>
         <Clock size={14} color={Tw.color.primary} />
@@ -172,9 +186,7 @@ export default function MyListScreen() {
     </View>
   );
 
-  return (
-    <Screen>
-      {list.isPending ? (
+  const listView = list.isPending ? (
         <>
           {header}
           <Loading />
@@ -186,10 +198,11 @@ export default function MyListScreen() {
         </>
       ) : (
         <FlatList
+          key={`cols-${columns}`}
           data={items}
           keyExtractor={(item) => item.key}
           ListHeaderComponent={header}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingHorizontal: twoPane ? 16 : gutter }]}
           initialNumToRender={8}
           windowSize={7}
           refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => list.refetch()} tintColor={Tw.color.primary} colors={[Tw.color.primary]} progressBackgroundColor={Tw.color.card} />}
@@ -206,11 +219,11 @@ export default function MyListScreen() {
             ) : (
               <View style={[styles.row, { gap: GAP[viewMode], marginBottom: GAP[viewMode] }]}>
                 {item.entries.map((entry) => (
-                  <View key={entry.id} style={styles.cell}>
+                  <View key={entry.id} style={[styles.cell, twoPane && entry.mediaId === shownId && styles.selected]}>
                     {renderCard(entry)}
                   </View>
                 ))}
-                {Array.from({ length: COLUMNS[viewMode] - item.entries.length }, (_, i) => (
+                {Array.from({ length: columns - item.entries.length }, (_, i) => (
                   <View key={`pad-${i}`} style={styles.cell} />
                 ))}
               </View>
@@ -222,6 +235,23 @@ export default function MyListScreen() {
             </Txt>
           }
         />
+      );
+
+  return (
+    <Screen wide>
+      {twoPane ? (
+        <View style={styles.panes}>
+          <View style={styles.listPane}>{listView}</View>
+          <View style={styles.detailPane}>
+            {shownId ? (
+              <MediaDetail key={`${kind}-${shownId}`} kind={kind} id={shownId} embedded />
+            ) : (
+              <EmptyState title="Aucune œuvre à afficher" hint="Ajoute une œuvre depuis la Recherche." />
+            )}
+          </View>
+        </View>
+      ) : (
+        listView
       )}
 
       <ManageEntry
@@ -238,6 +268,11 @@ export default function MyListScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: ScreenGutter, paddingBottom: 24 },
+  panes: { flex: 1, flexDirection: 'row' },
+  listPane: { width: LIST_PANE_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: Tw.color.border },
+  detailPane: { flex: 1, minWidth: 0 },
+  // L'œuvre affichée à droite se repère dans la liste (comme la maquette B).
+  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
   header: { gap: 12, paddingTop: 8, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 12 },

@@ -63,6 +63,9 @@ export function FilterBar({ kind, query, onQueryChange, sort, onSortChange, sort
   const search = useDebounced(text.trim(), 400);
   const [sortOpen, setSortOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Assez de largeur (tablette) : recherche, Trier et Filtres sur une seule ligne (règles M4, M11).
+  const [barWidth, setBarWidth] = useState(0);
+  const oneLine = barWidth >= 560;
 
   useEffect(() => {
     if ((query.search ?? '') !== search) onQueryChange(cleanQuery({ ...query, search }));
@@ -80,8 +83,9 @@ export function FilterBar({ kind, query, onQueryChange, sort, onSortChange, sort
   };
 
   return (
-    <View style={styles.bar}>
-      <View style={styles.searchBox}>
+    <View style={styles.bar} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
+      <View style={oneLine ? styles.oneLine : styles.stacked}>
+      <View style={[styles.searchBox, oneLine && styles.searchOneLine]}>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -100,7 +104,7 @@ export function FilterBar({ kind, query, onQueryChange, sort, onSortChange, sort
           <Search size={16} color={Tw.color.mutedForeground} />
         )}
       </View>
-      <View style={styles.row}>
+      <View style={[styles.row, oneLine && styles.rowOneLine]}>
         <Pressable accessibilityRole="button" onPress={() => setSortOpen(true)} style={[styles.button, styles.sortButton]}>
           <ArrowUpDown size={16} color={Tw.color.foreground} />
           <Txt size="sm" weight="medium">
@@ -124,6 +128,7 @@ export function FilterBar({ kind, query, onQueryChange, sort, onSortChange, sort
             <RotateCcw size={16} color={Tw.color.foreground} />
           </Pressable>
         ) : null}
+      </View>
       </View>
       {badges.length > 0 ? (
         <View style={styles.badges}>
@@ -622,6 +627,10 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, height: 44, paddingVertical: 0, paddingHorizontal: 10, color: Tw.color.foreground, fontFamily: Fonts.regular, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stacked: { gap: 8 },
+  oneLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchOneLine: { flex: 1 },
+  rowOneLine: { width: 320 },
   button: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
   sortButton: { backgroundColor: Tw.color.input, borderRadius: Tw.radius.lg },
   filterButton: { borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.input, backgroundColor: Tw.color.background },

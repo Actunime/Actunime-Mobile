@@ -44,6 +44,8 @@ const SLIDE_PX = 14;
 const FAB_SIZE = 68;
 /** Hauteur de la barre hors zone sûre (`--mobile-nav-height` du site). */
 const BAR_HEIGHT = 68;
+/** Largeur maximale occupée par les entrées de la barre (tablette). */
+const BAR_MAX_WIDTH = 720;
 /** Distance du centre du bouton central au bas de la barre, hors zone sûre : 8 de marge + 2 + demi-bouton. */
 const HUB_FROM_BOTTOM = 8 + 2 + FAB_SIZE / 2;
 
@@ -444,7 +446,14 @@ function MobileNavContent() {
 
   return (
     <>
-      <View style={[styles.bar, !palette.isDefault && { backgroundColor: palette.muted }, { height: BAR_HEIGHT + insets.bottom, paddingBottom: 6 + insets.bottom }]}>
+      <View
+        style={[
+          styles.bar,
+          !palette.isDefault && { backgroundColor: palette.muted },
+          // Grand écran : entrées regroupées au centre (marge symétrique, le bouton central et l'éventail restent au milieu).
+          { height: BAR_HEIGHT + insets.bottom, paddingBottom: 6 + insets.bottom, paddingHorizontal: Math.max(8, (width - BAR_MAX_WIDTH) / 2) },
+        ]}
+      >
         {renderTab(MEMBER_TABS[0]!)}
         {renderTab(MEMBER_TABS[1]!)}
         <View style={styles.hub}>

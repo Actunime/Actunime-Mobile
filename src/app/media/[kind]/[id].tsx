@@ -114,6 +114,22 @@ function MemberAvatar({ member, size }: Readonly<{ member: IMediaFollowerEntry['
  */
 export default function MediaScreen() {
   const { kind, id } = useLocalSearchParams<{ kind: MediaKind; id: string }>();
+  return <MediaDetail kind={kind} id={id} />;
+}
+
+/** Hors d'un écran à part (volet de droite en deux volets) : ni zone sûre, ni bouton « Retour ». */
+function EmbeddedPage({ children }: Readonly<{ children: React.ReactNode; edges?: unknown }>) {
+  return <View style={styles.flex}>{children}</View>;
+}
+
+/**
+ * Fiche d'une œuvre. `embedded` : affichée dans le volet de droite de Ma liste ou de la Recherche (tablette en paysage,
+ * décision M-9). Sur une largeur d'au moins 600 dp, l'affiche passe à gauche, titre et données à droite (règle L10).
+ */
+export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: MediaKind; id: string; embedded?: boolean }>) {
+  const Page = embedded ? EmbeddedPage : Screen;
+  const [width, setWidth] = useState(0);
+  const wide = width >= 600;
   const media = useMedia(kind, id);
   const mediaType = kind === 'manga' ? 'Manga' : 'Anime';
   const mine = useMyEntries(mediaType);
@@ -132,7 +148,8 @@ export default function MediaScreen() {
   const [reportOpen, setReportOpen] = useState(false);
   const [recommendOpen, setRecommendOpen] = useState(false);
   const recommendations = useRecommendationsAvailable();
-  const insets = useSafeAreaInsets();
+  const safeInsets = useSafeAreaInsets();
+  const insets = embedded ? { ...safeInsets, top: 0 } : safeInsets;
   const scroll = useRef<ScrollView>(null);
   // voile sous la barre d'état dès que le contenu défile dessous (sinon l'heure et les icônes se mêlent au texte)
   const [scrolled, setScrolled] = useState(false);
@@ -163,10 +180,10 @@ export default function MediaScreen() {
 
   if (media.isPending || media.isError) {
     return (
-      <Screen>
-        <View style={[styles.topBack, { paddingTop: insets.top + 8 }]}>{back}</View>
+      <Page>
+        {embedded ? null : <View style={[styles.topBack, { paddingTop: insets.top + 8 }]}>{back}</View>}
         {media.isPending ? <Loading /> : <ErrorState error={media.error} onRetry={() => media.refetch()} />}
-      </Screen>
+      </Page>
     );
   }
 
@@ -281,9 +298,10 @@ export default function MediaScreen() {
   const trackItems = anime ? carouselOf('tracks') : [];
 
   return (
-    <Screen edges={[]}>
+    <Page edges={[]}>
       <ScrollView
         ref={scroll}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         contentContainerStyle={styles.content}
         scrollEventThrottle={32}
         onScroll={(e) => {
@@ -304,8 +322,9 @@ export default function MediaScreen() {
             </Defs>
             <Rect x="0" y="0" width="1" height="1" fill="url(#hero)" />
           </Svg>
-          <View style={[styles.heroBack, { top: insets.top + 8 }]}>{back}</View>
-          <View style={[styles.heroBody, { paddingTop: insets.top + 64 }]}>
+          {embedded ? null : <View style={[styles.heroBack, { top: insets.top + 8 }]}>{back}</View>}
+          <View style={[styles.heroBody, { paddingTop: insets.top + (embedded ? 24 : 64) }, wide && styles.heroBodyWide]}>
+            <View style={wide ? styles.heroRow : styles.heroColumn}>
             <View style={styles.poster}>
               {data.posterUrl ? (
                 <Image source={{ uri: data.posterUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
@@ -315,12 +334,12 @@ export default function MediaScreen() {
                 <BookOpen size={48} color={Tw.color.mutedForeground} />
               )}
             </View>
-            {sagaItems.length > 0 ? (
+            {!wide && sagaItems.length > 0 ? (
               <View style={styles.saga}>
                 <CardCarousel items={sagaItems} kind={kind} width={112} />
               </View>
             ) : null}
-            <View style={styles.titleBlock}>
+            <View style={[styles.titleBlock, wide && styles.titleBlockWide]}>
               <View>
                 <Txt size="xl" weight="bold" leading={1.25} numberOfLines={3}>
                   {data.title?.original}
@@ -385,6 +404,12 @@ export default function MediaScreen() {
                 </Pressable>
               ) : null}
             </View>
+            </View>
+            {wide && sagaItems.length > 0 ? (
+              <View style={styles.saga}>
+                <CardCarousel items={sagaItems} kind={kind} width={112} />
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -740,7 +765,7 @@ export default function MediaScreen() {
           })}
         </View>
       </BottomSheet>
-    </Screen>
+    </Page>
   );
 }
 
@@ -766,6 +791,11 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden', backgroundColor: Tw.color.muted, borderTopLeftRadius: Tw.radius.lg, borderTopRightRadius: Tw.radius.lg },
   heroBack: { position: 'absolute', top: 44, left: 12, zIndex: 2 },
   heroBody: { paddingHorizontal: ScreenGutter, paddingTop: 96, paddingBottom: 12, gap: 16 },
+  heroBodyWide: { paddingHorizontal: 24 },
+  heroColumn: { gap: 16 },
+  // Écran large : affiche à gauche, titre et données à droite (règle L10).
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
+  titleBlockWide: { flex: 1, minWidth: 0 },
   poster: {
     alignSelf: 'center',
     width: 208,
