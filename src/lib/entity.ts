@@ -43,6 +43,15 @@ export const entityName = (entity?: IRelated | null): string => entity?.name?.or
 export const entityImage = (entity?: IRelated | null): string | null =>
   entity?.avatarUrl ?? entity?.coverUrl ?? entity?.logoUrl ?? null;
 
+/** Initiales d'un nom (deux mots au plus) : visuel d'une société sans logo, au lieu d'une icône générique (L10). */
+export function initialsOf(name: string): string {
+  const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  return words
+    .slice(0, 2)
+    .map((word) => word[0]!.toUpperCase())
+    .join('');
+}
+
 /** Pastille sous le nom : rôle d'un personnage, type d'une musique ou d'une société. */
 export function entityBadge(kind: EntityKind, entity?: IRelated | null): string | undefined {
   if (!entity) return undefined;

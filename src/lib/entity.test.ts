@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ENTITY_SECTIONS, entityBadge, entityImage, entityInfoRows, entityName, voiceLine, voicesOfLink } from './entity';
+import { ENTITY_SECTIONS, entityBadge, entityImage, entityInfoRows, entityName, initialsOf, voiceLine, voicesOfLink } from './entity';
 
 describe('entityName / entityImage', () => {
   it('prend le nom d’origine, ou « Sans nom »', () => {
@@ -80,5 +80,17 @@ describe('doubleurs d’un personnage dans une œuvre (ADR-026)', () => {
     expect(voicesOfLink(link)).toHaveLength(3);
     expect(voiceLine(link)).toBe('Voix : A, B…');
     expect(voiceLine({})).toBeUndefined();
+  });
+});
+
+describe('initialsOf', () => {
+  it('prend la première lettre des deux premiers mots', () => {
+    expect(initialsOf('Kyoto Animation')).toBe('KA');
+    expect(initialsOf('studio pierrot co')).toBe('SP');
+  });
+  it('ignore la ponctuation et garde un seul mot', () => {
+    expect(initialsOf('A-1 Pictures')).toBe('A1');
+    expect(initialsOf('MAPPA')).toBe('M');
+    expect(initialsOf('')).toBe('');
   });
 });
