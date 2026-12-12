@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { useLayout } from '@/hooks/use-layout';
 import { Pressable } from '@/components/tap';
 import { usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
@@ -10,11 +11,16 @@ import { ScreenGutter, Tw, alpha } from '@/constants/theme';
 import { cardOverride } from '@/lib/palette';
 
 /** Page de réglages : retour, titre, explication, contenu qui défile. */
-export function SettingsPage({ title, description, children }: Readonly<{ title: string; description?: string; children: React.ReactNode }>) {
+/**
+ * Page de réglages. `wide` : toute la largeur, pour une page de cartes et de listes (Communauté, Contributeurs) ; un
+ * formulaire de réglages garde la colonne de lecture.
+ */
+export function SettingsPage({ title, description, wide = false, children }: Readonly<{ title: string; description?: string; wide?: boolean; children: React.ReactNode }>) {
   const palette = usePalette();
+  const { gutter } = useLayout();
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Screen wide={wide}>
+      <ScrollView contentContainerStyle={[styles.content, wide && { paddingHorizontal: gutter }]} keyboardShouldPersistTaps="handled">
         <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/settings'))} style={[styles.back, !palette.isDefault && { backgroundColor: palette.input }]}>
           <ArrowLeft size={16} color={Tw.color.foreground} />
           <Txt size="sm">Retour</Txt>

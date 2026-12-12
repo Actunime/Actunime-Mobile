@@ -32,7 +32,7 @@ import {
 } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Pressable } from '@/components/tap';
@@ -43,7 +43,7 @@ import { SOON_OPACITY, showSoon } from '@/lib/soon';
 import { RecommendSheet } from '@/components/recommendations/recommend-sheet';
 import { ReportSheet } from '@/components/report/report-sheet';
 import { MediaActivitiesSection, MediaEpisodesSection, MediaStatsSection } from '@/components/media/media-extras';
-import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, STATUS_PILL, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, STATUS_PILL, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
@@ -122,12 +122,22 @@ function EmbeddedPage({ children }: Readonly<{ children: React.ReactNode; edges?
   return <View style={styles.flex}>{children}</View>;
 }
 
+/** Écran à part : toute la largeur (tablette : affiche à gauche, sections sur deux colonnes en paysage). */
+function FullPage({ children, edges }: Readonly<{ children: React.ReactNode; edges?: Edge[] }>) {
+  return (
+    <Screen wide edges={edges}>
+      {children}
+    </Screen>
+  );
+}
+
 /**
  * Fiche d'une œuvre. `embedded` : affichée dans le volet de droite de Ma liste ou de la Recherche (tablette en paysage,
- * décision M-9). Sur une largeur d'au moins 600 dp, l'affiche passe à gauche, titre et données à droite (règle L10).
+ * décision M-9). Sur une largeur d'au moins 600 dp, l'affiche passe à gauche, titre et données à droite ; dès 900 dp, les sections
+ * vont sur deux colonnes (règle L10).
  */
 export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: MediaKind; id: string; embedded?: boolean }>) {
-  const Page = embedded ? EmbeddedPage : Screen;
+  const Page = embedded ? EmbeddedPage : FullPage;
   const [width, setWidth] = useState(0);
   const wide = width >= 600;
   const media = useMedia(kind, id);
@@ -458,7 +468,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
           </View>
         </View>
 
-        <View style={styles.sections}>
+        <SectionGrid columns={width >= 900 ? 2 : 1} style={[styles.sections, wide && styles.sectionsWide]}>
           {synopsis ? (
             <SectionCard title="Synopsis" icon={BookOpen}>
               <Txt
@@ -737,7 +747,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
               </View>
             )
           ) : null}
-        </View>
+        </SectionGrid>
       </ScrollView>
       {scrolled ? (
         <View pointerEvents="none" style={[styles.statusVeil, { height: insets.top }]} />
@@ -846,7 +856,8 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg },
   favorite: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 10, borderRadius: Tw.radius.lg },
   iconSeparator: { marginLeft: 8, paddingLeft: 8, borderLeftWidth: 1, borderColor: Tw.color.border },
-  sections: { gap: 16, paddingTop: 20, paddingHorizontal: ScreenGutter },
+  sections: { paddingTop: 20, paddingHorizontal: ScreenGutter },
+  sectionsWide: { paddingHorizontal: 24 },
   linkPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border },
   company: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: Tw.radius.md, backgroundColor: Tw.color.card },
   companyLogo: { width: 32, height: 32, borderRadius: Tw.radius.md, backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

@@ -12,14 +12,16 @@ import { ListViewSwitcher, type ViewMode } from '@/components/list/list-controls
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
-import { ErrorState } from '@/components/states';
+import { EmptyState, ErrorState } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { LIST_PANE_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useViewMode } from '@/hooks/use-view-mode';
 import { mediaId, type IListEntry, type IMedia, type MediaKind } from '@/lib/api';
 import { SEARCH_TYPES, isSearchType, type SearchType } from '@/lib/search-types';
 import { DEFAULT_SEARCH_SORT, SEARCH_SORT_FIELDS, SEARCH_SORT_LABELS, type IListQuery, type IListSort } from '@/lib/list-filter';
 import { useCatalogSearch, useMetadataNames, useMyEntries, usePatchEntry, useTrending } from '@/lib/queries';
+import { MediaDetail } from '../media/[kind]/[id]';
 
 const COLUMNS: Record<ViewMode, number> = { grid: 2, dense: 3, list: 1, rows: 1 };
 const GAP: Record<ViewMode, number> = { grid: 12, dense: 8, list: 12, rows: 8 };
@@ -41,6 +43,10 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
   const [viewMode, setViewMode] = useViewMode();
   const [trending, setTrending] = useState<Period | null>(null);
   const [manageId, setManageId] = useState<string | null>(null);
+  // Deux volets en paysage tablette (M-9), colonnes doublées en portrait tablette.
+  const { tablet, twoPane, gutter } = useLayout();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const columns = COLUMNS[viewMode] * (tablet && !twoPane ? 2 : 1);
 
   const search = useCatalogSearch(kind, { query, sort, limit: 20, onlyVerified: true });
   const trend = useTrending(kind, trending ?? '7d', trending !== null);
@@ -69,18 +75,22 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
       .filter((g): g is NonNullable<typeof g> => !!g);
 
   const rows = useMemo(() => {
-    const columns = COLUMNS[viewMode];
     const out: IMedia[][] = [];
     for (let i = 0; i < results.length; i += columns) out.push(results.slice(i, i + columns));
     return out;
-  }, [results, viewMode]);
+  }, [results, columns]);
+  // Le volet de droite n'est jamais vide : le premier résultat s'y affiche d'office.
+  const shownId = selectedId && results.some((m) => mediaId(m) === selectedId) ? selectedId : results[0] ? mediaId(results[0]) : null;
+  useEffect(() => {
+    if (!twoPane) setSelectedId(null);
+  }, [twoPane]);
 
   const manageMedia = manageId ? results.find((m) => mediaId(m) === manageId) ?? null : null;
 
   const renderCard = (media: IMedia) => {
     const id = mediaId(media);
     const entry = entryOf(media);
-    const open = () => openMedia(kind, id);
+    const open = () => (twoPane ? setSelectedId(id) : openMedia(kind, id));
     const manage = () => setManageId(id);
     const action = (
       <CardActionButton
@@ -162,13 +172,13 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
     </View>
   );
 
-  return (
-    <Screen>
+  const listView = (
       <FlatList
+        key={`cols-${columns}`}
         data={loading || error ? [] : rows}
         keyExtractor={(row) => row.map(mediaId).join('-')}
         ListHeaderComponent={header}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingHorizontal: twoPane ? 16 : gutter }]}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={6}
         onEndReached={() => !trending && search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
@@ -176,11 +186,11 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
         renderItem={({ item }) => (
           <View style={[styles.row, { gap: GAP[viewMode], marginBottom: GAP[viewMode] }]}>
             {item.map((media) => (
-              <View key={mediaId(media)} style={styles.cell}>
+              <View key={mediaId(media)} style={[styles.cell, twoPane && mediaId(media) === shownId && styles.selected]}>
                 {renderCard(media)}
               </View>
             ))}
-            {Array.from({ length: COLUMNS[viewMode] - item.length }, (_, i) => (
+            {Array.from({ length: columns - item.length }, (_, i) => (
               <View key={`pad-${i}`} style={styles.cell} />
             ))}
           </View>
@@ -198,6 +208,24 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
         }
         ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator color={Tw.color.primary} /> : null}
       />
+  );
+
+  return (
+    <Screen wide>
+      {twoPane ? (
+        <View style={styles.panes}>
+          <View style={styles.listPane}>{listView}</View>
+          <View style={styles.detailPane}>
+            {shownId ? (
+              <MediaDetail key={`${kind}-${shownId}`} kind={kind} id={shownId} embedded />
+            ) : (
+              <EmptyState title={loading ? 'Recherche en cours…' : 'Aucun résultat à afficher'} />
+            )}
+          </View>
+        </View>
+      ) : (
+        listView
+      )}
       <ManageEntry
         kind={kind}
         media={manageMedia}
@@ -247,6 +275,10 @@ const styles = StyleSheet.create({
   period: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Tw.radius.md },
   periodOn: { backgroundColor: Tw.color.background },
   row: { flexDirection: 'row' },
+  panes: { flex: 1, flexDirection: 'row' },
+  listPane: { width: LIST_PANE_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: Tw.color.border },
+  detailPane: { flex: 1, minWidth: 0 },
+  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
   cell: { flex: 1, minWidth: 0 },
   loading: { paddingVertical: 48 },
   empty: { paddingVertical: 32, textAlign: 'center' },

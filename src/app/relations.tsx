@@ -7,6 +7,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { openEntity } from '@/components/entity/open-entity';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
+import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
@@ -89,6 +90,9 @@ type IEntityItemKind = 'anime' | 'manga' | EntityKind;
  * personnes, personnages, musiques d'une entité. Défilement infini, chaque ligne mène à l'écran de l'app.
  */
 export default function RelationsScreen() {
+  // Tablette : toute la largeur, deux colonnes en portrait, trois en paysage (M-9).
+  const { tablet, landscape, gutter } = useLayout();
+  const columns = tablet ? (landscape ? 3 : 2) : 1;
   const { scope, kind, id, what } = useLocalSearchParams<{ scope: 'media' | 'entity'; kind: string; id: string; what: string }>();
   const fromMedia = scope === 'media' && MEDIA_WHAT.includes(what as MediaWhat);
   const section = scope === 'entity' ? ENTITY_SECTIONS[kind as EntityKind]?.find((candidate) => candidate.relation === what) : undefined;
@@ -119,8 +123,8 @@ export default function RelationsScreen() {
   const title = fromMedia ? MEDIA_RELATION_TITLES[what as MediaWhat] : (section?.title ?? 'Liste');
 
   return (
-    <Screen>
-      <View style={styles.header}>
+    <Screen wide>
+      <View style={[styles.header, { paddingHorizontal: gutter }]}>
         <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
           <ArrowLeft size={16} color={Tw.color.foreground} />
           <Txt size="sm">Retour</Txt>
@@ -143,16 +147,19 @@ export default function RelationsScreen() {
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <FlatList
+          key={`cols-${columns}`}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? styles.columns : undefined}
           data={rows}
           keyExtractor={(row) => row.key}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           onEndReachedThreshold={0.6}
           onEndReached={() => {
             if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
           }}
           ListEmptyComponent={<EmptyState title="Rien à afficher" />}
           ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator color={Tw.color.primary} style={styles.footer} /> : null}
-          renderItem={({ item }) => <Row row={item} />}
+          renderItem={({ item }) => (columns > 1 ? <View style={{ flex: 1 / columns }}><Row row={item} /></View> : <Row row={item} />)}
         />
       )}
     </Screen>
@@ -212,6 +219,7 @@ const styles = StyleSheet.create({
   },
   title: { flexShrink: 1 },
   list: { paddingHorizontal: ScreenGutter, paddingBottom: 120, gap: 8 },
+  columns: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 8, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card },
   thumb: { width: 48, height: 48, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 2 },

@@ -13,7 +13,9 @@ import { ReceivedRecommendations } from '@/components/recommendations/received-r
 import { Screen } from '@/components/screen';
 import { ErrorState } from '@/components/states';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Colors, Floating, Radius, Spacing } from '@/constants/theme';
+import { Colors, Floating, Radius, Spacing } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+import { SectionGrid } from '@/components/media/detail-parts';
 import { mediaId } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { isDisplayableEntry } from '@/lib/entry-media';
@@ -62,9 +64,11 @@ export default function SuiviScreen() {
   const [selectedDay, setSelectedDay] = useState(0);
   const reads = useLastReads();
   const { width: screenWidth } = useWindowDimensions();
-  // Une carte par page, l'œuvre suivante dépassant à peine : on voit tout de suite où l'on s'est arrêté.
-  // Largeur de la colonne, pas de l'écran : sur tablette, la carte débordait de la colonne et se coupait (E202).
-  const slideWidth = Math.min(screenWidth, MaxContentWidth) - Spacing.three * 2 - 24;
+  const { tablet, landscape, gutter } = useLayout();
+  // Une carte par page sur téléphone (deux en portrait tablette, trois en paysage), la suivante dépassant à peine :
+  // on voit tout de suite où l'on s'est arrêté. Calculé sur la largeur de la page, la carte ne sort jamais de l'écran.
+  const perPage = tablet ? (landscape ? 3 : 2) : 1;
+  const slideWidth = (screenWidth - gutter * 2 - 24 - Spacing.three * (perPage - 1)) / perPage;
 
   const watching = useAllMyList('Anime', 'WATCHING');
   const planned = useAllMyList('Anime', 'PLAN_TO_WATCH');
@@ -108,9 +112,9 @@ export default function SuiviScreen() {
   const day = week[selectedDay];
 
   return (
-    <Screen>
+    <Screen wide>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.primary} />}
       >
         <ThemedText type="title">Mon suivi</ThemedText>
@@ -148,7 +152,7 @@ export default function SuiviScreen() {
 
             {behind.length > 0 && (
               <Section title="À rattraper" hint={`${behind.length} anime${behind.length > 1 ? 's' : ''} en retard`}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideWidth + Spacing.three} decelerationRate="fast" contentContainerStyle={styles.carousel} style={styles.carouselScroll}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideWidth + Spacing.three} decelerationRate="fast" contentContainerStyle={[styles.carousel, { paddingHorizontal: gutter }]} style={{ marginHorizontal: -gutter }}>
                   {behind.slice(0, 5).map((item) => (
                     <EntrySlide
                       key={item.entry.id}
@@ -165,7 +169,7 @@ export default function SuiviScreen() {
 
             {resume.length > 0 && (
               <Section title="Reprendre">
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideWidth + Spacing.three} decelerationRate="fast" contentContainerStyle={styles.carousel} style={styles.carouselScroll}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideWidth + Spacing.three} decelerationRate="fast" contentContainerStyle={[styles.carousel, { paddingHorizontal: gutter }]} style={{ marginHorizontal: -gutter }}>
                   {resume.map((entry) => (
                     <EntrySlide key={entry.id} kind={entry.mediaType === 'Manga' ? 'manga' : 'anime'} entry={entry} read={readOf(entry, reads)} width={slideWidth} />
                   ))}
@@ -173,6 +177,7 @@ export default function SuiviScreen() {
               </Section>
             )}
 
+            <SectionGrid columns={tablet && landscape ? 2 : 1} gap={Spacing.four}>
             <Section title="Ma semaine" hint="Les animes de ma liste qui sortent cette semaine">
               {/* Les sept jours tiennent sur la largeur : jamais de défilement horizontal pour un débordement. */}
               <View style={styles.days}>
@@ -239,6 +244,7 @@ export default function SuiviScreen() {
               </ThemedText>
               <Button label="Bientôt disponible" variant="outline" disabled />
             </View>
+            </SectionGrid>
           </>
         )}
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
@@ -264,7 +270,6 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   footer: { textAlign: 'center' },
-  carouselScroll: { marginHorizontal: -Spacing.three },
   carousel: { gap: Spacing.three, paddingHorizontal: Spacing.three },
 });
 

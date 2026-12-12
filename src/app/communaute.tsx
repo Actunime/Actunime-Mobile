@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { openMedia } from '@/components/media-row';
+import { SectionGrid } from '@/components/media/detail-parts';
 import { SettingsCard, SettingsPage } from '@/components/settings/settings-ui';
+import { useLayout } from '@/hooks/use-layout';
 import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
@@ -49,13 +51,15 @@ function MediaLines({ items, right }: Readonly<{ items: IMediaLine[]; right: (in
 /** Communauté (`/communaute` du site) : les chiffres de la période, ce qui se regarde en ce moment et les classements. */
 export default function CommunityScreen() {
   const [period, setPeriod] = useState<Period>('7d');
+  // Tablette : compteurs sur une ligne, classements en colonnes (M-9).
+  const { tablet, landscape } = useLayout();
   const stats = useQuery({ queryKey: ['community', 'stats', period], queryFn: () => api.getCommunityStats(period), staleTime: 5 * 60_000 });
   const watching = useQuery({ queryKey: ['community', 'watching'], queryFn: () => api.getCommunityNowWatching(8), staleTime: 5 * 60_000 });
   const added = useQuery({ queryKey: ['community', 'rank', 'most-added', period], queryFn: () => api.getCommunityRankings('most-added', period, 8), staleTime: 5 * 60_000 });
   const rising = useQuery({ queryKey: ['community', 'rank', 'rising', period], queryFn: () => api.getCommunityRankings('rising', period, 8), staleTime: 5 * 60_000 });
 
   return (
-    <SettingsPage title="Communauté" description="Ce que les membres suivent en ce moment sur Actunime.">
+    <SettingsPage wide title="Communauté" description="Ce que les membres suivent en ce moment sur Actunime.">
       <View style={styles.chips}>
         {PERIODS.map((p) => (
           <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: period === p.id }} onPress={() => setPeriod(p.id)} style={[styles.chip, period === p.id && styles.chipOn]}>
@@ -72,15 +76,16 @@ export default function CommunityScreen() {
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
         <View style={styles.grid}>
-          <Counter value={stats.data.week.episodesWatched} label="épisodes vus" />
-          <Counter value={stats.data.week.chaptersRead} label="chapitres lus" />
-          <Counter value={stats.data.week.listUpdates} label="mises à jour" />
-          <Counter value={stats.data.activeMembers} label="membres actifs" />
-          <Counter value={stats.data.newMembers} label="nouveaux membres" />
-          <Counter value={stats.data.membersOnline} label="en ligne" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.episodesWatched} label="épisodes vus" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.chaptersRead} label="chapitres lus" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.listUpdates} label="mises à jour" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.activeMembers} label="membres actifs" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.newMembers} label="nouveaux membres" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.membersOnline} label="en ligne" />
         </View>
       )}
 
+      <SectionGrid columns={tablet ? (landscape ? 3 : 2) : 1}>
       <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
         {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
       </Section>
@@ -90,13 +95,14 @@ export default function CommunityScreen() {
       <Section title="En hausse" query={rising}>
         {rising.data ? <MediaLines items={rising.data.items} right={(i) => `${rising.data!.items[i]!.delta > 0 ? '+' : ''}${rising.data!.items[i]!.delta}`} /> : null}
       </Section>
+      </SectionGrid>
     </SettingsPage>
   );
 }
 
-function Counter({ value, label }: Readonly<{ value: number; label: string }>) {
+function Counter({ value, label, perRow }: Readonly<{ value: number; label: string; perRow: number }>) {
   return (
-    <View style={styles.counter}>
+    <View style={[styles.counter, { width: `${Math.floor(100 / perRow) - 3}%` }]}>
       <Txt size="xl" weight="bold">
         {value.toLocaleString('fr-FR')}
       </Txt>
@@ -124,7 +130,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  counter: { width: '47%', flexGrow: 1, padding: 12, borderRadius: Tw.radius.md, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: Tw.color.border, gap: 2 },
+  counter: { flexGrow: 1, padding: 12, borderRadius: Tw.radius.md, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: Tw.color.border, gap: 2 },
   lines: { gap: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   rank: { width: 20, textAlign: 'center' },

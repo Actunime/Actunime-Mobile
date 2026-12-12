@@ -13,9 +13,10 @@ import { AvatarAura } from '@/components/member/avatar-aura';
 import { BioContent } from '@/components/member/bio-content';
 import { ProfileSocial } from '@/components/member/profile-social';
 import { PaletteProvider, ThemeBackdrop, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
-import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
+import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { MemberActions } from '@/components/member/member-actions';
 import { Pressable } from '@/components/tap';
@@ -223,6 +224,12 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
   const { auth } = useAuth();
   const profile = useMemberProfile(username);
   const [tab, setTab] = useState<MemberTab>(initialTab);
+  // Tablette : toute la largeur, liste et favoris sur deux colonnes, sections en colonnes (M-9).
+  const { tablet, gutter } = useLayout();
+  const columns = tablet ? 2 : 1;
+  // Deux colonnes : la marge de l'écran au bord, une demi-marge entre les colonnes.
+  const cellPadding = (index: number) =>
+    columns === 1 ? { paddingHorizontal: gutter } : index % 2 === 0 ? { paddingLeft: gutter, paddingRight: gutter / 2 } : { paddingLeft: gutter / 2, paddingRight: gutter };
   const [status, setStatus] = useState<ListStatusFilter>('ALL');
   const [favoriteType, setFavoriteType] = useState<FavoriteType | 'ALL'>('ALL');
 
@@ -325,7 +332,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
         </View>
       ) : null}
       {tab === 'profil' ? (
-        <View style={styles.sections}>
+        <SectionGrid columns={tablet ? 2 : 1} style={[styles.sections, { paddingHorizontal: gutter }]}>
           {blocked ? (
             <SectionCard title="Profil privé" icon={Lock}>
               <Txt size="sm" color={Tw.color.mutedForeground}>
@@ -377,10 +384,10 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
               ) : null}
             </>
           )}
-        </View>
+        </SectionGrid>
       ) : null}
       {tab === 'stats' ? (
-        <View style={styles.sections}>
+        <SectionGrid columns={tablet ? 2 : 1} style={[styles.sections, { paddingHorizontal: gutter }]}>
           {stats.isPending ? (
             <Loading />
           ) : stats.data ? (
@@ -422,7 +429,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
           ) : (
             <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
           )}
-        </View>
+        </SectionGrid>
       ) : null}
     </View>
   );
@@ -433,8 +440,10 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
     <PaletteProvider palette={palette}>
     <View style={[styles.themeRoot, { backgroundColor: palette.backgroundImage ? '#000000' : palette.background }]}>
     <ThemeBackdrop palette={palette} />
-    <Screen edges={[]}>
+    <Screen edges={[]} wide>
       <FlatList<IListEntry | IFavoriteTarget>
+        key={`cols-${columns}`}
+        numColumns={columns}
         data={isList ? (entries as (IListEntry | IFavoriteTarget)[]) : tab === 'favoris' ? favoriteTargets : []}
         keyExtractor={(item, index) => ('kind' in item ? `${item.kind}:${item.id}` : (item.id ?? String(index)))}
         ListHeaderComponent={header}
@@ -454,9 +463,9 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
             <Loading />
           ) : null
         }
-        renderItem={({ item }) =>
+        renderItem={({ item, index }) =>
           isList ? (
-            <View style={styles.card}>
+            <View style={[styles.card, cellPadding(index), tablet && styles.cardHalf]}>
               <MediaDetailedCard
                 kind={listKind}
                 media={(item as IListEntry).media as IMedia}
@@ -467,7 +476,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
               />
             </View>
           ) : (
-            <View style={styles.card}>
+            <View style={[styles.card, cellPadding(index), tablet && styles.cardHalf]}>
               <FavoriteRow target={item as IFavoriteTarget} />
             </View>
           )
@@ -521,6 +530,7 @@ const styles = StyleSheet.create({
   sections: { paddingHorizontal: ScreenGutter, gap: 16 },
   list: { paddingBottom: 120 },
   card: { paddingHorizontal: ScreenGutter, paddingTop: 12 },
+  cardHalf: { flex: 1 / 2 },
   favRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 8, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card },
   favThumb: { width: 48, height: 48, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingVertical: 16 },

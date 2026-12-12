@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { ExternalLink, Play, type LucideIcon } from 'lucide-react-native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Sheen } from '@/components/ui/sheen';
 import { Pressable } from '@/components/tap';
@@ -13,6 +14,39 @@ import { NEWS_TYPE_LABELS, newsCover } from '@/lib/media';
 import { cardOverride } from '@/lib/palette';
 
 /** Bloc de section de la fiche (`SectionCard` : `Card` `bg-card py-4`, en-tête `px-4` avec icône et compteur). */
+/**
+ * Sections d'une page : une colonne, ou plusieurs sur un écran large (tablette, règle L10, décision M-9). En colonnes,
+ * les sections se répartissent à tour de rôle, l'ordre de lecture restant celui du téléphone ; chaque colonne part du
+ * haut du bloc, si bien qu'une position mesurée dans une section reste relative au bloc.
+ */
+export function SectionGrid({ columns, gap = 16, style, children }: Readonly<{ columns: number; gap?: number; style?: StyleProp<ViewStyle>; children: ReactNode }>) {
+  const items = flattenSections(children).map((item, index) => <Fragment key={index}>{item}</Fragment>);
+  // Jamais de colonne vide : une section seule prend toute la largeur.
+  const count = Math.min(columns, items.length);
+  if (count <= 1) return <View style={[{ gap }, style]}>{items}</View>;
+  return (
+    <View style={[gridStyles.row, { gap }, style]}>
+      {Array.from({ length: count }, (_, column) => (
+        <View key={column} style={[gridStyles.column, { gap }]}>
+          {items.filter((_, index) => index % count === column)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Les sections d'un fragment (`<>…</>` conditionnel) comptent une par une. */
+function flattenSections(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flattenSections(child.props.children) : [child],
+  );
+}
+
+const gridStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  column: { flex: 1, minWidth: 0 },
+});
+
 export function SectionCard({
   title,
   icon: Icon,

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SettingsPage } from '@/components/settings/settings-ui';
+import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
@@ -17,6 +18,8 @@ const KEY = ['notifications'] as const;
 
 /** Notifications (`/notifications` du site) : la liste, « tout marquer lu », et les demandes d'ami traitables sur place. */
 export default function NotificationsScreen() {
+  // Tablette : toute la largeur, éléments sur deux colonnes (M-9).
+  const { tablet } = useLayout();
   const client = useQueryClient();
   const list = useInfiniteQuery({
     queryKey: [...KEY, 'list'],
@@ -51,7 +54,7 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <SettingsPage title="Notifications" description={unread > 0 ? `${unread} non lue${unread > 1 ? 's' : ''}` : 'Tout est à jour.'}>
+    <SettingsPage wide title="Notifications" description={unread > 0 ? `${unread} non lue${unread > 1 ? 's' : ''}` : 'Tout est à jour.'}>
       <View style={styles.bar}>
         <Button label="Tout marquer lu" variant="outline" disabled={unread === 0 || readAll.isPending} onPress={() => readAll.mutate()} />
         <Button label="Effacer les lues" variant="outline" disabled={clean.isPending} onPress={() => clean.mutate()} />
@@ -67,7 +70,7 @@ export default function NotificationsScreen() {
       ) : items.length === 0 ? (
         <EmptyState title="Aucune notification" hint="Les demandes d'ami, sorties d'épisodes et réponses à tes propositions arrivent ici." />
       ) : (
-        <View style={styles.list}>
+        <View style={[styles.list, tablet && styles.listWide]}>
           {items.map((notification) => {
             const isFriendRequest = notification.type === 'FRIEND_REQUEST_RECEIVED' && !notification.read && !!notification.metadata?.friendshipId;
             const actor = notification.actor;
@@ -76,7 +79,7 @@ export default function NotificationsScreen() {
                 key={notification.id}
                 accessibilityRole="button"
                 onPress={() => open(notification)}
-                style={[styles.item, !notification.read && styles.unread]}
+                style={[styles.item, !notification.read && styles.unread, tablet && styles.half]}
               >
                 <View style={styles.icon}>
                   {notification.read ? <CheckCheck size={18} color={Tw.color.mutedForeground} /> : <Bell size={18} color={Tw.color.primary} />}
@@ -116,6 +119,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   gear: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
   list: { gap: 10 },
+  listWide: { flexDirection: 'row', flexWrap: 'wrap' },
+  half: { width: '48%', flexGrow: 1 },
   item: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   unread: { borderColor: alpha(Tw.color.primary, 0.5), backgroundColor: alpha(Tw.color.primary, 0.08) },
   icon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },

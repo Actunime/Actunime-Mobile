@@ -6,6 +6,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CardCarousel, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
+import { SectionGrid } from '@/components/media/detail-parts';
+import { useLayout } from '@/hooks/use-layout';
 import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
@@ -117,6 +119,8 @@ function SeasonSection({ title, icon, period }: Readonly<{ title: string; icon: 
  * « dans ma liste » et plateformes, puis les animes de la saison en cours et de la suivante.
  */
 export function AgendaScreen() {
+  // Tablette : jours sur deux colonnes ; en paysage, le calendrier du mois à côté des sorties du jour (M-9).
+  const { tablet, landscape, gutter } = useLayout();
   const agenda = useAgendaAnimes();
   const mine = useMyEntries('Anime');
   const [view, setView] = useState<View_>('week');
@@ -165,8 +169,8 @@ export function AgendaScreen() {
   };
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+    <Screen wide>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
         <View style={styles.title}>
           <Calendar size={26} color={Tw.color.primary} />
           <Txt size="2xl" weight="bold">
@@ -206,9 +210,9 @@ export function AgendaScreen() {
         ) : agenda.isError ? (
           <ErrorState error={agenda.error} onRetry={() => void agenda.refetch()} />
         ) : view === 'week' ? (
-          <View style={styles.days}>{days.map(dayBlock)}</View>
+          <SectionGrid columns={tablet ? 2 : 1}>{days.map(dayBlock)}</SectionGrid>
         ) : (
-          <View style={styles.days}>
+          <SectionGrid columns={tablet && landscape ? 2 : 1}>
             <View style={styles.grid}>
               {WEEKDAY_INITIALS.map((initial, index) => (
                 <View key={`${initial}-${index}`} style={styles.cell}>
@@ -242,7 +246,7 @@ export function AgendaScreen() {
               })}
             </View>
             {dayBlock(selected)}
-          </View>
+          </SectionGrid>
         )}
 
         <View style={styles.seasons}>
@@ -274,7 +278,6 @@ const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card },
   navLabel: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  days: { gap: 16 },
   day: { gap: 8 },
   occurrence: { flexDirection: 'row', gap: 12, padding: 8, minHeight: 72, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: 'transparent' },
   occurrenceMine: { borderColor: alpha(Tw.color.green500, 0.5) },

@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowLeft, Building2, ExternalLink, Info, Music, User, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/states';
@@ -18,6 +19,7 @@ import {
   entityImage,
   entityInfoRows,
   entityName,
+  initialsOf,
   type IEntitySection,
 } from '@/lib/entity';
 import { formatLabel, linkLabel, mediaTitle } from '@/lib/media';
@@ -25,6 +27,7 @@ import { useEntity, useEntityRelation } from '@/lib/queries';
 import { openEntity, openEntityRelations } from './open-entity';
 
 const ICONS: Record<EntityKind, LucideIcon> = { character: User, person: User, track: Music, company: Building2 };
+
 
 /** Un lien externe quitte Actunime : il s'ouvre dans le navigateur de lecture de l'app. */
 const openExternal = (url: string) => router.navigate({ pathname: '/reading', params: { url, t: String(Date.now()) } });
@@ -79,6 +82,10 @@ function RelationSection({ kind, id, section }: Readonly<{ kind: EntityKind; id:
 export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: string }>) {
   const entity = useEntity(kind, id);
   const Icon = ICONS[kind];
+  // Musique sans visuel : l'affiche de la première œuvre où elle passe (même requête que la section « Diffusée dans »).
+  const animes = useEntityRelation(kind, id, 'animes', kind === 'track');
+  const [width, setWidth] = useState(0);
+  const wide = width >= 600;
 
   const back = (
     <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
@@ -89,7 +96,7 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
 
   if (entity.isPending || entity.isError || !entity.data) {
     return (
-      <Screen>
+      <Screen wide>
         <View style={styles.topBack}>{back}</View>
         {entity.isPending ? <Loading /> : <ErrorState error={entity.error ?? new Error('Introuvable')} onRetry={() => void entity.refetch()} />}
       </Screen>
@@ -97,15 +104,16 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
   }
 
   const data = entity.data;
-  const image = entityImage(data);
+  const image = entityImage(data) ?? (kind === 'track' ? (animes.data?.results[0]?.posterUrl ?? null) : null);
+  const initials = kind === 'company' ? initialsOf(entityName(data)) : '';
   const badge = entityBadge(kind, data);
   const rows = entityInfoRows(kind, data);
   const links = (data.links ?? []).filter((link) => /^https?:\/\//.test(link.url));
   const alias = data.name?.alias?.filter(Boolean) ?? [];
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+    <Screen wide>
+      <ScrollView contentContainerStyle={styles.content} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <View style={styles.topBack}>{back}</View>
 
         {data.verified === false ? (
@@ -116,20 +124,24 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
           </View>
         ) : null}
 
-        <View style={styles.hero}>
+        <View style={[styles.hero, wide && styles.heroWide]}>
           <View style={styles.visual}>
             {image ? (
               <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit={kind === 'company' ? 'contain' : 'cover'} transition={150} />
+            ) : initials ? (
+              <Txt size="2xl" weight="bold" color={Tw.color.mutedForeground} style={styles.initials}>
+                {initials}
+              </Txt>
             ) : (
               <Icon size={48} color={Tw.color.mutedForeground} />
             )}
           </View>
-          <View style={styles.titleBlock}>
-            <Txt size="xl" weight="bold" leading={1.25} style={styles.centered}>
+          <View style={[styles.titleBlock, wide && styles.titleBlockWide]}>
+            <Txt size="xl" weight="bold" leading={1.25} style={!wide && styles.centered}>
               {entityName(data)}
             </Txt>
             {alias.length > 0 ? (
-              <Txt size="sm" color={Tw.color.mutedForeground} style={styles.centered}>
+              <Txt size="sm" color={Tw.color.mutedForeground} style={!wide && styles.centered}>
                 {alias.join(', ')}
               </Txt>
             ) : null}
@@ -138,12 +150,12 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
         </View>
 
         {data.description ? (
-          <Txt size="sm" color={Tw.color.mutedForeground} style={styles.description}>
+          <Txt size="sm" color={Tw.color.mutedForeground} style={[styles.description, wide && styles.gutterWide]}>
             {data.description}
           </Txt>
         ) : null}
 
-        <View style={styles.sections}>
+        <SectionGrid columns={width >= 900 ? 2 : 1} style={[styles.sections, wide && styles.gutterWide]}>
           {rows.length > 0 ? (
             <SectionCard title="Informations" icon={Info}>
               {rows.map((row, index) => (
@@ -170,7 +182,7 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
           {ENTITY_SECTIONS[kind].map((section) => (
             <RelationSection key={section.relation} kind={kind} id={id} section={section} />
           ))}
-        </View>
+        </SectionGrid>
       </ScrollView>
     </Screen>
   );
@@ -199,6 +211,11 @@ const styles = StyleSheet.create({
     backgroundColor: alpha(Tw.color.amber500, 0.1),
   },
   hero: { alignItems: 'center', gap: 16, paddingHorizontal: ScreenGutter },
+  // Écran large : visuel à gauche, nom et pastille à droite (règle L10).
+  heroWide: { flexDirection: 'row', alignItems: 'flex-end', gap: 24, paddingHorizontal: 24 },
+  titleBlockWide: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  gutterWide: { paddingHorizontal: 24 },
+  initials: { fontSize: 48, lineHeight: 56 },
   visual: {
     width: 176,
     height: 176,
@@ -211,7 +228,7 @@ const styles = StyleSheet.create({
   titleBlock: { alignItems: 'center', gap: 6 },
   centered: { textAlign: 'center' },
   description: { paddingHorizontal: ScreenGutter, paddingTop: 16 },
-  sections: { paddingHorizontal: ScreenGutter, paddingTop: 16, gap: 16 },
+  sections: { paddingHorizontal: ScreenGutter, paddingTop: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   linkPill: {
     flexDirection: 'row',
