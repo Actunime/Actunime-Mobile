@@ -220,3 +220,6 @@ const styles = StyleSheet.create({
   voiceName: { flexShrink: 1 },
   footer: { paddingVertical: 16 },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

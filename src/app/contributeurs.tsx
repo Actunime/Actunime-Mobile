@@ -107,3 +107,6 @@ const styles = StyleSheet.create({
   tier: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   dot: { width: 12, height: 12, borderRadius: 6 },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

@@ -72,7 +72,8 @@ export default function SupportScreen() {
       </SettingsPage>
     );
   }
-  if (availability.isError || status.isError) {
+  // Une réponse vide se traite comme une erreur affichée, jamais comme un plantage (R1).
+  if (availability.isError || status.isError || !availability.data || !status.data) {
     return (
       <SettingsPage title="Soutenir Actunime">
         <ErrorState error={availability.error ?? status.error ?? new Error('Offre indisponible')} onRetry={() => { void availability.refetch(); void status.refetch(); }} />
@@ -162,3 +163,6 @@ const styles = StyleSheet.create({
   offerHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   highlight: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Tw.radius.full, backgroundColor: alpha(Tw.color.green400, 0.12) },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

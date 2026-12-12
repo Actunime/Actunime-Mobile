@@ -130,3 +130,6 @@ const styles = StyleSheet.create({
   rank: { width: 20, textAlign: 'center' },
   thumb: { width: 36, height: 50, borderRadius: 6, overflow: 'hidden', backgroundColor: Tw.color.muted },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

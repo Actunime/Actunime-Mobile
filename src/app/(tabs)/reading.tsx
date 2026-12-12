@@ -87,3 +87,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hidden: { display: 'none' },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

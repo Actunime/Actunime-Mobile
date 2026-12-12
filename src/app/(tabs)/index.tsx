@@ -265,3 +265,6 @@ const styles = StyleSheet.create({
   carouselScroll: { marginHorizontal: -Spacing.three },
   carousel: { gap: Spacing.three, paddingHorizontal: Spacing.three },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

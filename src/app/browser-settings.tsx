@@ -233,3 +233,6 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: Colors.primaryForeground },
   rowText: { flex: 1, gap: Spacing.half },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

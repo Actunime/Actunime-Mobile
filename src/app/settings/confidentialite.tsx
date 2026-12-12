@@ -71,3 +71,6 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, marginTop: 2, borderRadius: 10, borderWidth: 2, borderColor: Tw.color.mutedForeground },
   radioSelected: { borderColor: Tw.color.primary, backgroundColor: Tw.color.primary },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

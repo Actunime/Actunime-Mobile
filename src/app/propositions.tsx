@@ -85,3 +85,6 @@ const styles = StyleSheet.create({
   list: { gap: 8 },
   item: { gap: 3, padding: 12, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

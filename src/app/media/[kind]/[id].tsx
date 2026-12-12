@@ -834,3 +834,6 @@ const styles = StyleSheet.create({
   tabList: { paddingHorizontal: 16, paddingBottom: 24, gap: 4 },
   tabItem: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.lg, paddingHorizontal: 16, paddingVertical: 14 },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

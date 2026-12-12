@@ -397,3 +397,6 @@ const styles = StyleSheet.create({
   preview: { borderRadius: Tw.radius.xl, padding: 16, gap: 12, overflow: 'hidden' },
   previewCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, paddingLeft: 24, borderRadius: Tw.radius.xl, borderWidth: 1 },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

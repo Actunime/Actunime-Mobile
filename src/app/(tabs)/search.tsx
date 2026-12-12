@@ -251,3 +251,6 @@ const styles = StyleSheet.create({
   loading: { paddingVertical: 48 },
   empty: { paddingVertical: 32, textAlign: 'center' },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

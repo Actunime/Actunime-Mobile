@@ -250,3 +250,6 @@ const styles = StyleSheet.create({
   noticePending: { borderColor: alpha(Tw.color.primary, 0.4), backgroundColor: alpha(Tw.color.primary, 0.1) },
   noticeRejected: { borderColor: alpha(Tw.color.destructive, 0.4), backgroundColor: alpha(Tw.color.destructive, 0.1) },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';

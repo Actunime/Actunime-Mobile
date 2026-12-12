@@ -88,3 +88,6 @@ const styles = StyleSheet.create({
   chip: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
 });
+
+/** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
+export { RouteError as ErrorBoundary } from '@/components/route-error';
