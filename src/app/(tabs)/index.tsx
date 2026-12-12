@@ -48,7 +48,8 @@ function Tile({ value, label, warn }: Readonly<{ value: string | number; label: 
       <ThemedText type="title" style={[styles.tileValue, warn ? { color: Colors.warning } : null]}>
         {value}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
+      {/* Une ligne qui se réduit : un mot long (« Aujourd'hui ») ne se coupe jamais au milieu sur 320 dp. */}
+      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
         {label}
       </ThemedText>
     </View>

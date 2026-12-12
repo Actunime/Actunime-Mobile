@@ -128,7 +128,8 @@ export function DateField({ value, onChange, allowFuture }: Readonly<IDateFieldP
 
 const styles = StyleSheet.create({
   field: { gap: Spacing.two },
-  fieldHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  // Écran étroit (320 dp) : l'indication passe sous le libellé au lieu de le chevaucher.
+  fieldHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8 },
   stack: { gap: Spacing.two },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

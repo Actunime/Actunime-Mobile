@@ -265,8 +265,9 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: ScreenGutter, paddingBottom: 24 },
   header: { gap: 12, paddingVertical: 12, marginBottom: 16, borderBottomWidth: 1, borderColor: Tw.color.border },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, flexShrink: 1 },
+  // Écran étroit : les outils passent sous le titre plutôt que de le couper au milieu d'un mot.
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  title: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, flexShrink: 0 },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   trend: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   trendOn: { backgroundColor: Tw.color.orange500, borderColor: Tw.color.orange500 },

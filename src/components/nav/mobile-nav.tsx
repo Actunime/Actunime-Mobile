@@ -437,7 +437,7 @@ function MobileNavContent() {
         style={({ pressed }) => [styles.tab, active && styles.tabActive, active && !palette.isDefault && { backgroundColor: alpha(palette.primary, 0.16) }, pressed && styles.tabPressed]}
       >
         <LogoIcon name={tab.icon} size={24} />
-        <Text style={[styles.tabLabel, !palette.isDefault && { color: palette.mutedForeground }, active && { color: palette.primary }]} numberOfLines={1}>
+        <Text style={[styles.tabLabel, !palette.isDefault && { color: palette.mutedForeground }, active && { color: palette.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {tab.label}
         </Text>
       </Pressable>
@@ -597,7 +597,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     backgroundColor: Colors.backgroundElement,
   },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 14, paddingVertical: 6 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 3 },
   tabPressed: { opacity: 0.55 },
   tabActive: { backgroundColor: 'rgba(0, 153, 255, 0.16)' },
   tabLabel: { fontFamily: Fonts.medium, fontSize: 12, color: Colors.textSecondary },
