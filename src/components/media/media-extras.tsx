@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Activity, BarChart3, PlayCircle } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,7 +11,8 @@ import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
-import { plainDescribe, timeAgo } from '@/lib/notifications';
+import { parseDescribe } from '@/lib/activity-describe';
+import { timeAgo } from '@/lib/notifications';
 import { signatureNameColor } from '@/lib/signature';
 
 interface ISectionProps {
@@ -112,7 +113,17 @@ export function MediaActivitiesSection({ kind, id, onLayout }: Readonly<ISection
         <View style={styles.stack}>
           {items.map((activity) => (
             <View key={activity.id} style={styles.item}>
-              <Txt size="sm">{plainDescribe(activity.describe || activity.action)}</Txt>
+              <Txt size="sm">
+                {parseDescribe(activity.describe || activity.action).map((segment, index) =>
+                  segment.route ? (
+                    <Txt key={index} size="sm" weight="semibold" color={Tw.color.primary} accessibilityRole="link" onPress={() => router.push(segment.route as Href)}>
+                      {segment.text}
+                    </Txt>
+                  ) : (
+                    segment.text
+                  ),
+                )}
+              </Txt>
               <Txt size="xs" color={Tw.color.mutedForeground}>
                 {activity.author?.displayName ? <Txt size="xs" weight="semibold" color={signatureNameColor(activity.author.signature) ?? Tw.color.mutedForeground}>{activity.author.displayName}</Txt> : null}
                 {activity.author?.displayName ? ' · ' : ''}
