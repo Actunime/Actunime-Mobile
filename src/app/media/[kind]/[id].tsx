@@ -393,12 +393,12 @@ export default function MediaScreen() {
             <View style={styles.warningText}>
               <CircleAlert size={20} color={Tw.color.amber500} />
               <Txt size="sm" weight="medium" color={Tw.color.amber500} style={styles.flex}>
-                Les informations de cette page sont incompletes.
+                Les informations de cette page sont incomplètes.
               </Txt>
             </View>
             <Pressable onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.warningButton}>
               <Txt size="xs" weight="medium" color="#000">
-                Completer
+                Compléter
               </Txt>
             </Pressable>
           </View>
