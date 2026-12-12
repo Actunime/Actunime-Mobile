@@ -16,7 +16,7 @@ export function EntrySlide({ kind, entry, note, read, width }: Readonly<{ kind: 
     <View style={[styles.slide, { width }]}>
       <EntryCard kind={kind} entry={entry} note={note} />
       {read ? (
-        <Button label={`Continuer · ${unit} ${read.number} · ${read.host}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: read.url, t: String(Date.now()) } })} />
+        <Button label={`Continuer · ${unit} ${read.number}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: read.url, t: String(Date.now()) } })} />
       ) : null}
     </View>
   );

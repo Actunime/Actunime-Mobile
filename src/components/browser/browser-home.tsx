@@ -65,11 +65,11 @@ function ResumeCard({ item, onOpen }: Readonly<{ item: IResumable; onOpen: (url:
             {item.title}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {unit} {item.read.number} · {item.read.host} · {agoLabel(item.read.at)}
+            {unit} {item.read.number} · {agoLabel(item.read.at)}
           </ThemedText>
         </View>
       </Pressable>
-      <Button label={`Reprendre · ${unit.toLowerCase()} ${item.read.number}`} onPress={() => onOpen(item.read.url)} />
+      <Button label={`Continuer · ${unit.toLowerCase()} ${item.read.number}`} onPress={() => onOpen(item.read.url)} />
     </View>
   );
 }
@@ -232,11 +232,18 @@ export function BrowserHome({ onOpen, tabCount = 0, onOpenTabs }: Readonly<{ onO
         {sites.length === 0 && items.length === 0 ? (
           <View style={styles.card}>
             <Sheen />
-            {/* État vide en une ligne (règle L8) : le mode d'emploi en quatre étapes est devenu cette phrase. */}
-            <ThemedText type="subtitle">Aucun site pour l’instant</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Ouvre ton site de lecture ou de streaming : Actunime reconnaît l’œuvre et met ta liste à jour.
-            </ThemedText>
+            {/* Premier lancement : comment ça marche, jamais où aller (aucun site proposé ni préréglé, règle M-13). */}
+            <ThemedText type="subtitle">Comment ça marche</ThemedText>
+            {FIRST_STEPS.map((step, index) => (
+              <View key={step} style={styles.step}>
+                <View style={styles.stepNumber}>
+                  <ThemedText type="smallBold">{index + 1}</ThemedText>
+                </View>
+                <ThemedText type="small" style={styles.flex}>
+                  {step}
+                </ThemedText>
+              </View>
+            ))}
           </View>
         ) : null}
       </ScrollView>
@@ -244,7 +251,11 @@ export function BrowserHome({ onOpen, tabCount = 0, onOpenTabs }: Readonly<{ onO
   );
 }
 
+const FIRST_STEPS = ['Ouvre le site de ton choix, ou fais une recherche', 'Lis ou regarde normalement', 'Actunime reconnaît l’œuvre et fait avancer ta liste ; tu confirmes d’un toucher'];
+
 const styles = StyleSheet.create({
+  step: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  stepNumber: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.backgroundSelected },
   content: { padding: ScreenGutter, gap: Spacing.four, paddingBottom: Spacing.five },
   flex: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
