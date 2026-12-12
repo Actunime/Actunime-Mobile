@@ -193,12 +193,13 @@ export function AgendaScreen() {
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        {/* Les filtres vont à la ligne : jamais de défilement horizontal pour un débordement. */}
+        <View style={styles.filters}>
           <Chip label="Dans ma liste" selected={onlyMine} onPress={() => setOnlyMine((value) => !value)} accent={Tw.color.green500} />
           {AGENDA_PLATFORMS.map((name) => (
             <Chip key={name} label={name} selected={platform === name} onPress={() => setPlatform((current) => (current === name ? null : name))} />
           ))}
-        </ScrollView>
+        </View>
 
         {agenda.isPending ? (
           <Loading />
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   content: { padding: ScreenGutter, gap: 16, paddingBottom: 32 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', gap: 8 },
-  filters: { gap: 8 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 44,
     paddingHorizontal: 14,

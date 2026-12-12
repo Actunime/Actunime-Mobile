@@ -174,7 +174,8 @@ export default function SuiviScreen() {
             )}
 
             <Section title="Ma semaine" hint="Les animes de ma liste qui sortent cette semaine">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+              {/* Les sept jours tiennent sur la largeur : jamais de défilement horizontal pour un débordement. */}
+              <View style={styles.days}>
                 {week.map((entry, index) => (
                   <Pressable
                     key={entry.date.toISOString()}
@@ -192,7 +193,7 @@ export default function SuiviScreen() {
                     </ThemedText>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </View>
               {day && day.items.length > 0 ? (
                 day.items.map((item) => (
                   <MediaRow key={mediaId(item.media)} kind="anime" media={item.media} subtitle={`${dayLabel(day.date)} ${timeLabel(item.at)}`} />
@@ -255,8 +256,8 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: Spacing.two },
   tile: { flex: 1, padding: Spacing.two, borderRadius: Radius.medium, backgroundColor: 'rgba(255, 255, 255, 0.04)' },
   tileValue: { fontSize: 26, lineHeight: 30 },
-  days: { gap: Spacing.two },
-  day: { width: 56, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium },
+  days: { flexDirection: 'row', gap: 6 },
+  day: { flex: 1, minWidth: 0, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium },
   daySelected: { backgroundColor: Colors.input },
   bar: { height: 12, flexDirection: 'row', gap: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: Colors.background },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three, rowGap: Spacing.one },

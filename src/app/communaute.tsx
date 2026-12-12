@@ -82,10 +82,10 @@ export default function CommunityScreen() {
       )}
 
       <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
-        {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membres`} /> : null}
+        {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
       </Section>
       <Section title="Les plus ajoutés" query={added}>
-        {added.data ? <MediaLines items={added.data.items} right={(i) => `${added.data!.items[i]!.count} ajouts`} /> : null}
+        {added.data ? <MediaLines items={added.data.items} right={(i) => `${added.data!.items[i]!.count} ajout${added.data!.items[i]!.count > 1 ? 's' : ''}`} /> : null}
       </Section>
       <Section title="En hausse" query={rising}>
         {rising.data ? <MediaLines items={rising.data.items} right={(i) => `${rising.data!.items[i]!.delta > 0 ? '+' : ''}${rising.data!.items[i]!.delta}`} /> : null}

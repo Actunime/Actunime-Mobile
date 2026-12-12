@@ -137,7 +137,8 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
         <View style={styles.badges}>
           {badges.map((entry) => {
             const color = entry.badge?.color ?? Tw.color.primary;
-            return <Pill key={entry.id ?? entry.badge?.id} label={entry.badge!.label} color={color} background={alpha(color, 0.12)} border={alpha(color, 0.35)} />;
+            // Fond sombre sous la teinte : la pastille reste lisible sur une bannière ou une image de thème chargée (L1).
+            return <Pill key={entry.id ?? entry.badge?.id} label={entry.badge!.label} color={color} background={alpha('#000000', 0.6)} border={alpha(color, 0.6)} />;
           })}
         </View>
       ) : null}
@@ -149,7 +150,8 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
 function Tabs({ tabs, active, onChange }: Readonly<{ tabs: MemberTab[]; active: MemberTab; onChange: (tab: MemberTab) => void }>) {
   const palette = usePalette();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
+    // Les onglets vont à la ligne : jamais de défilement horizontal pour un débordement.
+    <View style={styles.tabs} accessibilityRole="tablist">
       {tabs.map((tab) => {
         const Icon = TAB_ICONS[tab];
         const selected = tab === active;
@@ -168,7 +170,7 @@ function Tabs({ tabs, active, onChange }: Readonly<{ tabs: MemberTab[]; active: 
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -309,7 +311,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
         </View>
       ) : null}
       {tab === 'favoris' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        <View style={styles.tabs}>
           {FAVORITE_FILTERS.map((filter) => {
             const selected = filter.id === favoriteType;
             return (
@@ -320,7 +322,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
       ) : null}
       {tab === 'profil' ? (
         <View style={styles.sections}>
@@ -502,7 +504,7 @@ const styles = StyleSheet.create({
   counters: { flexDirection: 'row', gap: 24 },
   counter: { alignItems: 'flex-start' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tabs: { paddingHorizontal: ScreenGutter, paddingVertical: 12, gap: 8 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: ScreenGutter, paddingVertical: 12, gap: 8 },
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
