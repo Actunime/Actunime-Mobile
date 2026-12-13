@@ -7,7 +7,7 @@ import { Pressable } from '@/components/tap';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { MediaRail } from '@/components/media-rail';
-import { CardActionButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
+import { CardListButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
 import { FilterBar } from '@/components/list/filter-bar';
 import { EntityDirectory } from '@/components/entity/entity-directory';
 import { MemberDirectory } from '@/components/member/member-directory';
@@ -23,7 +23,7 @@ import { useViewMode } from '@/hooks/use-view-mode';
 import { mediaId, type IListEntry, type IMedia, type MediaKind } from '@/lib/api';
 import { SEARCH_TYPES, isSearchType, type SearchType } from '@/lib/search-types';
 import { DEFAULT_SEARCH_SORT, SEARCH_SORT_FIELDS, SEARCH_SORT_LABELS, type IListQuery, type IListSort } from '@/lib/list-filter';
-import { useCatalogSearch, useMetadataNames, useMyEntries, usePatchEntry, useSeasonAnimes, useTrending } from '@/lib/queries';
+import { useCatalogSearch, useMetadataNames, useMyEntries, useSeasonAnimes, useTrending } from '@/lib/queries';
 import { MediaDetail } from '../media/[kind]/[id]';
 
 /** Le type en pastilles libellées sous le titre, qui vont à la ligne (E208). */
@@ -70,7 +70,6 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
   const search = useCatalogSearch(kind, { query, sort, limit: 20, onlyVerified: true });
   const trend = useTrending(kind, trending ?? '7d', trending !== null);
   const mine = useMyEntries(kind === 'anime' ? 'Anime' : 'Manga');
-  const patch = usePatchEntry();
 
   const results = useMemo(
     () => (trending ? (trend.data ?? []) : (search.data?.pages.flatMap((page) => page.results) ?? [])),
@@ -111,14 +110,7 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
     const entry = entryOf(media);
     const open = () => (twoPane ? setSelectedId(id) : openMedia(kind, id));
     const manage = () => setManageId(id);
-    const action = (
-      <CardActionButton
-        icon={entry ? 'edit' : 'add'}
-        label={entry ? 'Modifier dans ma liste' : 'Ajouter à ma liste'}
-        variant="secondary"
-        onPress={manage}
-      />
-    );
+    const action = <CardListButton entry={entry} onPress={manage} />;
     if (viewMode === 'grid' || viewMode === 'dense') {
       return <MediaGridCard kind={kind} media={media} entry={entry} onPress={open} dense={viewMode === 'dense'} />;
     }
@@ -130,9 +122,8 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
         entry={entry}
         onPress={open}
         genres={genresOf(media)}
+        result
         action={action}
-        onListChange={entry ? (p) => patch.mutate({ entry, patch: p }) : undefined}
-        onListEdit={entry ? manage : undefined}
       />
     );
   };

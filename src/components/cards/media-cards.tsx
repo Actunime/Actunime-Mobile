@@ -11,7 +11,7 @@ import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw, alpha, Floating } from '@/constants/theme';
 import type { IFriendEntry, IListEntry, IMedia, MediaKind } from '@/lib/api';
-import { STATUS_LABELS } from '@/lib/list-form';
+import { STATUS_LABELS, entryShortLabel } from '@/lib/list-form';
 import { LIST_STATUS_BAR, MEDIA_STATUS_BG } from '@/lib/list-status';
 import { cardOverride } from '@/lib/palette';
 import { signatureNameColor, signatureRing } from '@/lib/signature';
@@ -369,7 +369,28 @@ export function CardActionButton({
   );
 }
 
+/** « Ajouter » libellé, ou mon statut (« En cours · ép. 3 ») quand l'œuvre est dans ma liste (E208). */
+export function CardListButton({ entry, onPress }: Readonly<{ entry?: IListEntry | null; onPress: () => void }>) {
+  const label = entry ? entryShortLabel(entry) : 'Ajouter';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={entry ? `Modifier dans ma liste : ${label}` : 'Ajouter à ma liste'}
+      onPress={onPress}
+      hitSlop={4}
+      style={[styles.listButton, entry ? styles.listButtonIn : null]}
+    >
+      {entry ? <Pencil size={14} color={Tw.color.primary} /> : <Plus size={16} color={Tw.color.primaryForeground} />}
+      <Txt size="sm" weight="medium" numberOfLines={1} color={entry ? Tw.color.primary : Tw.color.primaryForeground}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
 interface IDetailedCardProps extends ICardBaseProps {
+  /** Résultat de recherche : une ligne « Série · 12 ép. · 2026 », les genres sur une ligne et l'action (E208). */
+  result?: boolean;
   /** Genres déjà résolus (noms). */
   genres?: { id: string | number; name: string }[];
   /** Ma liste : la carte entière ouvre le tiroir et ne garde que la gestion (titre, format, progression, statut). */
@@ -400,12 +421,13 @@ export function MediaDetailedCard({
   onListEdit,
   action,
   footer,
+  result,
 }: Readonly<IDetailedCardProps>) {
   const palette = usePalette();
   const anime = kind === 'anime';
   const total = totalOf(kind, media);
   const aired = airedFor(kind, media);
-  const showBand = !!entry && (!!onListChange || !!onListEdit);
+  const showBand = !result && !!entry && (!!onListChange || !!onListEdit);
   const compact = !!manage && showBand;
   const status = media.status;
   const sourceLabel = media.source ? SOURCE_LABELS[media.source] : null;
@@ -432,7 +454,18 @@ export function MediaDetailedCard({
           </Txt>
           {entry ? <FriendsPill entry={entry} kind={kind} /> : null}
         </View>
-        {compact ? (
+        {result ? (
+          <>
+            <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
+              {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null, media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null].filter(Boolean).join(' · ')}
+            </Txt>
+            {(genres ?? []).length > 0 ? (
+              <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
+                {(genres ?? []).map((genre) => genre.name).join(' · ')}
+              </Txt>
+            ) : null}
+          </>
+        ) : compact ? (
           <>
             <Txt size="xs" color={Tw.color.mutedForeground}>
               {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null].filter(Boolean).join(' · ')}
@@ -579,6 +612,8 @@ const styles = StyleSheet.create({
   rowImage: { width: 48, height: 64, borderRadius: Tw.radius.lg },
   rowCorner: { position: 'absolute', top: 0, right: 0, backgroundColor: alpha(Tw.color.primary, 0.9), paddingHorizontal: 4, borderRadius: Tw.radius.sm },
   actionDefault: { height: 44, minWidth: 44, paddingHorizontal: 10, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },
+  listButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, alignSelf: 'flex-start', maxWidth: '100%' },
+  listButtonIn: { backgroundColor: alpha(Tw.color.primary, 0.12), borderWidth: 1, borderColor: alpha(Tw.color.primary, 0.5) },
   actionSecondary: { width: 44, height: 44, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.input, backgroundColor: alpha(Tw.color.input, 0.3), alignItems: 'center', justifyContent: 'center' },
   // Détaillée
   detailedCard: { ...Floating, overflow: 'hidden' },
