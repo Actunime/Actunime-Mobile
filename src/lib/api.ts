@@ -34,6 +34,7 @@ import type {
   ITrack,
   ITrackRelation,
   IMediaRelation as ILibMediaRelation,
+  IFriendPresence,
 } from '@actunime/types';
 import type { IReportCreateBody, IAnimePaginationBody, IListEntryCreateBody, IMangaPaginationBody, INotificationPreferencesBody } from '@actunime/validations';
 
@@ -58,6 +59,12 @@ type KeysOfUnion<U> = U extends unknown ? keyof U : never;
  * des autres, pour lire `episodesInfo` ou `chaptersInfo` sur une œuvre sans connaître son type.
  */
 export type Widen<T, All = T> = T extends unknown ? T & { [K in Exclude<KeysOfUnion<All>, keyof T>]?: undefined } : never;
+
+/** Invitations à voter des tags (`ITagInvitations` des types partagés, pas encore dans la version installée). */
+export interface ITagInvitations {
+  total: number;
+  items: { mediaType: 'Anime' | 'Manga'; mediaId: string; title: string; coverImage?: string; kind: 'EMPTY' | 'CONFIRM' }[];
+}
 
 /** Une œuvre : l'API renvoie un anime ou un manga selon le type demandé. */
 export type IMedia = Widen<IAnime | IManga>;
@@ -565,6 +572,38 @@ export const api = {
       query: { targetId: id, targetType: mediaTypeOf(kind) },
     } as never);
     return body(res) as IPage<IActivity>;
+  },
+
+  /** Dernières activités de mes amis (fil « Amis » de la page Suivi du site). */
+  async getFriendsFeed(limit = 5) {
+    const res = await client().activities.feed({ page: 1, limit, sort: { createdAt: -1 } } as never);
+    return body(res) as IPage<IActivity>;
+  },
+
+  /** Amis en ligne en ce moment, avec ce qu'ils regardent ou lisent. */
+  async getFriendsOnline(): Promise<IFriendPresence[]> {
+    return client().presence.getFriendsOnline();
+  },
+
+  /** Épisodes vus et chapitres lus par jour, du `from` au `to` (timelines membre du site). */
+  async getProgressionByDay(username: string, from: Date, to: Date): Promise<Record<string, number>> {
+    const categories = ['anime_episodes_watched', 'manga_chapters_read'] as const;
+    const days: Record<string, number> = {};
+    const results = await Promise.all(
+      categories.map((category) => client().members.detailTimeline(username, category as 'anime_episodes_watched', from.toISOString(), to.toISOString())),
+    );
+    for (const res of results) for (const point of body(res).data ?? []) days[point.date] = (days[point.date] ?? 0) + point.count;
+    return days;
+  },
+
+  /** Œuvres terminées dont les tags attendent un vote (route hors de `@actunime/client` publié : axios authentifié). */
+  async getTagInvitations(limit = 3) {
+    return (await client().getHttp().get<ITagInvitations>(`/lists/tag-invitations?limit=${limit}`)).data;
+  },
+
+  /** Objectif de la semaine (`options.weeklyGoal` du profil, partagé avec le site). */
+  async setWeeklyGoal(weeklyGoal: number) {
+    return body(await client().profile.update({ options: { weeklyGoal } } as never));
   },
 
   /** Épisodes diffusés sur Crunchyroll pour un anime. */

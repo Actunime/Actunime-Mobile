@@ -14,6 +14,7 @@ import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 
 import { MobileNav } from '@/components/nav/mobile-nav';
 import { OwnThemeProvider } from '@/components/theme-context';
+import { UndoBar } from '@/components/ui/undo-bar';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-store';
 import { useSyncPhoneNotifications } from '@/lib/phone-notifications';
@@ -108,6 +109,7 @@ export default function RootLayout() {
           <Stack.Screen name="auth/callback" />
         </Stack>
         <MobileNav />
+        <UndoBar />
         </OwnThemeProvider>
       </ThemeProvider>
     </QueryClientProvider>

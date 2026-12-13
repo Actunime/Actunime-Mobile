@@ -12,6 +12,7 @@ import {
   type MediaKind,
 } from './api';
 import { bumpProgress } from './list-filter';
+import { offerUndo } from './undo-store';
 
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -270,8 +271,8 @@ export function patchToFields(entry: IListEntry, patch: IEntryPatch, now = new D
 export function usePatchEntry() {
   const client = useQueryClient();
   const invalidate = useInvalidateList();
-  return useMutation({
-    mutationFn: ({ entry, patch }: { entry: IListEntry; patch: IEntryPatch }) =>
+  const mutation = useMutation({
+    mutationFn: ({ entry, patch }: { entry: IListEntry; patch: IEntryPatch; undoing?: boolean }) =>
       api.updateListEntry(entry.id, patchToFields(entry, patch)),
     onMutate: async ({ entry, patch }) => {
       // Ma liste complète ET les listes par statut de « Mon suivi » sont mises à jour sur place.
@@ -300,11 +301,57 @@ export function usePatchEntry() {
         client.invalidateQueries({ queryKey: ['my-list'], refetchType: 'none' }),
       ]);
     },
+    onSuccess: (_data, { entry, patch, undoing }) => {
+      if (undoing || patch.progress === undefined) return;
+      const message = progressUndoMessage(entry, patch);
+      // La progression (et le statut, si le dernier épisode l'a fait passer à « Terminé ») revient à l'état d'avant.
+      const back: IEntryPatch = { progress: (entry.mediaType === 'Manga' ? entry.chaptersRead : entry.episodesWatched) ?? 0 };
+      if (patch.status !== undefined && patch.status !== entry.status) back.status = entry.status;
+      const after = { ...entry, ...patchToFields(entry, patch) };
+      offerUndo(message, () => mutation.mutate({ entry: after, patch: back, undoing: true }));
+    },
   });
+  return mutation;
+}
+
+/** « Ép. 921 marqué vu », « Ch. 42 marqué lu », « Progression : 12 » : le message du bandeau « Annuler ». */
+export function progressUndoMessage(entry: IListEntry, patch: IEntryPatch): string {
+  const manga = entry.mediaType === 'Manga';
+  const before = (manga ? entry.chaptersRead : entry.episodesWatched) ?? 0;
+  const after = patch.progress ?? before;
+  const done = patch.status === 'COMPLETED' && entry.status !== 'COMPLETED' ? ' · Terminé' : '';
+  if (after === before + 1) return `${manga ? 'Ch.' : 'Ép.'} ${after} marqué ${manga ? 'lu' : 'vu'}${done}`;
+  return `Progression : ${after}${done}`;
 }
 
 /** « +1 » d'une carte : un épisode ou un chapitre de plus, « Terminé » au dernier. */
 export function nextProgressPatch(entry: IListEntry, total?: number): IEntryPatch | null {
   const progress = (entry.mediaType === 'Manga' ? entry.chaptersRead : entry.episodesWatched) ?? 0;
   return bumpProgress(progress, 1, total);
+}
+
+/** Fil des amis (5 dernières activités) pour Mon suivi. */
+export const useFriendsFeed = () => useQuery({ queryKey: ['suivi', 'friends-feed'], queryFn: () => api.getFriendsFeed(5), staleTime: FIVE_MINUTES, retry: false });
+
+/** Amis en ligne. */
+export const useFriendsOnline = () => useQuery({ queryKey: ['presence', 'friends-online'], queryFn: () => api.getFriendsOnline(), staleTime: 60_000, retry: false });
+
+/** Invitations à voter les tags de mes œuvres terminées ; une API sans la route répond une erreur : rien ne s'affiche. */
+export const useTagInvitations = () => useQuery({ queryKey: ['tag-invitations'], queryFn: () => api.getTagInvitations(3), staleTime: FIVE_MINUTES, retry: false });
+
+/** Progressions par jour sur les quinze derniers jours : cette semaine, celle d'avant, et l'objectif. */
+export function useProgressionByDay(username: string | undefined) {
+  return useQuery({
+    queryKey: ['progression-days', username],
+    enabled: !!username,
+    staleTime: FIVE_MINUTES,
+    retry: false,
+    queryFn: () => {
+      const to = new Date();
+      const from = new Date(to);
+      from.setHours(0, 0, 0, 0);
+      from.setDate(from.getDate() - 14);
+      return api.getProgressionByDay(username!, from, to);
+    },
+  });
 }

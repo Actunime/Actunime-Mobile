@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IListEntry, IMedia } from './api';
-import { behindAnimes, estimatedAired, headline, isCaughtUp, listBreakdown, listTotals, nextBroadcast, weekSchedule } from './suivi';
+import { behindAnimes, countdownLabel, countThisWeek, countWeek, estimatedAired, headline, pausedAnimes, releasedSince, toWatchList, isCaughtUp, listBreakdown, listTotals, nextBroadcast, weekSchedule } from './suivi';
 
 // mercredi 28 octobre 2026, 12:00 local
 const NOW = new Date(2026, 9, 28, 12, 0, 0);
@@ -136,5 +136,63 @@ describe('isCaughtUp', () => {
     const media = { id: 'm', chaptersInfo: { airing: 120, total: 0 } } as unknown as IMedia;
     expect(isCaughtUp(entry(media, { mediaType: 'Manga', chaptersRead: 120 }), NOW)).toBe(true);
     expect(isCaughtUp(entry(media, { mediaType: 'Manga', chaptersRead: 119 }), NOW)).toBe(false);
+  });
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const ago = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
+
+describe('toWatchList', () => {
+  it('met en tête ce qui est sorti depuis la dernière visite, puis cette semaine, et range le retard ancien à la fin', () => {
+    // dernière visite : lundi ; l'épisode de mercredi 18:30 de la semaine dernière est donc plus ancien
+    const since = new Date(NOW.getTime() - 2 * DAY);
+    const longue = entry(weekly(40, { id: 'longue', episodesInfo: { total: 0 } }), { episodesWatched: 2, updatedAt: ago(90) });
+    const recente = entry(weekly(3, { id: 'recente' }), { episodesWatched: 0, updatedAt: ago(10) });
+    const fraiche = entry(weekly(5, { id: 'fraiche', date: { start: new Date(NOW.getTime() - 4 * 7 * DAY - DAY).toISOString() } }), { episodesWatched: 4, updatedAt: ago(20) });
+    const ajour = entry(weekly(2, { id: 'ajour' }), { episodesWatched: 2 });
+    const list = toWatchList([longue, recente, fraiche, ajour], since, NOW);
+    expect(list.map((item) => item.entry.media?.id)).toEqual(['fraiche', 'recente', 'longue']);
+    expect(list[0]!.fresh).toBe(1);
+    expect(list.at(-1)!.stale).toBe(true);
+  });
+
+  it('garde un manga en cours dont on ne connaît pas les chapitres parus', () => {
+    const manga = { id: 'm1', mediaType: 'Manga', status: 'READING', chaptersRead: 10, media: { id: 'm1' }, updatedAt: ago(1) } as never;
+    expect(toWatchList([manga], null, NOW)).toEqual([expect.objectContaining({ kind: 'manga', available: null, stale: false })]);
+  });
+});
+
+describe('releasedSince', () => {
+  it('compte les épisodes parus depuis la dernière visite, rien sans visite connue', () => {
+    const since = new Date(NOW.getTime() - 15 * DAY);
+    expect(releasedSince([entry(weekly(5))], since, NOW)).toBe(2);
+    expect(releasedSince([entry(weekly(5))], null, NOW)).toBe(0);
+  });
+});
+
+describe('pausedAnimes', () => {
+  it('ne garde que les animes de ma liste dont la diffusion est en pause', () => {
+    const paused = entry(weekly(4, { id: 'p', episodesInfo: { total: 12, airing: 3, broadcastPaused: true } }));
+    expect(pausedAnimes([paused, entry(weekly(4))]).map((e) => e.media?.id)).toEqual(['p']);
+  });
+});
+
+describe('countdownLabel', () => {
+  it('dit dans combien de temps sort l’épisode', () => {
+    expect(countdownLabel(new Date(NOW.getTime() + 25 * 60_000), NOW)).toBe('dans 25 min');
+    expect(countdownLabel(new Date(NOW.getTime() + 3 * 3_600_000), NOW)).toBe('dans 3 h');
+    expect(countdownLabel(new Date(NOW.getTime() + 30 * 3_600_000), NOW)).toBe('demain');
+    expect(countdownLabel(new Date(NOW.getTime() - 60_000), NOW)).toBeNull();
+  });
+});
+
+describe('countWeek / countThisWeek', () => {
+  const byDay = { '2026-10-28': 3, '2026-10-26': 2, '2026-10-20': 4, '2026-10-15': 9 };
+  it('compare les sept derniers jours aux sept d’avant', () => {
+    expect(countWeek(byDay, 0, NOW)).toBe(5);
+    expect(countWeek(byDay, 1, NOW)).toBe(13);
+  });
+  it('compte depuis lundi pour l’objectif', () => {
+    expect(countThisWeek(byDay, NOW)).toBe(5);
   });
 });
