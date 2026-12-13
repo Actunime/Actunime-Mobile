@@ -48,6 +48,7 @@ import { ReportSheet } from '@/components/report/report-sheet';
 import { MediaActivitiesSection, MediaEpisodesSection, MediaStatsSection } from '@/components/media/media-extras';
 import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, STATUS_PILL, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { ManageEntry } from '@/components/list/manage-entry';
+import { TagVotes } from '@/components/media/tag-votes';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/states';
@@ -233,7 +234,10 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const genres = named(data.genres);
   const themes = named(data.themes);
   const demographics = named(data.demographics);
-  const tags = named((data.tags ?? []).map((t) => t.id));
+  const tags = (data.tags ?? []).flatMap((t) => {
+    const name = nameOf(t.id) ?? t.data?.name;
+    return name ? [{ id: Number(t.id), name, count: t.count ?? 0, spoiler: t.spoiler }] : [];
+  });
   const formatLabel = data.format ? (anime ? ANIME_FORMAT_LABELS : MANGA_FORMAT_LABELS)[data.format] : undefined;
   const statusPill = STATUS_PILL[data.status ?? 'UNKNOWN'] ?? STATUS_PILL.UNKNOWN!;
   const airing = anime && data.status === 'AIRING' && data.format !== 'FILM';
@@ -771,18 +775,29 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
           </View>
           ) : null}
 
-          {(similar.data ?? []).length > 0 ? (
+          {similar.data?.items.length ? (
             <SectionCard title="Œuvres similaires" icon={Users}>
-              <MediaRail kind={kind} items={similar.data!.slice(0, 12)} />
+              <Txt size="xs" color={Tw.color.mutedForeground} style={styles.similarHint}>
+                {similar.data.personalization === 'active' ? 'Choisis pour toi d’après ta liste et tes notes' : 'Des fiches proches par leurs genres, thèmes et univers'}
+              </Txt>
+              <MediaRail kind={kind} items={similar.data.items.slice(0, 12)} />
+              {similar.data.personalization === 'locked' ? (
+                <Txt size="xs" color={Tw.color.mutedForeground}>
+                  Les soutiens d’Actunime bénéficient de recommandations personnalisées d’après leurs goûts.
+                </Txt>
+              ) : null}
             </SectionCard>
           ) : null}
 
           <SectionCard title="Tags">
             {tags.length ? (
-              <View style={styles.wrap}>
-                {tags.map((t) => (
-                  <Pill key={t.id} label={t.name} />
-                ))}
+              <View style={styles.tags}>
+                <TagVotes kind={kind} mediaId={id} tags={tags} />
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.proposeTag}>
+                  <Txt size="sm" weight="semibold" color={Tw.color.primary}>
+                    + Proposer un tag
+                  </Txt>
+                </Pressable>
               </View>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)}>
@@ -851,6 +866,9 @@ const styles = StyleSheet.create({
   italic: { fontStyle: 'italic' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tags: { gap: 12 },
+  similarHint: { marginBottom: 8 },
+  proposeTag: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   stack: { gap: 8 },
   stackSmall: { gap: 8 },
   content: { paddingBottom: 24 },

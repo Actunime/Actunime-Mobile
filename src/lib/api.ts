@@ -558,9 +558,17 @@ export const api = {
   },
 
   /** Statistiques de la fiche : répartition des listes, favoris, activité. */
-  async getSimilar(kind: MediaKind, id: string): Promise<IMedia[]> {
+  async getMyTagVotes(kind: MediaKind, id: string): Promise<number[]> {
+    const c = client();
+    return body(kind === 'manga' ? await c.mangas.getMyTagVotes(id) : await c.animes.getMyTagVotes(id)) ?? [];
+  },
+  async voteTag(kind: MediaKind, id: string, tagId: number): Promise<void> {
+    const c = client();
+    await (kind === 'manga' ? c.mangas.voteTag(id, tagId) : c.animes.voteTag(id, tagId));
+  },
+  async getSimilar(kind: MediaKind, id: string): Promise<{ items: IMedia[]; personalization: string }> {
     const res = body(await client().similar.get(kind === 'manga' ? 'mangas' : 'animes', id));
-    return res.results.map((item) => item.media as IMedia);
+    return { items: res.results.map((item) => item.media as IMedia), personalization: res.personalization };
   },
   async getMediaStats(kind: MediaKind, id: string) {
     const c = client();
