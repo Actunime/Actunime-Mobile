@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Flame } from 'lucide-react-native';
+import { ChevronDown, Flame } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
 import { MediaRail } from '@/components/media-rail';
 import { CardListButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
 import { FilterBar } from '@/components/list/filter-bar';
@@ -15,6 +14,7 @@ import { ListViewSwitcher, type ViewMode } from '@/components/list/list-controls
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
+import { SearchTypeSheet } from '@/components/nav/search-type-sheet';
 import { EmptyState, ErrorState } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
@@ -26,14 +26,23 @@ import { DEFAULT_SEARCH_SORT, SEARCH_SORT_FIELDS, SEARCH_SORT_LABELS, type IList
 import { useCatalogSearch, useMetadataNames, useMyEntries, useSeasonAnimes, useTrending } from '@/lib/queries';
 import { MediaDetail } from '../media/[kind]/[id]';
 
-/** Le type en pastilles libellées sous le titre, qui vont à la ligne (E208). */
-function TypePills({ value }: Readonly<{ value: SearchType }>) {
+/**
+ * Le type en titre-bouton « Animes ⌄ » : il ouvre le même tiroir « Que cherches-tu ? » que « Recherche » dans la barre
+ * du bas, plutôt que de répéter les types en pastilles (choix du PO, 2026-12-13).
+ */
+function TypeTitle({ value }: Readonly<{ value: SearchType }>) {
+  const [open, setOpen] = useState(false);
+  const label = SEARCH_TYPES.find((entry) => entry.value === value)?.label;
   return (
-    <View style={styles.types}>
-      {SEARCH_TYPES.map((type) => (
-        <Chip key={type.value} label={type.label} active={type.value === value} onPress={() => router.setParams({ kind: type.value })} />
-      ))}
-    </View>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, changer ce que je cherche`} onPress={() => setOpen(true)} style={styles.typeTitle}>
+        <Txt size="2xl" weight="bold">
+          {label}
+        </Txt>
+        <ChevronDown size={22} color={Tw.color.mutedForeground} />
+      </Pressable>
+      <SearchTypeSheet open={open} current={value} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
@@ -132,9 +141,7 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
     <View style={styles.header}>
       <View style={styles.titleRow}>
         <View style={styles.title}>
-          <Txt size="2xl" weight="bold">
-            {kind === 'anime' ? 'Animes' : 'Mangas'}
-          </Txt>
+          <TypeTitle value={kind} />
           {!loading && total ? (
             <Txt size="sm" color={Tw.color.mutedForeground}>
               ({total} {trending ? 'tendances' : 'résultats'})
@@ -158,7 +165,6 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
           </Pressable>
         </View>
       </View>
-      <TypePills value={kind} />
       {moreOpen ? (
         <View style={styles.moreRow}>
           <Txt size="sm" color={Tw.color.mutedForeground}>
@@ -296,10 +302,7 @@ export default function SearchScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Txt size="2xl" weight="bold">
-            {SEARCH_TYPES.find((entry) => entry.value === type)?.label}
-          </Txt>
-          <TypePills value={type} />
+          <TypeTitle value={type} />
         </View>
         {type === 'member' ? <MemberDirectory /> : <EntityDirectory key={type} kind={type} />}
       </ScrollView>
@@ -311,6 +314,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: ScreenGutter, paddingBottom: 24 },
   header: { gap: 12, paddingVertical: 12, marginBottom: 16, borderBottomWidth: 1, borderColor: Tw.color.border },
   // Écran étroit : les outils passent sous le titre plutôt que de le couper au milieu d'un mot.
+  typeTitle: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, flexShrink: 0 },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -321,7 +325,6 @@ const styles = StyleSheet.create({
   period: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Tw.radius.md },
   periodOn: { backgroundColor: Tw.color.background },
   row: { flexDirection: 'row' },
-  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
   moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rails: { gap: 20, paddingTop: 8 },
