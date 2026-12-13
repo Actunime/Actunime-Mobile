@@ -269,13 +269,15 @@ interface ICardBaseProps {
   /** Mon entrée pour cette œuvre, s'il y en a une. */
   entry?: IListEntry | null;
   onPress?: () => void;
+  /** Appui long : entre dans la sélection de Ma liste (E207). */
+  onLongPress?: () => void;
 }
 
 /**
  * Carte en grille (`AnimeCard` / `MangaCard` par défaut) : affiche 3:4, badge de diffusion à gauche, progression
  * « 3/5 eps » à droite, titre dessous.
  */
-export function MediaGridCard({ kind, media, entry, onPress, dense }: Readonly<ICardBaseProps & { dense?: boolean }>) {
+export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense }: Readonly<ICardBaseProps & { dense?: boolean }>) {
   const palette = usePalette();
   const aired = airedFor(kind, media);
   const status = media.status;
@@ -287,7 +289,7 @@ export function MediaGridCard({ kind, media, entry, onPress, dense }: Readonly<I
         ? `${aired} eps`
         : null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} style={({ pressed }) => [styles.gridCard, cardOverride(palette), pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.gridCard, cardOverride(palette), pressed && styles.pressed]}>
       <Sheen />
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.gridImage} />
@@ -313,6 +315,7 @@ export function MediaRowCard({
   media,
   entry,
   onPress,
+  onLongPress,
   action,
 }: Readonly<ICardBaseProps & { action?: React.ReactNode }>) {
   const palette = usePalette();
@@ -320,7 +323,7 @@ export function MediaRowCard({
   const progress = kind === 'anime' ? entry?.episodesWatched : entry?.chaptersRead;
   const corner = progress != null ? `${progress}${kind === 'anime' && aired != null ? `/${aired}` : ''}` : kind === 'anime' && aired != null ? String(aired) : null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} style={({ pressed }) => [styles.rowCard, cardOverride(palette), pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.rowCard, cardOverride(palette), pressed && styles.pressed]}>
       <Sheen />
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.rowImage} iconSize={18} />
@@ -390,6 +393,7 @@ export function MediaDetailedCard({
   media,
   entry,
   onPress,
+  onLongPress,
   genres,
   manage,
   onListChange,
@@ -519,11 +523,11 @@ export function MediaDetailedCard({
     <View style={[styles.detailedCard, cardOverride(palette)]}>
       <Sheen />
       {compact ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Gérer ${mediaTitle(media)} dans ma liste`} onPress={onListEdit} style={pressed}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Gérer ${mediaTitle(media)} dans ma liste`} onPress={onListEdit} onLongPress={onLongPress} style={pressed}>
           {body}
         </Pressable>
       ) : onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir ${mediaTitle(media)}`} onPress={onPress} style={pressed}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir ${mediaTitle(media)}`} onPress={onPress} onLongPress={onLongPress} style={pressed}>
           {body}
           {footer ? <View style={styles.cardFooter}>{footer}</View> : null}
         </Pressable>

@@ -98,7 +98,6 @@ export function ListStatusStrip({
       color: LIST_STATUS_META[status].color,
     })),
   ];
-  const active = items.find((item) => item.key === value);
 
   return (
     <View style={styles.stripWrap}>
@@ -114,24 +113,17 @@ export function ListStatusStrip({
               onPress={() => onChange(key)}
               style={[styles.stripItem, selected && styles.stripItemActive]}
             >
-              <Icon size={18} color={selected ? color : Tw.color.mutedForeground} />
-              <Txt size="xs" weight="semibold" tabular color={selected ? color : Tw.color.foreground}>
+              <Icon size={14} color={selected ? color : Tw.color.mutedForeground} />
+              <Txt size="xs" weight="semibold" color={selected ? color : Tw.color.foreground}>
+                {label}
+              </Txt>
+              <Txt size="xs" tabular color={Tw.color.mutedForeground}>
                 {counts[key] ?? 0}
               </Txt>
             </Pressable>
           );
         })}
       </View>
-      {active ? (
-        <View style={styles.stripLabel}>
-          <Txt size="sm" weight="semibold">
-            {active.key === 'ALL' ? 'Tous les titres' : active.label}
-          </Txt>
-          <Txt size="xs" color={Tw.color.mutedForeground}>
-            {counts[active.key] ?? 0} titres
-          </Txt>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -145,16 +137,16 @@ const styles = StyleSheet.create({
   kindButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, paddingHorizontal: 16 },
   kindActive: { backgroundColor: Tw.color.background, elevation: 1 },
   stripWrap: { gap: 6 },
-  strip: { flexDirection: 'row', gap: 4 },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   stripItem: {
-    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    borderRadius: Tw.radius.xl,
+    gap: 6,
+    minHeight: 40,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'transparent',
-    paddingVertical: 8,
+    borderColor: Tw.color.border,
+    paddingHorizontal: 12,
   },
   stripItemActive: { borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  stripLabel: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
 });
