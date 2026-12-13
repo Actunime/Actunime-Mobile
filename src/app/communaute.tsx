@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { openMedia } from '@/components/media-row';
@@ -12,7 +13,12 @@ import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
-import { api } from '@/lib/api';
+import { api, type IListEntry } from '@/lib/api';
+import { useAuth } from '@/lib/auth-store';
+import { entryShortLabel } from '@/lib/list-form';
+import { useRemoveEntry, useSaveEntry } from '@/lib/queries';
+import { isAlreadyInList, plannedStatus } from '@/lib/recommendations';
+import { offerUndo } from '@/lib/undo-store';
 
 type Period = '7d' | '30d' | 'season';
 const PERIODS: { id: Period; label: string }[] = [
@@ -28,6 +34,43 @@ interface IMediaLine {
   posterUrl?: string | null;
 }
 
+/** Mes entrées par œuvre, pour montrer « Ajouter » ou mon statut sur chaque ligne ; `null` hors connexion. */
+const MineContext = createContext<Map<string, IListEntry> | null>(null);
+
+/** « Ajouter » sans ouvrir la fiche, annulable ; ou mon statut si l'œuvre est déjà dans ma liste (E212). */
+function AddOrStatus({ item }: Readonly<{ item: IMediaLine }>) {
+  const mine = useContext(MineContext);
+  const save = useSaveEntry();
+  const remove = useRemoveEntry();
+  const [failed, setFailed] = useState(false);
+  if (!mine) return null;
+  const entry = mine.get(item.mediaId);
+  if (entry) {
+    return (
+      <Txt size="xs" weight="medium" color={Tw.color.primary} numberOfLines={1} style={styles.status}>
+        {entryShortLabel(entry)}
+      </Txt>
+    );
+  }
+  const add = async () => {
+    setFailed(false);
+    try {
+      const created = (await save.mutateAsync({ mediaId: item.mediaId, mediaType: item.mediaType, entry: null, fields: { status: plannedStatus(item.mediaType) }, update: {} })) as IListEntry | undefined;
+      if (created?.id) offerUndo(`${item.title ?? 'Œuvre'} ajouté à ta liste`, () => remove.mutate({ entry: created, mediaId: item.mediaId }));
+    } catch (error) {
+      if (!isAlreadyInList(error)) setFailed(true);
+    }
+  };
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Ajouter ${item.title ?? 'cette œuvre'} à ma liste`} disabled={save.isPending} onPress={() => void add()} style={[styles.add, save.isPending && { opacity: 0.6 }]}>
+      <Plus size={14} color={Tw.color.primary} />
+      <Txt size="xs" weight="medium" color={failed ? Tw.color.destructive : Tw.color.primary}>
+        {failed ? 'Réessayer' : 'Ajouter'}
+      </Txt>
+    </Pressable>
+  );
+}
+
 function MediaLines({ items, right }: Readonly<{ items: IMediaLine[]; right: (index: number) => string }>) {
   return (
     <View style={styles.lines}>
@@ -40,9 +83,12 @@ function MediaLines({ items, right }: Readonly<{ items: IMediaLine[]; right: (in
           <Txt size="sm" weight="medium" numberOfLines={2} style={styles.flex}>
             {item.title ?? 'Sans titre'}
           </Txt>
-          <Txt size="xs" color={Tw.color.mutedForeground}>
-            {right(index)}
-          </Txt>
+          <View style={styles.right}>
+            <Txt size="xs" color={Tw.color.mutedForeground}>
+              {right(index)}
+            </Txt>
+            <AddOrStatus item={item} />
+          </View>
         </Pressable>
       ))}
     </View>
@@ -58,8 +104,18 @@ export default function CommunityScreen() {
   const watching = useQuery({ queryKey: ['community', 'watching'], queryFn: () => api.getCommunityNowWatching(8), staleTime: 5 * 60_000 });
   const added = useQuery({ queryKey: ['community', 'rank', 'most-added', period], queryFn: () => api.getCommunityRankings('most-added', period, 8), staleTime: 5 * 60_000 });
   const rising = useQuery({ queryKey: ['community', 'rank', 'rising', period], queryFn: () => api.getCommunityRankings('rising', period, 8), staleTime: 5 * 60_000 });
+  const { auth } = useAuth();
+  const animeEntries = useQuery({ queryKey: ['my-list', 'entries', 'Anime'], queryFn: () => api.getAllMyEntries('Anime'), enabled: !!auth });
+  const mangaEntries = useQuery({ queryKey: ['my-list', 'entries', 'Manga'], queryFn: () => api.getAllMyEntries('Manga'), enabled: !!auth });
+  const mine = useMemo(() => {
+    if (!auth) return null;
+    const map = new Map<string, IListEntry>();
+    for (const entry of [...(animeEntries.data ?? []), ...(mangaEntries.data ?? [])]) if (entry.mediaId) map.set(entry.mediaId, entry);
+    return map;
+  }, [auth, animeEntries.data, mangaEntries.data]);
 
   return (
+    <MineContext.Provider value={mine}>
     <SettingsPage wide title="Communauté" description="Ce que les membres suivent en ce moment sur Actunime.">
       <View style={styles.chips}>
         {PERIODS.map((p) => (
@@ -101,6 +157,7 @@ export default function CommunityScreen() {
       </Section>
       </SectionGrid>
     </SettingsPage>
+    </MineContext.Provider>
   );
 }
 
@@ -150,6 +207,9 @@ const styles = StyleSheet.create({
   counter: { flexGrow: 1, padding: 12, borderRadius: Tw.radius.md, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: Tw.color.border, gap: 2 },
   lines: { gap: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
+  right: { alignItems: 'flex-end', gap: 4, maxWidth: 130 },
+  status: { textAlign: 'right' },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: Tw.color.primary },
   rank: { width: 20, textAlign: 'center' },
   thumb: { width: 36, height: 50, borderRadius: 6, overflow: 'hidden', backgroundColor: Tw.color.muted },
 });

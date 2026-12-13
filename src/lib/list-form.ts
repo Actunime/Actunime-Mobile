@@ -160,3 +160,12 @@ export function formatFrenchDate(iso: string | Date | null | undefined): string 
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
+
+/** Libellé court d'une œuvre déjà dans ma liste, sur une carte ou une ligne de classement : « En cours · ép. 3 ». */
+export function entryShortLabel(entry: Pick<IListEntry, 'status' | 'mediaType' | 'episodesWatched' | 'chaptersRead'>): string {
+  if (entry.status === 'WATCHING' || entry.status === 'READING') {
+    const progress = entry.mediaType === 'Manga' ? entry.chaptersRead : entry.episodesWatched;
+    return progress ? `En cours · ${entry.mediaType === 'Manga' ? 'ch.' : 'ép.'} ${progress}` : 'En cours';
+  }
+  return STATUS_LABELS[entry.status];
+}

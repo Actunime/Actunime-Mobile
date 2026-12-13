@@ -97,3 +97,13 @@ describe('note et dates', () => {
     expect(formatFrenchDate('pas une date')).toBe('');
   });
 });
+
+describe('entryShortLabel', () => {
+  it('donne la progression d\'une œuvre en cours', async () => {
+    const { entryShortLabel } = await import('./list-form');
+    expect(entryShortLabel({ status: 'WATCHING', mediaType: 'Anime', episodesWatched: 3 } as never)).toBe('En cours · ép. 3');
+    expect(entryShortLabel({ status: 'READING', mediaType: 'Manga', chaptersRead: 12 } as never)).toBe('En cours · ch. 12');
+    expect(entryShortLabel({ status: 'WATCHING', mediaType: 'Anime' } as never)).toBe('En cours');
+    expect(entryShortLabel({ status: 'COMPLETED', mediaType: 'Anime' } as never)).toBe('Terminé');
+  });
+});
