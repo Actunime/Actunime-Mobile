@@ -25,7 +25,7 @@ export function ProfileSocial({ memberId, isOwner, signedIn, friendsVisible }: R
   const total = Math.max(friendsData?.total ?? 0, friends.length);
 
   return (
-    <SectionCard title="Social" icon={Users} count={total > 0 ? total : undefined}>
+    <SectionCard title={hasAffinity ? 'En commun avec toi' : 'Social'} icon={Users} count={total > 0 ? total : undefined}>
       <View style={styles.stack}>
         {hasAffinity && affinity ? (
           <View style={styles.stack}>

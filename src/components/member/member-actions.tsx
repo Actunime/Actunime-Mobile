@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Pressable } from '@/components/tap';
 import { ReportSheet } from '@/components/report/report-sheet';
 import { StatusNote } from '@/components/settings/settings-ui';
 import { Txt } from '@/components/tw';
@@ -20,6 +21,7 @@ interface IMemberActionsProps {
 export function MemberActions({ memberId, username, displayName }: Readonly<IMemberActionsProps>) {
   const client = useQueryClient();
   const [reportOpen, setReportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const key = ['friendship-status', memberId];
   const status = useQuery({ queryKey: key, queryFn: () => api.friendshipStatus(memberId) });
   const refresh = () => {
@@ -59,11 +61,18 @@ export function MemberActions({ memberId, username, displayName }: Readonly<IMem
           <Button label="Retirer des amis" variant="outline" disabled={busy} onPress={() => confirm('Retirer des amis ?', `${displayName ?? username} ne sera plus dans ta liste d’amis.`, 'Retirer', () => friend.mutate('remove'))} />
         ) : null}
         {current === 'COOLDOWN' ? <Txt size="xs" color={Tw.color.mutedForeground}>Une nouvelle demande sera possible plus tard.</Txt> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="Plus d'actions" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={styles.more}>
+          <Txt size="base" weight="bold">
+            ⋯
+          </Txt>
+        </Pressable>
       </View>
-      <View style={styles.row}>
-        <Button label="Bloquer" variant="outline" disabled={busy || current === 'BLOCKED'} onPress={() => confirm('Bloquer ce membre ?', 'Le blocage est silencieux : la personne n’en est pas informée.', 'Bloquer', () => block.mutate())} />
-        <Button label="Signaler" variant="outline" onPress={() => setReportOpen(true)} />
-      </View>
+      {moreOpen ? (
+        <View style={styles.row}>
+          <Button label="Bloquer" variant="outline" disabled={busy || current === 'BLOCKED'} onPress={() => confirm('Bloquer ce membre ?', 'Le blocage est silencieux : la personne n’en est pas informée.', 'Bloquer', () => block.mutate())} />
+          <Button label="Signaler" variant="outline" onPress={() => setReportOpen(true)} />
+        </View>
+      ) : null}
       {block.isSuccess ? <StatusNote tone="success">Membre bloqué.</StatusNote> : null}
       {error ? <StatusNote tone="error">{errorMessage(error)}</StatusNote> : null}
       <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} targetId={memberId} targetType="Member" targetName={displayName ?? username} />
@@ -74,4 +83,5 @@ export function MemberActions({ memberId, username, displayName }: Readonly<IMem
 const styles = StyleSheet.create({
   wrap: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
 });

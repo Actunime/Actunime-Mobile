@@ -341,11 +341,6 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
             </SectionCard>
           ) : (
             <>
-              {member.description ? (
-                <SectionCard title="À propos">
-                  <BioContent>{member.description}</BioContent>
-                </SectionCard>
-              ) : null}
               <ProfileSocial memberId={member.id} isOwner={isOwner} signedIn={!!auth} friendsVisible={isOwner || visibility.friendsVisible !== false} />
               {stats.data ? (
                 <SectionCard title="Listes" icon={Tv}>
@@ -380,6 +375,11 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
                       .map((target): ICarouselItem => ({ id: `${target.kind}:${target.id}`, title: target.title, imageUrl: target.imageUrl, onPress: () => openTarget(target) }))}
                     width={112}
                   />
+                </SectionCard>
+              ) : null}
+              {member.description ? (
+                <SectionCard title="À propos">
+                  <BioContent>{member.description}</BioContent>
                 </SectionCard>
               ) : null}
             </>
