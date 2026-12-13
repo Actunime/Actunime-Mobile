@@ -1,9 +1,12 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Flame } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/tap';
+import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
+import { MediaRail } from '@/components/media-rail';
 import { CardActionButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
 import { FilterBar } from '@/components/list/filter-bar';
 import { EntityDirectory } from '@/components/entity/entity-directory';
@@ -20,8 +23,19 @@ import { useViewMode } from '@/hooks/use-view-mode';
 import { mediaId, type IListEntry, type IMedia, type MediaKind } from '@/lib/api';
 import { SEARCH_TYPES, isSearchType, type SearchType } from '@/lib/search-types';
 import { DEFAULT_SEARCH_SORT, SEARCH_SORT_FIELDS, SEARCH_SORT_LABELS, type IListQuery, type IListSort } from '@/lib/list-filter';
-import { useCatalogSearch, useMetadataNames, useMyEntries, usePatchEntry, useTrending } from '@/lib/queries';
+import { useCatalogSearch, useMetadataNames, useMyEntries, usePatchEntry, useSeasonAnimes, useTrending } from '@/lib/queries';
 import { MediaDetail } from '../media/[kind]/[id]';
+
+/** Le type en pastilles libellées sous le titre, qui vont à la ligne (E208). */
+function TypePills({ value }: Readonly<{ value: SearchType }>) {
+  return (
+    <View style={styles.types}>
+      {SEARCH_TYPES.map((type) => (
+        <Chip key={type.value} label={type.label} active={type.value === value} onPress={() => router.setParams({ kind: type.value })} />
+      ))}
+    </View>
+  );
+}
 
 const COLUMNS: Record<ViewMode, number> = { grid: 2, dense: 3, list: 1, rows: 1 };
 const GAP: Record<ViewMode, number> = { grid: 12, dense: 8, list: 12, rows: 8 };
@@ -43,6 +57,11 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
   const [viewMode, setViewMode] = useViewMode();
   const [trending, setTrending] = useState<Period | null>(null);
   const [manageId, setManageId] = useState<string | null>(null);
+  const [browse, setBrowse] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const idle = !browse && !trending && Object.keys(query).length === 0;
+  const weekTrend = useTrending(kind, '7d', idle);
+  const season = useSeasonAnimes('current');
   // Deux volets en paysage tablette (M-9), colonnes doublées en portrait tablette.
   const { tablet, twoPane, gutter } = useLayout();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -132,7 +151,11 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
           ) : null}
         </View>
         <View style={styles.tools}>
-          <ListViewSwitcher value={viewMode} onChange={setViewMode} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Disposition" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={styles.more}>
+            <Txt size="base" weight="bold">
+              ⋯
+            </Txt>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tendances"
@@ -144,6 +167,15 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
           </Pressable>
         </View>
       </View>
+      <TypePills value={kind} />
+      {moreOpen ? (
+        <View style={styles.moreRow}>
+          <Txt size="sm" color={Tw.color.mutedForeground}>
+            Disposition
+          </Txt>
+          <ListViewSwitcher value={viewMode} onChange={setViewMode} />
+        </View>
+      ) : null}
       {trending ? (
         <View style={styles.periods}>
           {PERIODS.map((period) => {
@@ -169,13 +201,34 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
           sortLabels={SEARCH_SORT_LABELS}
         />
       )}
+      {idle ? (
+        <View style={styles.rails}>
+          {(weekTrend.data ?? []).length > 0 ? (
+            <View style={styles.rail}>
+              <Txt size="lg" weight="semibold">
+                Tendances de la semaine
+              </Txt>
+              <MediaRail kind={kind} items={weekTrend.data!.slice(0, 12)} />
+            </View>
+          ) : null}
+          {kind === 'anime' && (season.data ?? []).length > 0 ? (
+            <View style={styles.rail}>
+              <Txt size="lg" weight="semibold">
+                Saison en cours
+              </Txt>
+              <MediaRail kind={kind} items={season.data!.slice(0, 12)} />
+            </View>
+          ) : null}
+          <Button label="Parcourir tout le catalogue" variant="outline" onPress={() => setBrowse(true)} />
+        </View>
+      ) : null}
     </View>
   );
 
   const listView = (
       <FlatList
         key={`cols-${columns}`}
-        data={loading || error ? [] : rows}
+        data={idle || loading || error ? [] : rows}
         keyExtractor={(row) => row.map(mediaId).join('-')}
         ListHeaderComponent={header}
         contentContainerStyle={[styles.content, { paddingHorizontal: twoPane ? 16 : gutter }]}
@@ -196,7 +249,7 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
           </View>
         )}
         ListEmptyComponent={
-          loading ? (
+          idle ? null : loading ? (
             <ActivityIndicator color={Tw.color.primary} style={styles.loading} />
           ) : error ? (
             <ErrorState error={error} onRetry={() => (trending ? trend.refetch() : search.refetch())} />
@@ -255,6 +308,7 @@ export default function SearchScreen() {
           <Txt size="2xl" weight="bold">
             {SEARCH_TYPES.find((entry) => entry.value === type)?.label}
           </Txt>
+          <TypePills value={type} />
         </View>
         {type === 'member' ? <MemberDirectory /> : <EntityDirectory key={type} kind={type} />}
       </ScrollView>
@@ -276,6 +330,11 @@ const styles = StyleSheet.create({
   period: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Tw.radius.md },
   periodOn: { backgroundColor: Tw.color.background },
   row: { flexDirection: 'row' },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
+  moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rails: { gap: 20, paddingTop: 8 },
+  rail: { gap: 10 },
   panes: { flex: 1, flexDirection: 'row' },
   listPane: { width: LIST_PANE_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: Tw.color.border },
   detailPane: { flex: 1, minWidth: 0 },
