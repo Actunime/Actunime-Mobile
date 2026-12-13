@@ -1,3 +1,4 @@
+import { CharacterRoleObj, type ICharacterRole } from '@actunime/types';
 import type { EntityKind, EntityRelation, IRelated } from './api';
 import { formatLongDate } from './media';
 
@@ -157,6 +158,18 @@ export function voiceLine(link: IVoiceSource): string | undefined {
   const names = voicesOfLink(link).map((voice) => voice.name);
   if (!names.length) return undefined;
   return `Voix : ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''}`;
+}
+
+/** Rôle du personnage dans une œuvre (« Principal », « Secondaire »), lu dans les personnages de l'œuvre (E211). */
+export function characterRoleIn(work: { characters?: { id?: string; role?: string }[] } | null | undefined, characterId: string): string | undefined {
+  const role = work?.characters?.find((character) => character.id === characterId)?.role;
+  return role ? (CharacterRoleObj[role as ICharacterRole]?.label ?? role) : undefined;
+}
+
+/** Poste d'une personne dans une œuvre (identifiant de métadonnée), lu dans le staff de l'œuvre (E211). */
+export function staffJobIn(work: { staffs?: { id?: string; job?: number | string }[] } | null | undefined, personId: string): number | undefined {
+  const job = work?.staffs?.find((staff) => staff.id === personId)?.job;
+  return job === undefined || job === null ? undefined : Number(job);
 }
 
 /** Doubleurs, artistes, personnages doublés : l'API les enveloppe (`{ id, language, data: { name, avatarUrl } }`). */

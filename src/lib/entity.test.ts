@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ENTITY_SECTIONS, unwrapRelated, entityBadge, entityImage, entityInfoRows, entityName, initialsOf, voiceLine, voicesOfLink } from './entity';
+import { ENTITY_SECTIONS, characterRoleIn, staffJobIn, unwrapRelated, entityBadge, entityImage, entityInfoRows, entityName, initialsOf, voiceLine, voicesOfLink } from './entity';
 
 describe('entityName / entityImage', () => {
   it('prend le nom d’origine, ou « Sans nom »', () => {
@@ -92,6 +92,20 @@ describe('initialsOf', () => {
     expect(initialsOf('A-1 Pictures')).toBe('A1');
     expect(initialsOf('MAPPA')).toBe('M');
     expect(initialsOf('')).toBe('');
+  });
+});
+
+describe('rôle dans une œuvre (E211)', () => {
+  it('donne le rôle du personnage', () => {
+    const work = { characters: [{ id: 'c1', role: 'PRINCIPAL' }, { id: 'c2', role: 'SECONDAIRE' }] };
+    expect(characterRoleIn(work, 'c2')).toBe('Secondaire');
+    expect(characterRoleIn(work, 'c3')).toBeUndefined();
+  });
+  it('donne le poste de la personne', () => {
+    const work = { staffs: [{ id: 'p1', job: 10003 }, { id: 'p2', job: '10004' }] };
+    expect(staffJobIn(work, 'p1')).toBe(10003);
+    expect(staffJobIn(work, 'p2')).toBe(10004);
+    expect(staffJobIn(undefined, 'p1')).toBeUndefined();
   });
 });
 

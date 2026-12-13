@@ -14,16 +14,18 @@ import { Tw, ScreenGutter, alpha } from '@/constants/theme';
 import { mediaId, type EntityKind, type IRelated } from '@/lib/api';
 import {
   ENTITY_SECTIONS,
+  characterRoleIn,
   entityBadge,
   entityId,
   entityImage,
   entityInfoRows,
   entityName,
   initialsOf,
+  staffJobIn,
   type IEntitySection,
 } from '@/lib/entity';
 import { formatLabel, linkLabel, mediaTitle } from '@/lib/media';
-import { useEntity, useEntityRelation } from '@/lib/queries';
+import { useEntity, useEntityRelation, useMetadataNames } from '@/lib/queries';
 import { openEntity, openEntityRelations } from './open-entity';
 
 const ICONS: Record<EntityKind, LucideIcon> = { character: User, person: User, track: Music, company: Building2 };
@@ -32,7 +34,7 @@ const ICONS: Record<EntityKind, LucideIcon> = { character: User, person: User, t
 /** Un lien externe quitte Actunime : il s'ouvre dans le navigateur de lecture de l'app. */
 const openExternal = (url: string) => router.navigate({ pathname: '/reading', params: { url, t: String(Date.now()) } });
 
-function itemOf(section: IEntitySection, related: IRelated): ICarouselItem {
+function itemOf(section: IEntitySection, related: IRelated, overlay?: string): ICarouselItem {
   const id = entityId(related);
   if (section.itemKind === 'anime' || section.itemKind === 'manga') {
     return {
@@ -40,6 +42,7 @@ function itemOf(section: IEntitySection, related: IRelated): ICarouselItem {
       title: mediaTitle(related as never),
       imageUrl: related.posterUrl,
       subtitle: formatLabel(related.format) ?? undefined,
+      overlay,
       onPress: () => openMedia(section.itemKind as 'anime' | 'manga', mediaId(related)),
     };
   }
@@ -84,9 +87,19 @@ function EntityTiles({ kind, id }: Readonly<{ kind: EntityKind; id: string }>) {
 function RelationSection({ kind, id, section }: Readonly<{ kind: EntityKind; id: string; section: IEntitySection }>) {
   const relation = useEntityRelation(kind, id, section.relation);
   const results = relation.data?.results ?? [];
+  const jobs = useMetadataNames(
+    kind === 'person' ? results.map((related) => staffJobIn(related as never, id)).filter((job): job is number => job !== undefined) : [],
+  );
   if (results.length === 0) return null;
   const total = relation.data?.total ?? results.length;
   const media = section.itemKind === 'anime' || section.itemKind === 'manga';
+  const roleOf = (related: IRelated) => {
+    if (!media) return undefined;
+    if (kind === 'character') return characterRoleIn(related as never, id);
+    if (kind !== 'person') return undefined;
+    const job = staffJobIn(related as never, id);
+    return job === undefined ? undefined : jobs.data?.find((meta) => String(meta.id) === String(job))?.name;
+  };
   return (
     <SectionCard
       title={section.title}
@@ -94,7 +107,7 @@ function RelationSection({ kind, id, section }: Readonly<{ kind: EntityKind; id:
       action={total > results.length ? { label: 'Voir tout', onPress: () => openEntityRelations(kind, id, section.relation) } : undefined}
     >
       <CardCarousel
-        items={results.map((related) => itemOf(section, related))}
+        items={results.map((related) => itemOf(section, related, roleOf(related)))}
         kind={section.itemKind === 'manga' ? 'manga' : 'anime'}
         width={media ? 112 : 144}
         placeholder={ICONS[section.itemKind === 'anime' || section.itemKind === 'manga' ? 'person' : (section.itemKind as EntityKind)]}
