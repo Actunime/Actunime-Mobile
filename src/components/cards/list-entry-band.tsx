@@ -23,6 +23,8 @@ interface IListEntryBandProps {
   onEdit?: () => void;
   /** Puces note et statut qui ouvrent le tiroir (cartes de recherche). */
   interactiveChips?: boolean;
+  /** Ma liste filtrée sur un statut : la pastille de statut redit le filtre, elle ne s'affiche que dans « Tous » (E207). */
+  hideStatus?: boolean;
 }
 
 /**
@@ -30,7 +32,7 @@ interface IListEntryBandProps {
  * « N disponibles », note (une fois terminé) et statut, puis l'action du moment : « +1 Ép. N », « Reprendre »
  * ou « Lancer ».
  */
-export function ListEntryBand({ entry, kind, total, available, onChange, onEdit, interactiveChips }: Readonly<IListEntryBandProps>) {
+export function ListEntryBand({ entry, kind, total, available, onChange, onEdit, interactiveChips, hideStatus }: Readonly<IListEntryBandProps>) {
   const state = bandState(entry, kind, total, available);
   const unit = kind === 'anime' ? 'Ép.' : 'Ch.';
   const meta = LIST_STATUS_META[entry.status];
@@ -96,6 +98,7 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
               </Txt>
             </Chip>
           ) : null}
+          {hideStatus ? null : (
           <Chip {...chipProps} accessibilityLabel={`Statut : ${meta.short}`} style={[styles.chip, { backgroundColor: alpha(meta.color, 0.22) }]}>
             <StatusIcon size={14} color={lighten(meta.color, 0.35)} />
             <Txt size="xs" weight="semibold" color={lighten(meta.color, 0.35)}>
@@ -103,6 +106,7 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
             </Txt>
             {interactiveChips && onEdit ? <ChevronDown size={12} color={Tw.color.mutedForeground} /> : null}
           </Chip>
+          )}
         </View>
       </View>
       {onChange && state.isActive ? (

@@ -205,6 +205,7 @@ export default function MyListScreen() {
         onLongPress={longPress}
         onListChange={manageable ? (p) => patch.mutate({ entry, patch: p }) : undefined}
         onListEdit={manageable ? edit : undefined}
+        hideStatus={status !== 'ALL'}
         footer={
           footer ??
           (kind === 'manga' && readOf(entry, reads) && !selecting ? (

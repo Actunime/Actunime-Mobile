@@ -389,6 +389,8 @@ export function CardListButton({ entry, onPress }: Readonly<{ entry?: IListEntry
 }
 
 interface IDetailedCardProps extends ICardBaseProps {
+  /** Ma liste filtrée sur un statut : pas de pastille de statut sur la carte (E207). */
+  hideStatus?: boolean;
   /** Résultat de recherche : une ligne « Série · 12 ép. · 2026 », les genres sur une ligne et l'action (E208). */
   result?: boolean;
   /** Genres déjà résolus (noms). */
@@ -422,6 +424,7 @@ export function MediaDetailedCard({
   action,
   footer,
   result,
+  hideStatus,
 }: Readonly<IDetailedCardProps>) {
   const palette = usePalette();
   const anime = kind === 'anime';
@@ -539,6 +542,7 @@ export function MediaDetailedCard({
             onChange={onListChange}
             onEdit={onListEdit}
             interactiveChips={!manage}
+            hideStatus={hideStatus}
           />
         ) : null}
         {!compact && action ? (
