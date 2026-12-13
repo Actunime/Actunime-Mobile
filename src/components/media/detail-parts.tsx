@@ -1,3 +1,4 @@
+import { initialsOf } from '@/lib/entity';
 import { Image } from 'expo-image';
 import { ExternalLink, Play, type LucideIcon } from 'lucide-react-native';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
@@ -178,7 +179,8 @@ export function CardCarousel({
   width = 144,
   placeholder,
   square = false,
-}: Readonly<{ items: ICarouselItem[]; kind?: MediaKind; width?: number; placeholder?: LucideIcon; square?: boolean }>) {
+  initials = false,
+}: Readonly<{ items: ICarouselItem[]; kind?: MediaKind; width?: number; placeholder?: LucideIcon; square?: boolean; initials?: boolean }>) {
   const imageStyle = [styles.carouselImage, square && styles.carouselSquare, { width }];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
@@ -187,6 +189,12 @@ export function CardCarousel({
           <View>
             {item.imageUrl ? (
               <Image source={{ uri: item.imageUrl }} style={imageStyle} contentFit="cover" transition={150} />
+            ) : initials ? (
+              <View style={[imageStyle, styles.initialsBox]}>
+                <Txt size="xl" weight="bold" color={Tw.color.mutedForeground}>
+                  {initialsOf(item.title)}
+                </Txt>
+              </View>
             ) : (
               <CardImage kind={kind} icon={placeholder} style={imageStyle} />
             )}
@@ -267,6 +275,7 @@ export function NewsList({ articles, onOpen }: Readonly<{ articles: INewsArticle
 }
 
 const styles = StyleSheet.create({
+  initialsBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: Tw.color.muted },
   newsList: { gap: 16 },
   newsRow: { flexDirection: 'row', gap: 12 },
   newsCover: { width: 96, height: 96, borderRadius: Tw.radius.md },

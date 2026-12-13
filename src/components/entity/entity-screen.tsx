@@ -43,12 +43,42 @@ function itemOf(section: IEntitySection, related: IRelated): ICarouselItem {
       onPress: () => openMedia(section.itemKind as 'anime' | 'manga', mediaId(related)),
     };
   }
+  const unnamed = !related.name?.original?.trim();
+  if (unnamed && section.relation === 'actors') {
+    return { id, title: 'Doubleur à compléter', subtitle: 'Compléter', onPress: () => openEntity('person', id) };
+  }
   return {
     id,
     title: entityName(related),
     imageUrl: entityImage(related),
     onPress: () => openEntity(section.itemKind as EntityKind, id),
   };
+}
+
+/** Les chiffres de la fiche en tuiles dans l'en-tête (E211) : une par section reliée, avec son total. */
+function EntityTiles({ kind, id }: Readonly<{ kind: EntityKind; id: string }>) {
+  const sections = ENTITY_SECTIONS[kind];
+  const totals = sections.map((section) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- la liste des sections est fixe pour un type donné
+    const relation = useEntityRelation(kind, id, section.relation);
+    return { title: section.title, total: relation.data?.total ?? relation.data?.results.length ?? null };
+  });
+  const shown = totals.filter((tile) => tile.total);
+  if (shown.length === 0) return null;
+  return (
+    <View style={styles.tiles}>
+      {shown.map((tile) => (
+        <View key={tile.title} style={styles.tile}>
+          <Txt size="lg" weight="bold">
+            {tile.total}
+          </Txt>
+          <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
+            {tile.title}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function RelationSection({ kind, id, section }: Readonly<{ kind: EntityKind; id: string; section: IEntitySection }>) {
@@ -69,6 +99,7 @@ function RelationSection({ kind, id, section }: Readonly<{ kind: EntityKind; id:
         width={media ? 112 : 144}
         placeholder={ICONS[section.itemKind === 'anime' || section.itemKind === 'manga' ? 'person' : (section.itemKind as EntityKind)]}
         square={!media}
+        initials={section.itemKind === 'person' || section.itemKind === 'character' || section.itemKind === 'company'}
       />
     </SectionCard>
   );
@@ -86,6 +117,7 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
   const animes = useEntityRelation(kind, id, 'animes', kind === 'track');
   const [width, setWidth] = useState(0);
   const wide = width >= 600;
+  const visualWidth = Math.min(200, Math.max(96, Math.round((width - 2 * ScreenGutter) / 3)));
 
   const back = (
     <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
@@ -124,8 +156,8 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
           </View>
         ) : null}
 
-        <View style={[styles.hero, wide && styles.heroWide]}>
-          <View style={styles.visual}>
+        <View style={styles.hero}>
+          <View style={[styles.visual, { width: visualWidth, height: kind === 'company' || kind === 'track' ? visualWidth : visualWidth * 1.4 }]}>
             {image ? (
               <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit={kind === 'company' ? 'contain' : 'cover'} transition={150} />
             ) : initials ? (
@@ -136,16 +168,17 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
               <Icon size={48} color={Tw.color.mutedForeground} />
             )}
           </View>
-          <View style={[styles.titleBlock, wide && styles.titleBlockWide]}>
-            <Txt size="xl" weight="bold" leading={1.25} style={!wide && styles.centered}>
+          <View style={styles.titleBlock}>
+            <Txt size="xl" weight="bold" leading={1.25}>
               {entityName(data)}
             </Txt>
             {alias.length > 0 ? (
-              <Txt size="sm" color={Tw.color.mutedForeground} style={!wide && styles.centered}>
+              <Txt size="sm" color={Tw.color.mutedForeground} numberOfLines={3}>
                 {alias.join(', ')}
               </Txt>
             ) : null}
             {badge ? <Pill label={badge} {...PRIMARY_PILL} /> : null}
+            <EntityTiles kind={kind} id={id} />
           </View>
         </View>
 
@@ -210,22 +243,20 @@ const styles = StyleSheet.create({
     borderColor: alpha(Tw.color.amber500, 0.4),
     backgroundColor: alpha(Tw.color.amber500, 0.1),
   },
-  hero: { alignItems: 'center', gap: 16, paddingHorizontal: ScreenGutter },
-  // Écran large : visuel à gauche, nom et pastille à droite (règle L10).
-  heroWide: { flexDirection: 'row', alignItems: 'flex-end', gap: 24, paddingHorizontal: 24 },
-  titleBlockWide: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  // Visuel à gauche (un tiers de la largeur), nom, alias, pastille et chiffres à droite, à toutes les largeurs (règle L10).
+  hero: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: ScreenGutter },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  tile: { minWidth: 72, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Tw.radius.md, backgroundColor: alpha(Tw.color.foreground, 0.05) },
   gutterWide: { paddingHorizontal: 24 },
   initials: { fontSize: 48, lineHeight: 56 },
   visual: {
-    width: 176,
-    height: 176,
     borderRadius: Tw.radius.xl,
     overflow: 'hidden',
     backgroundColor: Tw.color.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titleBlock: { alignItems: 'center', gap: 6 },
+  titleBlock: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 6 },
   centered: { textAlign: 'center' },
   description: { paddingHorizontal: ScreenGutter, paddingTop: 16 },
   sections: { paddingHorizontal: ScreenGutter, paddingTop: 16 },
