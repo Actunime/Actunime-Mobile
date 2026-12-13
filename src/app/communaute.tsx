@@ -10,6 +10,7 @@ import { SectionGrid } from '@/components/media/detail-parts';
 import { SettingsCard, SettingsPage } from '@/components/settings/settings-ui';
 import { useLayout } from '@/hooks/use-layout';
 import { ErrorState, Loading } from '@/components/states';
+import { Segmented } from '@/components/segmented';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
@@ -21,10 +22,10 @@ import { isAlreadyInList, plannedStatus } from '@/lib/recommendations';
 import { offerUndo } from '@/lib/undo-store';
 
 type Period = '7d' | '30d' | 'season';
-const PERIODS: { id: Period; label: string }[] = [
-  { id: '7d', label: '7 jours' },
-  { id: '30d', label: '30 jours' },
-  { id: 'season', label: 'Saison' },
+const PERIODS: { value: Period; label: string }[] = [
+  { value: '7d', label: '7 jours' },
+  { value: '30d', label: '30 jours' },
+  { value: 'season', label: 'Saison' },
 ];
 
 interface IMediaLine {
@@ -117,15 +118,7 @@ export default function CommunityScreen() {
   return (
     <MineContext.Provider value={mine}>
     <SettingsPage wide title="Communauté" description="Ce que les membres suivent en ce moment sur Actunime.">
-      <View style={styles.chips}>
-        {PERIODS.map((p) => (
-          <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: period === p.id }} onPress={() => setPeriod(p.id)} style={[styles.chip, period === p.id && styles.chipOn]}>
-            <Txt size="sm" weight="medium" color={period === p.id ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
-              {p.label}
-            </Txt>
-          </Pressable>
-        ))}
-      </View>
+      <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
 
       <View style={styles.first}>
         <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
@@ -200,11 +193,8 @@ function Section({ title, query, children }: Readonly<{ title: string; query: { 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   first: { gap: 12 },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  counter: { flexGrow: 1, padding: 12, borderRadius: Tw.radius.md, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: Tw.color.border, gap: 2 },
+  counter: { flexGrow: 1, padding: 12, borderRadius: Tw.radius.base, backgroundColor: Tw.color.card, gap: 2 },
   lines: { gap: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   right: { alignItems: 'flex-end', gap: 4, maxWidth: 130 },
