@@ -20,7 +20,6 @@ import {
   animeTitle,
   getAnimePlatforms,
   getOccurrencesOnDay,
-  isLongSeries,
   orderDay,
   startOfDay,
   monthCells,
@@ -47,10 +46,9 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 interface IAgendaFilters {
   onlyMine: boolean;
   platform: IAgendaPlatform | null;
-  noLong: boolean;
 }
 const FILTERS_KEY = 'actunime.agenda.filters';
-const DEFAULT_FILTERS: IAgendaFilters = { onlyMine: false, platform: null, noLong: true };
+const DEFAULT_FILTERS: IAgendaFilters = { onlyMine: false, platform: null };
 
 /** Les filtres de l'agenda restent d'une visite à l'autre (E209). */
 function useStoredFilters(): [IAgendaFilters, (next: IAgendaFilters) => void] {
@@ -185,7 +183,7 @@ export function AgendaScreen() {
   const [cursor, setCursor] = useState(() => new Date());
   const [selected, setSelected] = useState(() => new Date());
   const [filters, setFilters] = useStoredFilters();
-  const { onlyMine, platform, noLong } = filters;
+  const { onlyMine, platform } = filters;
   const setOnlyMine = (update: (value: boolean) => boolean) => setFilters({ ...filters, onlyMine: update(onlyMine) });
   const setPlatform = (update: (value: IAgendaPlatform | null) => IAgendaPlatform | null) => setFilters({ ...filters, platform: update(platform) });
   const [showPast, setShowPast] = useState(false);
@@ -197,9 +195,9 @@ export function AgendaScreen() {
     () =>
       (agenda.data ?? []).filter(
         (anime: IMedia) =>
-          (!onlyMine || mineIds.has(mediaId(anime))) && (!platform || getAnimePlatforms(anime).includes(platform)) && (!noLong || !isLongSeries(anime, now)),
+          (!onlyMine || mineIds.has(mediaId(anime))) && (!platform || getAnimePlatforms(anime).includes(platform)),
       ),
-    [agenda.data, onlyMine, platform, mineIds, noLong, now],
+    [agenda.data, onlyMine, platform, mineIds],
   );
 
   const days = view === 'week' ? weekDays(cursor) : monthCells(cursor).filter((day): day is Date => day !== null);
@@ -273,7 +271,6 @@ export function AgendaScreen() {
 
         {/* Les filtres vont à la ligne : jamais de défilement horizontal pour un débordement. */}
         <View style={styles.filters}>
-          <Chip label="Sans les séries longues" selected={noLong} onPress={() => setFilters({ ...filters, noLong: !noLong })} />
           <Chip label="Dans ma liste" selected={onlyMine} onPress={() => setOnlyMine((value) => !value)} accent={Tw.color.green500} />
           {AGENDA_PLATFORMS.map((name) => (
             <Chip key={name} label={name} selected={platform === name} onPress={() => setPlatform((current) => (current === name ? null : name))} />

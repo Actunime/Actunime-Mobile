@@ -204,12 +204,7 @@ describe('weekDays / monthCells', () => {
   });
 });
 
-describe('isLongSeries et orderDay', () => {
-  it('reconnaît une série de plus de 200 épisodes', async () => {
-    const { isLongSeries } = await import('./agenda');
-    expect(isLongSeries({ episodesInfo: { total: 1100 } } as never)).toBe(true);
-    expect(isLongSeries({ episodesInfo: { total: 12 }, date: { start: '2026-10-01' } } as never, new Date('2026-12-13'))).toBe(false);
-  });
+describe('orderDay', () => {
   it('range les sorties sans heure en tête', async () => {
     const { orderDay } = await import('./agenda');
     const at = (h: number) => new Date(2026, 11, 13, h);

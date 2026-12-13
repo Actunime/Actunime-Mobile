@@ -199,18 +199,6 @@ export function monthCells(d: Date): (Date | null)[] {
   ];
 }
 
-/** Au-delà, une série est « longue » : masquée par défaut dans l'agenda (choix du PO, seuil à valider, 2026-12-13). */
-export const LONG_SERIES_EPISODES = 200;
-
-/** Une série longue (plus de 200 épisodes, prévus ou déjà sortis) noie les sorties de la saison. */
-export function isLongSeries(anime: IAnime, now: Date = new Date()): boolean {
-  const info = (anime as { episodesInfo?: { total?: number; airing?: number } }).episodesInfo;
-  if ((info?.total ?? 0) > LONG_SERIES_EPISODES || (info?.airing ?? 0) > LONG_SERIES_EPISODES) return true;
-  const start = anime.date?.start ? new Date(anime.date.start) : null;
-  if (!start) return false;
-  return (now.getTime() - start.getTime()) / (7 * 24 * 3600 * 1000) > LONG_SERIES_EPISODES;
-}
-
 /** Les sorties sans heure d'abord (« Dans la journée »), puis par heure. */
 export function orderDay(list: readonly IAgendaOccurrence[]): IAgendaOccurrence[] {
   return [...list].sort((a, b) => Number(b.timeUnknown) - Number(a.timeUnknown) || a.date.getTime() - b.date.getTime());
