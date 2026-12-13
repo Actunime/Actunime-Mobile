@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ENTITY_SECTIONS, entityBadge, entityImage, entityInfoRows, entityName, initialsOf, voiceLine, voicesOfLink } from './entity';
+import { ENTITY_SECTIONS, unwrapRelated, entityBadge, entityImage, entityInfoRows, entityName, initialsOf, voiceLine, voicesOfLink } from './entity';
 
 describe('entityName / entityImage', () => {
   it('prend le nom d’origine, ou « Sans nom »', () => {
@@ -92,5 +92,14 @@ describe('initialsOf', () => {
     expect(initialsOf('A-1 Pictures')).toBe('A1');
     expect(initialsOf('MAPPA')).toBe('M');
     expect(initialsOf('')).toBe('');
+  });
+});
+
+describe('unwrapRelated', () => {
+  it('déballe un doubleur enveloppé, sans toucher une œuvre', () => {
+    const voice = { id: 'p1', language: 'FRENCH', data: { id: 'p1', name: { original: 'Sophie Pyronnet' }, avatarUrl: 'a.webp' } };
+    expect(unwrapRelated(voice as never)).toMatchObject({ id: 'p1', language: 'FRENCH', name: { original: 'Sophie Pyronnet' }, avatarUrl: 'a.webp' });
+    const work = { id: 'a1', title: { original: 'Blue Box' } };
+    expect(unwrapRelated(work as never)).toBe(work);
   });
 });

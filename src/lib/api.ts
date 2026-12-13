@@ -40,6 +40,7 @@ import type { IReportCreateBody, IAnimePaginationBody, IListEntryCreateBody, IMa
 
 import { ApiError } from './api-error';
 import { api as client } from './client';
+import { unwrapRelated } from './entity';
 import type { IRecommendation, IRecommendationAnswer, IRecommendationStatus, recommendationBody } from './recommendations';
 import type { ITokenResponse } from './session';
 
@@ -388,7 +389,8 @@ export const api = {
         default: throw new ApiError(400, `Relation ${relation} inconnue pour ${kind}`);
       }
     };
-    return body(await pick()) as IPage<IRelated>;
+    const loaded = body(await pick()) as IPage<IRelated & { data?: IRelated }>;
+    return { ...loaded, results: loaded.results.map(unwrapRelated) } as IPage<IRelated>;
   },
 
   async getMediaFollowers(kind: MediaKind, id: string) {

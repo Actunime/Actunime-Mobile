@@ -158,3 +158,10 @@ export function voiceLine(link: IVoiceSource): string | undefined {
   if (!names.length) return undefined;
   return `Voix : ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''}`;
 }
+
+/** Doubleurs, artistes, personnages doublés : l'API les enveloppe (`{ id, language, data: { name, avatarUrl } }`). */
+export function unwrapRelated(item: IRelated & { data?: IRelated }): IRelated {
+  if (!item.data || typeof item.data !== 'object') return item;
+  const { data, ...relation } = item;
+  return { ...data, ...relation, id: relation.id ?? data.id } as IRelated;
+}
