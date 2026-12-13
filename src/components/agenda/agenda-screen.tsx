@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { Calendar, CalendarClock, ChevronLeft, ChevronRight, Sparkles, Tv } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CardCarousel, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
@@ -12,13 +13,16 @@ import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
-import { mediaId, type IMedia } from '@/lib/api';
+import { mediaId, type IListEntry, type IMedia } from '@/lib/api';
 import {
   AGENDA_PLATFORMS,
   addDays,
   animeTitle,
   getAnimePlatforms,
   getOccurrencesOnDay,
+  isLongSeries,
+  orderDay,
+  startOfDay,
   monthCells,
   sameDay,
   seasonOf,
@@ -28,7 +32,8 @@ import {
   type IAgendaPlatform,
 } from '@/lib/agenda';
 import { formatLabel } from '@/lib/media';
-import { useAgendaAnimes, useMyEntries, useSeasonAnimes } from '@/lib/queries';
+import { useAgendaAnimes, useMyEntries, usePatchEntry, useSeasonAnimes } from '@/lib/queries';
+import { countdownLabel } from '@/lib/suivi';
 
 type View_ = 'week' | 'month';
 
@@ -38,6 +43,29 @@ const rangeDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long
 const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const WEEKDAY_INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+interface IAgendaFilters {
+  onlyMine: boolean;
+  platform: IAgendaPlatform | null;
+  noLong: boolean;
+}
+const FILTERS_KEY = 'actunime.agenda.filters';
+const DEFAULT_FILTERS: IAgendaFilters = { onlyMine: false, platform: null, noLong: true };
+
+/** Les filtres de l'agenda restent d'une visite à l'autre (E209). */
+function useStoredFilters(): [IAgendaFilters, (next: IAgendaFilters) => void] {
+  const [filters, setFilters] = useState<IAgendaFilters>(DEFAULT_FILTERS);
+  useEffect(() => {
+    void AsyncStorage.getItem(FILTERS_KEY)
+      .then((raw) => raw && setFilters({ ...DEFAULT_FILTERS, ...(JSON.parse(raw) as Partial<IAgendaFilters>) }))
+      .catch(() => undefined);
+  }, []);
+  const save = (next: IAgendaFilters) => {
+    setFilters(next);
+    void AsyncStorage.setItem(FILTERS_KEY, JSON.stringify(next)).catch(() => undefined);
+  };
+  return [filters, save];
+}
 
 function Chip({ label, selected, onPress, accent }: Readonly<{ label: string; selected: boolean; onPress: () => void; accent?: string }>) {
   const color = accent ?? Tw.color.primary;
@@ -55,10 +83,16 @@ function Chip({ label, selected, onPress, accent }: Readonly<{ label: string; se
   );
 }
 
-/** Une sortie : affiche, titre, épisode, heure, plateformes ; « Prévisionnel » tant que le staff n'a pas confirmé. */
-function OccurrenceRow({ occurrence, mine }: Readonly<{ occurrence: IAgendaOccurrence; mine: boolean }>) {
+/** Une sortie : l'heure en colonne (et « dans 3 h » le jour même), l'affiche, le titre, l'épisode, la plateforme ; « Vu ✓ » ou « +1 » si l'œuvre est dans ma liste. */
+function OccurrenceRow({ occurrence, entry, now }: Readonly<{ occurrence: IAgendaOccurrence; entry?: IListEntry; now: Date }>) {
+  const patch = usePatchEntry();
   const { anime } = occurrence;
-  const episode = occurrence.total ? `Épisode ${occurrence.episode} / ${occurrence.total}` : `Épisode ${occurrence.episode}`;
+  const mine = !!entry;
+  const released = occurrence.date.getTime() <= now.getTime();
+  const watched = mine && (entry.episodesWatched ?? 0) >= occurrence.episode;
+  const canPlus = mine && released && !watched && (entry.episodesWatched ?? 0) === occurrence.episode - 1 && !!entry.media;
+  const countdown = !occurrence.timeUnknown && sameDay(occurrence.date, now) ? countdownLabel(occurrence.date, now) : null;
+  const episode = occurrence.total ? `Ép. ${occurrence.episode} / ${occurrence.total}` : `Ép. ${occurrence.episode}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,6 +100,16 @@ function OccurrenceRow({ occurrence, mine }: Readonly<{ occurrence: IAgendaOccur
       onPress={() => openMedia('anime', mediaId(anime))}
       style={[styles.occurrence, mine && styles.occurrenceMine]}
     >
+      <View style={styles.time}>
+        <Txt size="sm" weight="semibold" tabular>
+          {occurrence.timeUnknown ? '—' : clock.format(occurrence.date)}
+        </Txt>
+        {countdown ? (
+          <Txt size="10" color={Tw.color.primary}>
+            {countdown}
+          </Txt>
+        ) : null}
+      </View>
       <View style={styles.thumb}>
         {anime.posterUrl ? <Image source={{ uri: anime.posterUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} /> : <Tv size={20} color={Tw.color.mutedForeground} />}
       </View>
@@ -73,17 +117,31 @@ function OccurrenceRow({ occurrence, mine }: Readonly<{ occurrence: IAgendaOccur
         <Txt size="sm" weight="semibold" numberOfLines={2}>
           {animeTitle(anime)}
         </Txt>
-        <Txt size="xs" color={Tw.color.mutedForeground}>
-          {episode} · {occurrence.timeUnknown ? 'heure inconnue' : clock.format(occurrence.date)}
+        <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
+          {[episode, ...occurrence.platforms].join(' · ')}
         </Txt>
-        <View style={styles.pills}>
-          {mine ? <Pill label="Dans ma liste" color={Tw.color.green400} background={alpha(Tw.color.green500, 0.15)} border={alpha(Tw.color.green500, 0.3)} /> : null}
-          {occurrence.provisional ? <Pill label="Prévisionnel" color={Tw.color.yellow400} background={alpha(Tw.color.yellow500, 0.15)} border={alpha(Tw.color.yellow500, 0.3)} /> : null}
-          {occurrence.platforms.map((platform) => (
-            <Pill key={platform} label={platform} />
-          ))}
-        </View>
+        {occurrence.provisional ? (
+          <View style={styles.pills}>
+            <Pill label="Prévisionnel" color={Tw.color.yellow400} background={alpha(Tw.color.yellow500, 0.15)} border={alpha(Tw.color.yellow500, 0.3)} />
+          </View>
+        ) : null}
       </View>
+      {watched ? (
+        <Txt size="xs" weight="semibold" color={Tw.color.green400} style={styles.state}>
+          Vu ✓
+        </Txt>
+      ) : canPlus ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Marquer l'épisode ${occurrence.episode} comme vu`}
+          onPress={() => patch.mutate({ entry: entry!, patch: { progress: occurrence.episode } })}
+          style={styles.plus}
+        >
+          <Txt size="sm" weight="bold" color={Tw.color.primaryForeground}>
+            +1
+          </Txt>
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 }
@@ -126,22 +184,28 @@ export function AgendaScreen() {
   const [view, setView] = useState<View_>('week');
   const [cursor, setCursor] = useState(() => new Date());
   const [selected, setSelected] = useState(() => new Date());
-  const [onlyMine, setOnlyMine] = useState(false);
-  const [platform, setPlatform] = useState<IAgendaPlatform | null>(null);
+  const [filters, setFilters] = useStoredFilters();
+  const { onlyMine, platform, noLong } = filters;
+  const setOnlyMine = (update: (value: boolean) => boolean) => setFilters({ ...filters, onlyMine: update(onlyMine) });
+  const setPlatform = (update: (value: IAgendaPlatform | null) => IAgendaPlatform | null) => setFilters({ ...filters, platform: update(platform) });
+  const [showPast, setShowPast] = useState(false);
 
   const now = useMemo(() => new Date(), []);
-  const mineIds = useMemo(() => new Set((mine.data ?? []).map((entry) => entry.mediaId).filter(Boolean) as string[]), [mine.data]);
+  const mineById = useMemo(() => new Map((mine.data ?? []).filter((entry) => entry.mediaId).map((entry) => [entry.mediaId as string, entry])), [mine.data]);
+  const mineIds = useMemo(() => new Set(mineById.keys()), [mineById]);
   const animes = useMemo(
     () =>
       (agenda.data ?? []).filter(
-        (anime: IMedia) => (!onlyMine || mineIds.has(mediaId(anime))) && (!platform || getAnimePlatforms(anime).includes(platform)),
+        (anime: IMedia) =>
+          (!onlyMine || mineIds.has(mediaId(anime))) && (!platform || getAnimePlatforms(anime).includes(platform)) && (!noLong || !isLongSeries(anime, now)),
       ),
-    [agenda.data, onlyMine, platform, mineIds],
+    [agenda.data, onlyMine, platform, mineIds, noLong, now],
   );
 
   const days = view === 'week' ? weekDays(cursor) : monthCells(cursor).filter((day): day is Date => day !== null);
   const occurrencesByDay = useMemo(() => new Map(days.map((day) => [day.toDateString(), getOccurrencesOnDay(animes, day, now)])), [days, animes, now]);
 
+  const pastDays = view === 'week' ? days.filter((day) => startOfDay(day).getTime() < startOfDay(now).getTime()) : [];
   const step = (direction: -1 | 1) => setCursor((current) => (view === 'week' ? addDays(current, direction * 7) : new Date(current.getFullYear(), current.getMonth() + direction, 1)));
   const label =
     view === 'month'
@@ -162,7 +226,17 @@ export function AgendaScreen() {
             Aucune sortie
           </Txt>
         ) : (
-          list.map((occurrence) => <OccurrenceRow key={`${occurrence.anime.id}-${occurrence.episode}`} occurrence={occurrence} mine={mineIds.has(mediaId(occurrence.anime))} />)
+          orderDay(list).map((occurrence, index, ordered) => (
+            <View key={`${occurrence.anime.id}-${occurrence.episode}`} style={styles.day}>
+              {occurrence.timeUnknown && index === 0 ? (
+                <Txt size="xs" weight="semibold" upper color={Tw.color.mutedForeground}>
+                  Dans la journée
+                </Txt>
+              ) : null}
+              {!occurrence.timeUnknown && index > 0 && ordered[index - 1]!.timeUnknown ? <View style={styles.divider} /> : null}
+              <OccurrenceRow occurrence={occurrence} entry={mineById.get(mediaId(occurrence.anime))} now={now} />
+            </View>
+          ))
         )}
       </View>
     );
@@ -199,6 +273,7 @@ export function AgendaScreen() {
 
         {/* Les filtres vont à la ligne : jamais de défilement horizontal pour un débordement. */}
         <View style={styles.filters}>
+          <Chip label="Sans les séries longues" selected={noLong} onPress={() => setFilters({ ...filters, noLong: !noLong })} />
           <Chip label="Dans ma liste" selected={onlyMine} onPress={() => setOnlyMine((value) => !value)} accent={Tw.color.green500} />
           {AGENDA_PLATFORMS.map((name) => (
             <Chip key={name} label={name} selected={platform === name} onPress={() => setPlatform((current) => (current === name ? null : name))} />
@@ -210,7 +285,16 @@ export function AgendaScreen() {
         ) : agenda.isError ? (
           <ErrorState error={agenda.error} onRetry={() => void agenda.refetch()} />
         ) : view === 'week' ? (
-          <SectionGrid columns={tablet ? 2 : 1}>{days.map(dayBlock)}</SectionGrid>
+          <>
+            {pastDays.length > 0 ? (
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPast }} onPress={() => setShowPast((open) => !open)} style={styles.past}>
+                <Txt size="sm" weight="medium" color={Tw.color.primary}>
+                  {showPast ? 'Masquer les jours passés' : `Voir les jours passés (${pastDays.length})`}
+                </Txt>
+              </Pressable>
+            ) : null}
+            <SectionGrid columns={tablet ? 2 : 1}>{(showPast ? days : days.filter((day) => !pastDays.includes(day))).map(dayBlock)}</SectionGrid>
+          </>
         ) : (
           <SectionGrid columns={tablet && landscape ? 2 : 1}>
             <View style={styles.grid}>
@@ -281,6 +365,11 @@ const styles = StyleSheet.create({
   day: { gap: 8 },
   occurrence: { flexDirection: 'row', gap: 12, padding: 8, minHeight: 72, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: 'transparent' },
   occurrenceMine: { borderColor: alpha(Tw.color.green500, 0.5) },
+  time: { width: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  state: { alignSelf: 'center' },
+  plus: { alignSelf: 'center', minWidth: 44, height: 36, borderRadius: Tw.radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Tw.color.primary },
+  past: { minHeight: 44, justifyContent: 'center' },
+  divider: { height: 1, backgroundColor: Tw.color.border, marginVertical: 4 },
   thumb: { width: 52, height: 72, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
