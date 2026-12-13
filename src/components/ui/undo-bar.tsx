@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/tw';
-import { Floating, Radius, Spacing, Tw } from '@/constants/theme';
+import { Overlay, Radius, Spacing, Tw } from '@/constants/theme';
 import { runUndo, useUndoOffer } from '@/lib/undo-store';
 
 /** Hauteur de la barre du bas, plus une marge : le bandeau se pose juste au-dessus. */
@@ -31,7 +31,7 @@ export function UndoBar() {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: Spacing.three },
-  bar: { ...Floating, width: '100%', maxWidth: 560, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two, paddingLeft: Spacing.three, paddingRight: Spacing.two, borderRadius: Radius.medium },
+  bar: { ...Overlay, width: '100%', maxWidth: 560, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two, paddingLeft: Spacing.three, paddingRight: Spacing.two, borderRadius: Radius.medium },
   message: { flex: 1 },
   action: { paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
 });

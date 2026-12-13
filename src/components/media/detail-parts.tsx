@@ -4,7 +4,6 @@ import { ExternalLink, Play, type LucideIcon } from 'lucide-react-native';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Sheen } from '@/components/ui/sheen';
 import { Pressable } from '@/components/tap';
 import { CardImage } from '@/components/cards/media-cards';
 import { usePalette } from '@/components/theme-context';
@@ -66,7 +65,6 @@ export function SectionCard({
   const palette = usePalette();
   return (
     <View style={[styles.card, cardOverride(palette)]} onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}>
-      <Sheen />
       <View style={styles.cardHeader}>
         <View style={styles.cardTitle}>
           {Icon ? <Icon size={20} color={Tw.color.mutedForeground} /> : null}

@@ -10,7 +10,6 @@ import { Screen } from '@/components/screen';
 import { Pressable } from '@/components/tap';
 import { TabCountButton } from './tab-switcher';
 import { ThemedText } from '@/components/themed-text';
-import { Sheen } from '@/components/ui/sheen';
 import { Colors, Floating, Fonts, ScreenGutter, Spacing, Tw } from '@/constants/theme';
 import { resolveAddress } from '@/lib/address';
 import { mediaId, type IListEntry } from '@/lib/api';
@@ -57,7 +56,6 @@ function ResumeCard({ item, onOpen }: Readonly<{ item: IResumable; onOpen: (url:
   };
   return (
     <View style={styles.card}>
-      <Sheen />
       <Pressable accessibilityRole="button" accessibilityLabel={`Fiche de ${item.title}`} onPress={openMedia} style={styles.resumeHead}>
         <Poster uri={item.entry.media?.posterUrl ?? item.entry.preview?.coverImage} width={48} />
         <View style={styles.flex}>
@@ -231,7 +229,6 @@ export function BrowserHome({ onOpen, tabCount = 0, onOpenTabs }: Readonly<{ onO
 
         {sites.length === 0 && items.length === 0 ? (
           <View style={styles.card}>
-            <Sheen />
             {/* Premier lancement : comment ça marche, jamais où aller (aucun site proposé ni préréglé, règle M-13). */}
             <ThemedText type="subtitle">Comment ça marche</ThemedText>
             {FIRST_STEPS.map((step, index) => (

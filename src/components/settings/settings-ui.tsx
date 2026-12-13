@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     backgroundColor: Tw.color.muted,
   },
   head: { gap: 6 },
-  card: { backgroundColor: Tw.color.card, borderRadius: Tw.radius.xl, padding: 16, gap: 12, overflow: 'hidden' },
+  card: { backgroundColor: Tw.color.card, borderRadius: Tw.radius.base, padding: 16, gap: 12, overflow: 'hidden' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },
   note: { padding: 12, borderRadius: Tw.radius.lg, borderWidth: 1 },
 });

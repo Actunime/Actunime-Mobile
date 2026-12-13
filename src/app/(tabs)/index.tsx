@@ -20,7 +20,6 @@ import { Pressable } from '@/components/tap';
 import { usePalette } from '@/components/theme-context';
 import { ThemedText } from '@/components/themed-text';
 import { Txt } from '@/components/tw';
-import { Sheen } from '@/components/ui/sheen';
 import { Colors, Floating, Radius, Spacing, Tw } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { parseDescribe } from '@/lib/activity-describe';
@@ -295,7 +294,6 @@ export default function SuiviScreen() {
           <ErrorState error={error} onRetry={() => void refresh()} />
         ) : empty ? (
           <View style={styles.card}>
-            <Sheen />
             <ThemedText type="subtitle">Ta liste est vide</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               Retrouve ici ce qui sort, ce qui t'attend et ta semaine.
@@ -306,7 +304,6 @@ export default function SuiviScreen() {
         ) : (
           <>
             <View style={styles.card}>
-              <Sheen />
               <ThemedText type="small" themeColor="textSecondary">
                 {dayLabel(now)}
               </ThemedText>

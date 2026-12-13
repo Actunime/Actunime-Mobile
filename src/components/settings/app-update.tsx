@@ -3,7 +3,6 @@ import { Switch, View, StyleSheet } from 'react-native';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Sheen } from '@/components/ui/sheen';
 import { Colors, Floating, Spacing } from '@/constants/theme';
 import {
   checkForUpdate,
@@ -58,7 +57,6 @@ export function AppUpdate() {
 
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <Sheen />
       <View style={styles.updateHead}>
         <View style={styles.names}>
           <ThemedText type="smallBold">Mises à jour automatiques</ThemedText>

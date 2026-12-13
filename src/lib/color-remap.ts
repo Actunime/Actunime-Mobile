@@ -10,7 +10,7 @@ import type { IPalette } from './palette';
 /** Couleurs de la charte (`Tw.color`), par rôle. L'alpha de la couleur d'origine est conservé. */
 const CHARTE = {
   background: 0x000616,
-  card: 0x14244f,
+  card: 0x030a1d,
   muted: 0x102866,
   input: 0x2b4587,
   accent: 0x174283,

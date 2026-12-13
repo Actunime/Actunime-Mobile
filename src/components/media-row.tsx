@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Sheen } from '@/components/ui/sheen';
 import { Pressable } from '@/components/tap';
 import { Poster } from '@/components/poster';
 import { ThemedText } from '@/components/themed-text';
@@ -39,7 +38,6 @@ export function MediaRow({ kind, media, subtitle, right }: Readonly<IMediaRowPro
   const date = formatLongDate(media.date?.start);
   return (
     <Pressable style={({ pressed }) => [styles.row, cardOverride(palette), pressed && styles.pressed]} onPress={() => openMedia(kind, mediaId(media))}>
-      <Sheen />
       <Poster uri={media.posterUrl} width={72} />
       <View style={styles.body}>
         <ThemedText type="smallBold" numberOfLines={2}>

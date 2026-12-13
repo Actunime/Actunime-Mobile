@@ -3,7 +3,6 @@ import { BookOpen, Calendar, Clock, Film, Layers, Pencil, Plus, Star, Tv } from 
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Sheen } from '@/components/ui/sheen';
 import { Pressable } from '@/components/tap';
 import { openMember } from '@/components/member/open-member';
 import { ListEntryBand } from '@/components/cards/list-entry-band';
@@ -290,7 +289,6 @@ export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense 
         : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.gridCard, cardOverride(palette), pressed && styles.pressed]}>
-      <Sheen />
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.gridImage} />
         <View style={[styles.badgeZone, styles.badgeLeft]}>
@@ -324,7 +322,6 @@ export function MediaRowCard({
   const corner = progress != null ? `${progress}${kind === 'anime' && aired != null ? `/${aired}` : ''}` : kind === 'anime' && aired != null ? String(aired) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.rowCard, cardOverride(palette), pressed && styles.pressed]}>
-      <Sheen />
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.rowImage} iconSize={18} />
         {corner ? (
@@ -558,7 +555,6 @@ export function MediaDetailedCard({
   const pressed = ({ pressed: down }: { pressed: boolean }) => down && { backgroundColor: alpha(Tw.color.accent, 0.25) };
   return (
     <View style={[styles.detailedCard, cardOverride(palette)]}>
-      <Sheen />
       {compact ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Gérer ${mediaTitle(media)} dans ma liste`} onPress={onListEdit} onLongPress={onLongPress} style={pressed}>
           {body}

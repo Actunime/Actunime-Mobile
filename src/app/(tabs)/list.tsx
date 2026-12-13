@@ -19,7 +19,7 @@ import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
-import { Floating, ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { Overlay, ScreenGutter, Tw, alpha } from '@/constants/theme';
 import { LIST_PANE_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useViewMode } from '@/hooks/use-view-mode';
 import { api, type IListEntry, type IMedia, type ListStatus, type MediaKind } from '@/lib/api';
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   picked: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
   moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  selectBar: { ...Floating, position: 'absolute', left: 12, right: 12, gap: 8, padding: 10, borderRadius: Tw.radius.xl },
+  selectBar: { ...Overlay, position: 'absolute', left: 12, right: 12, gap: 8, padding: 10, borderRadius: Tw.radius.xl },
   selectRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   selectChip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border },
   selectClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

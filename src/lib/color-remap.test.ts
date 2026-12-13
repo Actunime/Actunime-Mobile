@@ -26,7 +26,7 @@ describe('remapTable', () => {
     const table = remapTable(themed)!;
     expect(table.get(0x000616)).toBe(toRgb(forest.colors!.background));
     expect(table.get(0x0099ff)).toBe(toRgb(forest.colors!.primary));
-    expect(table.get(0x14244f)).toBe(toRgb(forest.colors!.card));
+    expect(table.get(0x030a1d)).toBe(toRgb(forest.colors!.card));
   });
 
   it('garde l’alpha et laisse intacte une couleur hors charte', () => {
