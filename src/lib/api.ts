@@ -558,6 +558,10 @@ export const api = {
   },
 
   /** Statistiques de la fiche : répartition des listes, favoris, activité. */
+  async getSimilar(kind: MediaKind, id: string): Promise<IMedia[]> {
+    const res = body(await client().similar.get(kind === 'manga' ? 'mangas' : 'animes', id));
+    return res.results.map((item) => item.media as IMedia);
+  },
   async getMediaStats(kind: MediaKind, id: string) {
     const c = client();
     return body(kind === 'manga' ? await c.mangas.detailStats(id) : await c.animes.detailStats(id));

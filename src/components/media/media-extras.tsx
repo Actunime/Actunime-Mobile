@@ -34,6 +34,7 @@ export function MediaStatsSection({ kind, id, onLayout }: Readonly<ISectionProps
   const stats = useQuery({ queryKey: ['media-stats', kind, id], queryFn: () => api.getMediaStats(kind, id), staleTime: 5 * 60_000 });
   const list = stats.data?.listStats;
   const total = list?.total ?? 0;
+  if (stats.isSuccess && total === 0 && !(stats.data?.favoriteCount ?? 0)) return null;
   return (
     <SectionCard title="Statistiques" icon={BarChart3} onLayout={onLayout}>
       {stats.isPending ? (
@@ -99,6 +100,7 @@ export function MediaActivitiesSection({ kind, id, onLayout }: Readonly<ISection
     getNextPageParam: (last) => (last.hasNextPage ? last.page + 1 : undefined),
   });
   const items = useMemo(() => activities.data?.pages.flatMap((page) => page.results) ?? [], [activities.data]);
+  if (activities.isSuccess && items.length === 0) return null;
   return (
     <SectionCard title="Activités récentes" icon={Activity} onLayout={onLayout}>
       {activities.isPending ? (
@@ -148,6 +150,7 @@ export function MediaEpisodesSection({ id, onLayout }: Readonly<Omit<ISectionPro
   const [all, setAll] = useState(false);
   const sorted = useMemo(() => [...(episodes.data ?? [])].sort((a, b) => b.episodeNumber - a.episodeNumber), [episodes.data]);
   const shown = all ? sorted : sorted.slice(0, 8);
+  if (episodes.isSuccess && sorted.length === 0) return null;
   return (
     <SectionCard title="Épisodes" icon={PlayCircle} count={sorted.length || undefined} onLayout={onLayout}>
       {episodes.isPending ? (

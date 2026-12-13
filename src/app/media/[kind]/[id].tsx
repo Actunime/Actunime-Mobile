@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { MediaRail } from '@/components/media-rail';
+import { Button } from '@/components/button';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -51,7 +54,10 @@ import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
-import type { IMedia, IMediaFollowerEntry, MediaKind } from '@/lib/api';
+import { api, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
+import { lastReadKey } from '@/lib/browsing';
+import { missingFields, missingSentence } from '@/lib/media-missing';
+import { useLastReads } from '@/lib/use-last-reads';
 import { displaySynopsis, isSequel } from '@/lib/sequel-synopsis';
 import { WEB_URL } from '@/lib/config';
 import { MEDIA_STATUS_LABELS, STATUS_LABELS } from '@/lib/list-form';
@@ -99,8 +105,9 @@ function fromNow(date: Date): string {
  * Fiche incomplète : affiche, genres, synopsis, date, format ou statut manquant (`isMediaIncomplete`). Une suite sans
  * synopsis affiche le texte de suite (E182) : elle n'est pas incomplète pour autant.
  */
-const isIncomplete = (m: IMedia) =>
-  !m.posterUrl || !m.genres?.length || (!m.synopsis && !isSequel(m)) || !m.date?.start || !m.format || m.format === 'UNKNOWN' || !m.status || m.status === 'UNKNOWN';
+
+/** Fiches adultes déjà acceptées pendant cette session de l'app. */
+const adultAccepted = new Set<string>();
 
 function MemberAvatar({ member, size }: Readonly<{ member: IMediaFollowerEntry['member']; size: number }>) {
   return <AuraAvatar uri={member.avatarUrl} name={member.displayName ?? member.username} size={size} radius={size / 2} signature={member.signature} tier={member.contributionTier} />;
@@ -157,6 +164,10 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const [tabsOpen, setTabsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [recommendOpen, setRecommendOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [, setAdultTick] = useState(0);
+  const similar = useQuery({ queryKey: ['similar', kind, id], queryFn: () => api.getSimilar(kind, id), staleTime: 10 * 60_000 });
+  const reads = useLastReads();
   const recommendations = useRecommendationsAvailable();
   const safeInsets = useSafeAreaInsets();
   const insets = embedded ? { ...safeInsets, top: 0 } : safeInsets;
@@ -200,6 +211,25 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const data = media.data;
   const anime = kind === 'anime';
   const sitePath = `/${anime ? 'animes' : 'mangas'}/${id}`;
+  const missing = missingFields(data, isSequel(data));
+  if ((data as { adult?: boolean }).adult && !adultAccepted.has(id)) {
+    return (
+      <Page>
+        <View style={styles.adult}>
+          <TriangleAlert size={32} color={Tw.color.amber500} />
+          <Txt size="lg" weight="bold">
+            Contenu réservé aux adultes
+          </Txt>
+          <Txt size="sm" color={Tw.color.mutedForeground} style={styles.adultText}>
+            Cette fiche concerne une œuvre destinée à un public majeur.
+          </Txt>
+          <Button label="J'ai 18 ans, afficher la fiche" onPress={() => { adultAccepted.add(id); setAdultTick((n) => n + 1); }} />
+          <Button label="Retour" variant="outline" onPress={() => router.back()} />
+        </View>
+      </Page>
+    );
+  }
+  const lastRead = reads[lastReadKey(kind, id)];
   const genres = named(data.genres);
   const themes = named(data.themes);
   const demographics = named(data.demographics);
@@ -423,20 +453,16 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
           </View>
         </View>
 
-        {isIncomplete(data) ? (
-          <View style={styles.warning}>
-            <View style={styles.warningText}>
-              <CircleAlert size={20} color={Tw.color.amber500} />
-              <Txt size="sm" weight="medium" color={Tw.color.amber500} style={styles.flex}>
-                Les informations de cette page sont incomplètes.
-              </Txt>
-            </View>
-            <Pressable onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.warningButton}>
-              <Txt size="xs" weight="medium" color="#000">
+        {missing.length > 0 ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.missing}>
+            <CircleAlert size={16} color={Tw.color.amber500} />
+            <Txt size="sm" color={Tw.color.mutedForeground} style={styles.flex}>
+              {missingSentence(missing)} ·{' '}
+              <Txt size="sm" weight="semibold" color={Tw.color.amber500}>
                 Compléter
               </Txt>
-            </Pressable>
-          </View>
+            </Txt>
+          </Pressable>
         ) : null}
 
         {/* Barre d'actions (`MediaActionBar`, téléphone). */}
@@ -447,26 +473,53 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
             <Txt size="sm">Général</Txt>
             <ChevronDown size={14} color={alpha(Tw.color.foreground, 0.6)} style={styles.tabChevron} />
           </Pressable>
-          <View style={styles.icons}>
-            <IconButton icon={Pencil} label="Modifier" onPress={() => router.push(`/propose/${kind}/${id}` as Href)} />
-            {recommendations.data ? <IconButton icon={Send} label="Recommander" onPress={() => setRecommendOpen(true)} /> : null}
-            <IconButton icon={Share2} label="Partager" onPress={() => Share.share({ message: `${mediaTitle(data)} — ${WEB_URL}${sitePath}` }).catch(() => undefined)} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: !!favorite.data }}
-              onPress={() => toggleFavorite.mutate()}
-              style={styles.favorite}
-            >
-              <Heart size={16} color={favorite.data ? Tw.color.rose400 : Tw.color.foreground} fill={favorite.data ? Tw.color.rose400 : 'transparent'} />
+          {lastRead ? (
+            <Button label={`Continuer · ${anime ? 'Ép.' : 'Ch.'} ${lastRead.number}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: lastRead.url, t: String(Date.now()) } })} />
+          ) : null}
+        </View>
+        <View style={styles.secondary}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: !!favorite.data }} onPress={() => toggleFavorite.mutate()} style={styles.secondaryButton}>
+            <Heart size={16} color={favorite.data ? Tw.color.rose400 : Tw.color.foreground} fill={favorite.data ? Tw.color.rose400 : 'transparent'} />
+            <Txt size="sm" weight="medium">
+              Favori
+            </Txt>
+          </Pressable>
+          {recommendations.data ? (
+            <Pressable accessibilityRole="button" onPress={() => setRecommendOpen(true)} style={styles.secondaryButton}>
+              <Send size={16} color={Tw.color.foreground} />
               <Txt size="sm" weight="medium">
-                Favori
+                Recommander
               </Txt>
             </Pressable>
-            <View style={styles.iconSeparator}>
-              <IconButton icon={TriangleAlert} label="Signaler" onPress={() => setReportOpen(true)} />
-            </View>
-          </View>
+          ) : null}
+          <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `${mediaTitle(data)} — ${WEB_URL}${sitePath}` }).catch(() => undefined)} style={styles.secondaryButton}>
+            <Share2 size={16} color={Tw.color.foreground} />
+            <Txt size="sm" weight="medium">
+              Partager
+            </Txt>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Plus d'actions" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={styles.secondaryButton}>
+            <Txt size="sm" weight="bold">
+              ⋯
+            </Txt>
+          </Pressable>
         </View>
+        {moreOpen ? (
+          <View style={styles.secondary}>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.secondaryButton}>
+              <Pencil size={16} color={Tw.color.foreground} />
+              <Txt size="sm" weight="medium">
+                Proposer une modification
+              </Txt>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setReportOpen(true)} style={styles.secondaryButton}>
+              <TriangleAlert size={16} color={Tw.color.foreground} />
+              <Txt size="sm" weight="medium">
+                Signaler
+              </Txt>
+            </Pressable>
+          </View>
+        ) : null}
 
         <SectionGrid columns={width >= 900 ? 2 : 1} style={[styles.sections, wide && styles.sectionsWide]}>
           {synopsis ? (
@@ -479,188 +532,6 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
               >
                 {synopsis.text}
               </Txt>
-            </SectionCard>
-          ) : null}
-
-          <SectionCard title="Informations" icon={Info}>
-            {infoRows.map((row, index) => (
-              <InfoRow key={row.label} label={row.label} value={row.value} first={index === 0} />
-            ))}
-          </SectionCard>
-
-          {links.length > 0 ? (
-            <SectionCard title="Liens externes">
-              <View style={styles.wrap}>
-                {links.map((link) => (
-                  <Pressable key={link.url} onPress={() => openInReader(link.url)} style={styles.linkPill}>
-                    <Txt size="xs" weight="medium">
-                      {linkLabel(link)}
-                    </Txt>
-                    <ExternalLink size={12} color={Tw.color.foreground} />
-                  </Pressable>
-                ))}
-                <Pressable onPress={() => router.navigate('/reading')} style={styles.linkPill}>
-                  <Txt size="xs" weight="medium">
-                    Navigateur de lecture
-                  </Txt>
-                  <BookOpen size={12} color={Tw.color.foreground} />
-                </Pressable>
-              </View>
-            </SectionCard>
-          ) : null}
-
-          {(companies.data?.results ?? []).some((c) => c.data) ? (
-            <SectionCard
-              title={anime ? 'Studios & Producteurs' : 'Éditeurs & Producteurs'}
-              icon={Building2}
-              action={{ label: 'Ajouter', onPress: () => router.push(`/complete/${kind}/${id}/companies` as Href) }}
-            >
-              <View style={styles.stack}>
-                {companies.data!.results.filter((c) => c.data).map((c) => (
-                  <Pressable key={c.id ?? c.data!.id} onPress={() => openEntity('company', c.data!.id)} style={styles.company}>
-                    <View style={styles.companyLogo}>
-                      {c.data!.logoUrl ? (
-                        <Image source={{ uri: c.data!.logoUrl }} style={StyleSheet.absoluteFill} contentFit="contain" />
-                      ) : (
-                        <Building2 size={20} color={Tw.color.mutedForeground} />
-                      )}
-                    </View>
-                    <Txt size="sm" weight="medium" numberOfLines={1} style={styles.flex}>
-                      {c.data!.name?.original}
-                    </Txt>
-                    {c.data!.type ? (
-                      <View style={styles.companyType}>
-                        <Txt size="xs" weight="medium" color={Tw.color.primaryForeground}>
-                          {COMPANY_LABELS[c.data!.type] ?? c.data!.type}
-                        </Txt>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </View>
-            </SectionCard>
-          ) : companies.data ? (
-            <View style={styles.emptyTracks}>
-              <Txt size="sm" color={Tw.color.mutedForeground} style={styles.flex}>
-                {anime ? "Cette fiche n'a pas encore de studio." : "Cette fiche n'a pas encore d'éditeur."}
-              </Txt>
-              <Pressable onPress={() => router.push(`/complete/${kind}/${id}/companies` as Href)} style={styles.inline}>
-                <Pencil size={16} color={Tw.color.primary} />
-                <Txt size="sm" weight="medium" color={Tw.color.primary}>
-                  Compléter
-                </Txt>
-              </Pressable>
-            </View>
-          ) : null}
-
-          <SectionCard title="Tags">
-            {tags.length ? (
-              <View style={styles.wrap}>
-                {tags.map((t) => (
-                  <Pill key={t.id} label={t.name} />
-                ))}
-              </View>
-            ) : (
-              <Txt size="sm" color={Tw.color.mutedForeground} style={styles.italic}>
-                Aucun tag.
-              </Txt>
-            )}
-          </SectionCard>
-
-          {trailer ? (
-            <SectionCard title="Bande-annonce">
-              <Pressable onPress={() => WebBrowser.openBrowserAsync(trailer).catch(() => undefined)} style={styles.trailer}>
-                {youtubeId ? <Image source={{ uri: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                <View style={styles.play}>
-                  <Play size={28} color="#fff" fill="#fff" />
-                </View>
-              </Pressable>
-            </SectionCard>
-          ) : null}
-
-          <SectionCard title="Tes amis" icon={Users} count={community?.friendsCount || undefined}>
-            {friendEntries.length === 0 ? (
-              <View style={styles.inline}>
-                <UserPlus size={16} color={Tw.color.mutedForeground} />
-                <Txt size="sm" color={Tw.color.mutedForeground} style={styles.flex}>
-                  Aucun de tes amis ne suit encore cette œuvre.
-                </Txt>
-              </View>
-            ) : (
-              friendEntries.slice(0, 6).map((e) => (
-                <View key={e.member.id} style={styles.friendRow}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Profil de ${e.member.displayName ?? e.member.username}`} onPress={() => openMember(e.member.username)} style={styles.friendWho}>
-                    <MemberAvatar member={e.member} size={32} />
-                    <Txt size="sm" style={styles.flex} numberOfLines={1} color={signatureNameColor(e.member.signature)}>
-                      {e.member.displayName ?? e.member.username}
-                    </Txt>
-                  </Pressable>
-                  <View style={[styles.statusPill, { backgroundColor: LIST_STATUS_BAR[e.status] }]}>
-                    <Txt size="11" color="#fff">
-                      {STATUS_LABELS[e.status]}
-                    </Txt>
-                  </View>
-                </View>
-              ))
-            )}
-          </SectionCard>
-
-          <View onLayout={(e) => at('community')(e.nativeEvent.layout.y)}>
-            <SectionCard title="Communauté" icon={Users} count={community?.count || undefined}>
-              {!community || community.count === 0 ? (
-                <Txt size="sm" color={Tw.color.mutedForeground}>
-                  Personne n'a encore ajouté cette œuvre à sa liste publique.
-                </Txt>
-              ) : (
-                <View style={styles.communityBody}>
-                  {statusSum > 0 ? (
-                    <View style={styles.stackSmall}>
-                      <View style={styles.bar}>
-                        {statusRows.map((r) => (
-                          <View key={r.status} style={{ width: `${(r.n / statusSum) * 100}%`, backgroundColor: LIST_STATUS_BAR[r.status] }} />
-                        ))}
-                      </View>
-                      <View style={styles.legend}>
-                        {statusRows.map((r) => (
-                          <View key={r.status} style={styles.inline}>
-                            <View style={[styles.dot, { backgroundColor: LIST_STATUS_BAR[r.status] }]} />
-                            <Txt size="xs" color={Tw.color.mutedForeground}>
-                              <Txt size="xs" weight="semibold">
-                                {r.n}
-                              </Txt>{' '}
-                              {STATUS_LABELS[r.status].toLowerCase()}
-                            </Txt>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  ) : null}
-                  {community.recentFollowers?.length ? (
-                    <View style={styles.stackSmall}>
-                      <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-                        Derniers à l'avoir ajoutée
-                      </Txt>
-                      <View style={styles.wrap}>
-                        {community.recentFollowers.map((e) => (
-                          <Pressable key={e.member.id} onPress={() => openMember(e.member.username)}>
-                            <MemberAvatar member={e.member} size={36} />
-                          </Pressable>
-                        ))}
-                      </View>
-                    </View>
-                  ) : null}
-                </View>
-              )}
-            </SectionCard>
-          </View>
-
-          {anime ? <MediaEpisodesSection id={id} onLayout={at('episodes')} /> : null}
-          <MediaStatsSection kind={kind} id={id} onLayout={at('stats')} />
-          <MediaActivitiesSection kind={kind} id={id} onLayout={at('activities')} />
-
-          {(news.data ?? []).length > 0 ? (
-            <SectionCard title="Actualités" icon={Newspaper}>
-              <NewsList articles={news.data!} onOpen={(url) => void WebBrowser.openBrowserAsync(url).catch(() => undefined)} />
             </SectionCard>
           ) : null}
 
@@ -747,6 +618,194 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
               </View>
             )
           ) : null}
+          {links.length > 0 ? (
+            <SectionCard title="Où regarder">
+              <View style={styles.wrap}>
+                {links.map((link) => (
+                  <Pressable key={link.url} onPress={() => openInReader(link.url)} style={styles.linkPill}>
+                    <Txt size="xs" weight="medium">
+                      {linkLabel(link)}
+                    </Txt>
+                    <ExternalLink size={12} color={Tw.color.foreground} />
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => router.navigate('/reading')} style={styles.linkPill}>
+                  <Txt size="xs" weight="medium">
+                    Navigateur de lecture
+                  </Txt>
+                  <BookOpen size={12} color={Tw.color.foreground} />
+                </Pressable>
+              </View>
+            </SectionCard>
+          ) : null}
+
+          <SectionCard title="Informations" icon={Info}>
+            {infoRows.map((row, index) => (
+              <InfoRow key={row.label} label={row.label} value={row.value} first={index === 0} />
+            ))}
+          </SectionCard>
+
+          {(companies.data?.results ?? []).some((c) => c.data) ? (
+            <SectionCard
+              title={anime ? 'Studios & Producteurs' : 'Éditeurs & Producteurs'}
+              icon={Building2}
+              action={{ label: 'Ajouter', onPress: () => router.push(`/complete/${kind}/${id}/companies` as Href) }}
+            >
+              <View style={styles.stack}>
+                {companies.data!.results.filter((c) => c.data).map((c) => (
+                  <Pressable key={c.id ?? c.data!.id} onPress={() => openEntity('company', c.data!.id)} style={styles.company}>
+                    <View style={styles.companyLogo}>
+                      {c.data!.logoUrl ? (
+                        <Image source={{ uri: c.data!.logoUrl }} style={StyleSheet.absoluteFill} contentFit="contain" />
+                      ) : (
+                        <Building2 size={20} color={Tw.color.mutedForeground} />
+                      )}
+                    </View>
+                    <Txt size="sm" weight="medium" numberOfLines={1} style={styles.flex}>
+                      {c.data!.name?.original}
+                    </Txt>
+                    {c.data!.type ? (
+                      <View style={styles.companyType}>
+                        <Txt size="xs" weight="medium" color={Tw.color.primaryForeground}>
+                          {COMPANY_LABELS[c.data!.type] ?? c.data!.type}
+                        </Txt>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </View>
+            </SectionCard>
+          ) : companies.data ? (
+            <View style={styles.emptyTracks}>
+              <Txt size="sm" color={Tw.color.mutedForeground} style={styles.flex}>
+                {anime ? "Cette fiche n'a pas encore de studio." : "Cette fiche n'a pas encore d'éditeur."}
+              </Txt>
+              <Pressable onPress={() => router.push(`/complete/${kind}/${id}/companies` as Href)} style={styles.inline}>
+                <Pencil size={16} color={Tw.color.primary} />
+                <Txt size="sm" weight="medium" color={Tw.color.primary}>
+                  Compléter
+                </Txt>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {trailer ? (
+            <SectionCard title="Bande-annonce">
+              <Pressable onPress={() => WebBrowser.openBrowserAsync(trailer).catch(() => undefined)} style={styles.trailer}>
+                {youtubeId ? <Image source={{ uri: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                <View style={styles.play}>
+                  <Play size={28} color="#fff" fill="#fff" />
+                </View>
+              </Pressable>
+            </SectionCard>
+          ) : null}
+
+          {friendEntries.length > 0 ? (
+          <SectionCard title="Tes amis" icon={Users} count={community?.friendsCount || undefined}>
+            {friendEntries.slice(0, 6).map((e) => (
+                <View key={e.member.id} style={styles.friendRow}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Profil de ${e.member.displayName ?? e.member.username}`} onPress={() => openMember(e.member.username)} style={styles.friendWho}>
+                    <MemberAvatar member={e.member} size={32} />
+                    <Txt size="sm" style={styles.flex} numberOfLines={1} color={signatureNameColor(e.member.signature)}>
+                      {e.member.displayName ?? e.member.username}
+                    </Txt>
+                  </Pressable>
+                  <View style={[styles.statusPill, { backgroundColor: LIST_STATUS_BAR[e.status] }]}>
+                    <Txt size="11" color="#fff">
+                      {STATUS_LABELS[e.status]}
+                    </Txt>
+                  </View>
+                </View>
+              ))}
+          </SectionCard>
+          ) : null}
+
+          {community && community.count > 0 ? (
+          <View onLayout={(e) => at('community')(e.nativeEvent.layout.y)}>
+            <SectionCard title="Communauté" icon={Users} count={community?.count || undefined}>
+              {!community || community.count === 0 ? (
+                <Txt size="sm" color={Tw.color.mutedForeground}>
+                  Personne n'a encore ajouté cette œuvre à sa liste publique.
+                </Txt>
+              ) : (
+                <View style={styles.communityBody}>
+                  {statusSum > 0 ? (
+                    <View style={styles.stackSmall}>
+                      <View style={styles.bar}>
+                        {statusRows.map((r) => (
+                          <View key={r.status} style={{ width: `${(r.n / statusSum) * 100}%`, backgroundColor: LIST_STATUS_BAR[r.status] }} />
+                        ))}
+                      </View>
+                      <View style={styles.legend}>
+                        {statusRows.map((r) => (
+                          <View key={r.status} style={styles.inline}>
+                            <View style={[styles.dot, { backgroundColor: LIST_STATUS_BAR[r.status] }]} />
+                            <Txt size="xs" color={Tw.color.mutedForeground}>
+                              <Txt size="xs" weight="semibold">
+                                {r.n}
+                              </Txt>{' '}
+                              {STATUS_LABELS[r.status].toLowerCase()}
+                            </Txt>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+                  {community.recentFollowers?.length ? (
+                    <View style={styles.stackSmall}>
+                      <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
+                        Derniers à l'avoir ajoutée
+                      </Txt>
+                      <View style={styles.wrap}>
+                        {community.recentFollowers.map((e) => (
+                          <Pressable key={e.member.id} onPress={() => openMember(e.member.username)}>
+                            <MemberAvatar member={e.member} size={36} />
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </SectionCard>
+          </View>
+          ) : null}
+
+          {(similar.data ?? []).length > 0 ? (
+            <SectionCard title="Œuvres similaires" icon={Users}>
+              <MediaRail kind={kind} items={similar.data!.slice(0, 12)} />
+            </SectionCard>
+          ) : null}
+
+          <SectionCard title="Tags">
+            {tags.length ? (
+              <View style={styles.wrap}>
+                {tags.map((t) => (
+                  <Pill key={t.id} label={t.name} />
+                ))}
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)}>
+                <Txt size="sm" color={Tw.color.mutedForeground}>
+                  Aucun tag ·{' '}
+                  <Txt size="sm" weight="semibold" color={Tw.color.primary}>
+                    Proposer des tags
+                  </Txt>
+                </Txt>
+              </Pressable>
+            )}
+          </SectionCard>
+
+          {(news.data ?? []).length > 0 ? (
+            <SectionCard title="Actualités" icon={Newspaper}>
+              <NewsList articles={news.data!} onOpen={(url) => void WebBrowser.openBrowserAsync(url).catch(() => undefined)} />
+            </SectionCard>
+          ) : null}
+
+          {anime ? <MediaEpisodesSection id={id} onLayout={at('episodes')} /> : null}
+          <MediaStatsSection kind={kind} id={id} onLayout={at('stats')} />
+          <MediaActivitiesSection kind={kind} id={id} onLayout={at('activities')} />
+
         </SectionGrid>
       </ScrollView>
       {scrolled ? (
@@ -837,25 +896,15 @@ const styles = StyleSheet.create({
   socialAvatars: { flexDirection: 'row' },
   avatarRing: { borderRadius: 999, borderWidth: 2, borderColor: Tw.color.background },
   avatar: { backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  warning: {
-    marginTop: 16,
-    marginHorizontal: ScreenGutter,
-    gap: 12,
-    borderRadius: Tw.radius.lg,
-    borderWidth: 1,
-    borderColor: alpha(Tw.color.amber500, 0.4),
-    backgroundColor: alpha(Tw.color.amber500, 0.1),
-    padding: 12,
-  },
-  warningText: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  warningButton: { minHeight: 44, justifyContent: 'center', borderRadius: Tw.radius.md, backgroundColor: Tw.color.amber500, paddingHorizontal: 12 },
+  adult: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
+  adultText: { textAlign: 'center' },
+  missing: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginHorizontal: ScreenGutter, minHeight: 44 },
+  secondary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: ScreenGutter, paddingTop: 8 },
+  secondaryButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border },
   actionBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: ScreenGutter, borderTopWidth: 1, borderBottomWidth: 1, borderColor: alpha(Tw.color.foreground, 0.05), marginTop: 8 },
   tabButton: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 12, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card },
   tabChevron: { marginLeft: 'auto' },
-  icons: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 'auto' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg },
-  favorite: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 10, borderRadius: Tw.radius.lg },
-  iconSeparator: { marginLeft: 8, paddingLeft: 8, borderLeftWidth: 1, borderColor: Tw.color.border },
   sections: { paddingTop: 20, paddingHorizontal: ScreenGutter },
   sectionsWide: { paddingHorizontal: 24 },
   linkPill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border },
