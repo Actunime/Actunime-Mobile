@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -70,25 +71,28 @@ export default function CommunityScreen() {
         ))}
       </View>
 
+      <View style={styles.first}>
+        <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
+        {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
+        </Section>
+      </View>
+
       {stats.isPending ? (
         <Loading />
       ) : stats.isError ? (
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
         <View style={styles.grid}>
-          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.episodesWatched} label="épisodes vus" />
-          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.chaptersRead} label="chapitres lus" />
-          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.listUpdates} label="mises à jour" />
-          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.activeMembers} label="membres actifs" />
-          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.newMembers} label="nouveaux membres" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.episodesWatched} previous={stats.data.previousWeek.episodesWatched} label="épisodes vus" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.chaptersRead} previous={stats.data.previousWeek.chaptersRead} label="chapitres lus" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.week.listUpdates} previous={stats.data.previousWeek.listUpdates} label="mises à jour" />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.activeMembers} label="membres actifs" onPress={() => router.push({ pathname: '/search', params: { kind: 'member' } } as Href)} />
+          <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.newMembers} label="nouveaux membres" onPress={() => router.push({ pathname: '/search', params: { kind: 'member' } } as Href)} />
           <Counter perRow={tablet ? (landscape ? 6 : 3) : 2} value={stats.data.membersOnline} label="en ligne" />
         </View>
       )}
 
       <SectionGrid columns={tablet ? (landscape ? 3 : 2) : 1}>
-      <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
-        {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
-      </Section>
       <Section title="Les plus ajoutés" query={added}>
         {added.data ? <MediaLines items={added.data.items} right={(i) => `${added.data!.items[i]!.count} ajout${added.data!.items[i]!.count > 1 ? 's' : ''}`} /> : null}
       </Section>
@@ -100,16 +104,28 @@ export default function CommunityScreen() {
   );
 }
 
-function Counter({ value, label, perRow }: Readonly<{ value: number; label: string; perRow: number }>) {
+/** Une tuile chiffrée (E212) : la valeur, l'écart avec la période d'avant et sa valeur, et sa liste quand elle en a une. */
+function Counter({ value, label, perRow, previous, onPress }: Readonly<{ value: number; label: string; perRow: number; previous?: number; onPress?: () => void }>) {
+  const delta = previous === undefined || previous === 0 ? null : Math.round(((value - previous) / previous) * 100);
   return (
-    <View style={[styles.counter, { width: `${Math.floor(100 / perRow) - 3}%` }]}>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={[styles.counter, { width: `${Math.floor(100 / perRow) - 3}%` }]}>
       <Txt size="xl" weight="bold">
         {value.toLocaleString('fr-FR')}
+        {delta !== null ? (
+          <Txt size="sm" weight="medium" color={delta >= 0 ? Tw.color.primary : Tw.color.mutedForeground}>
+            {`  ${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)} %`}
+          </Txt>
+        ) : null}
       </Txt>
       <Txt size="xs" color={Tw.color.mutedForeground}>
         {label}
       </Txt>
-    </View>
+      {previous !== undefined ? (
+        <Txt size="11" color={Tw.color.mutedForeground}>
+          avant : {previous.toLocaleString('fr-FR')}
+        </Txt>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -126,6 +142,7 @@ function Section({ title, query, children }: Readonly<{ title: string; query: { 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  first: { gap: 12 },
   chips: { flexDirection: 'row', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
