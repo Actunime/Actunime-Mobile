@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { BarChart3, BookOpen, Heart, Lock, Tv, UserX, Users, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
@@ -12,7 +12,7 @@ import { ListStatusStrip } from '@/components/list/list-controls';
 import { AvatarAura } from '@/components/member/avatar-aura';
 import { BioContent } from '@/components/member/bio-content';
 import { ProfileSocial } from '@/components/member/profile-social';
-import { PaletteProvider, ThemeBackdrop, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
+import { PaletteProvider, ThemeBackdrop, setVisitedPalette, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
 import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
@@ -250,6 +250,19 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
   const hereTable = useMemo(() => (isOwnProfile ? ownTable : remapTable(palette)), [isOwnProfile, ownTable, palette]);
   installColorRemap(hereTable);
   useEffect(() => () => installColorRemap(ownTable), [ownTable]);
+  // La barre du bas prend aussi le thème du membre visité, tant que son profil est à l'écran. En le quittant (même
+  // s'il reste ouvert derrière), les couleurs de la charte reviennent à mon thème avant que la barre ne se redessine.
+  const visitorTheme = !isOwnProfile && !!shownAppearance;
+  useFocusEffect(
+    useCallback(() => {
+      installColorRemap(hereTable);
+      setVisitedPalette(visitorTheme ? palette : null);
+      return () => {
+        installColorRemap(ownTable);
+        setVisitedPalette(null);
+      };
+    }, [visitorTheme, palette, hereTable, ownTable]),
+  );
   const visibility = profile.data?.visibility ?? { profileVisible: true, listsVisible: true, activityVisible: true };
   const isOwner = profile.data?.isOwnProfile ?? auth?.user.username === username;
   const tabs = visibleTabs(visibility, isOwner);

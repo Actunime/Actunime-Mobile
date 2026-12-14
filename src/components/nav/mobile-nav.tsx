@@ -15,7 +15,7 @@ import { signOut, useAuth } from '@/lib/auth-store';
 import { useQuery } from '@tanstack/react-query';
 
 import { AvatarAura } from '@/components/member/avatar-aura';
-import { usePalette, useThemeEpoch } from '@/components/theme-context';
+import { PaletteProvider, usePalette, useThemeEpoch, useVisitedPalette } from '@/components/theme-context';
 import { api, type MediaKind } from '@/lib/api';
 import { useUnreadNotifications } from '@/lib/queries';
 import { compactAura, resolveAura, tierOfBadges } from '@/lib/aura';
@@ -188,7 +188,16 @@ function FanAct({ entry, badge = 0, slot, index, hot, hubX, hubY, onPress }: Rea
  */
 /** La navigation se redessine quand le thème change : ses couleurs de la charte écrites en dur reprennent le nouveau thème. */
 export function MobileNav() {
-  return <MobileNavContent key={useThemeEpoch()} />;
+  const own = usePalette();
+  // Sur le profil d'un autre membre, la barre prend son thème, comme la navigation du site.
+  const visited = useVisitedPalette();
+  // Recréée quand le thème change : Android ne redessine pas un dégradé SVG dont seules les couleurs ont changé.
+  const epoch = useThemeEpoch();
+  return (
+    <PaletteProvider palette={visited ?? own}>
+      <MobileNavContent key={`${epoch}:${visited?.primary ?? ''}`} />
+    </PaletteProvider>
+  );
 }
 
 function MobileNavContent() {

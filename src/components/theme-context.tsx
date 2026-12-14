@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/lib/auth-store';
@@ -18,6 +18,26 @@ export const usePalette = (): IPalette => useContext(PaletteContext);
 export function PaletteProvider({ palette, children }: Readonly<{ palette: IPalette; children: ReactNode }>) {
   return <PaletteContext.Provider value={palette}>{children}</PaletteContext.Provider>;
 }
+
+/**
+ * Thème du profil visité, pour ce qui vit hors de l'écran du profil (barre du bas) : posé tant que le profil d'un autre
+ * membre est à l'écran, retiré en le quittant. Sur le site, le thème d'un profil visité habille toute la page (M-10).
+ */
+let visitedPalette: IPalette | null = null;
+const visitedListeners = new Set<() => void>();
+
+export function setVisitedPalette(palette: IPalette | null) {
+  if (visitedPalette === palette) return;
+  visitedPalette = palette;
+  visitedListeners.forEach((listener) => listener());
+}
+
+const subscribeVisited = (listener: () => void) => {
+  visitedListeners.add(listener);
+  return () => visitedListeners.delete(listener);
+};
+
+export const useVisitedPalette = (): IPalette | null => useSyncExternalStore(subscribeVisited, () => visitedPalette);
 
 /** Mon apparence enregistrée, avec les avantages qui la permettent (`GET /billing/appearance`). */
 export const useMyAppearance = () => {
