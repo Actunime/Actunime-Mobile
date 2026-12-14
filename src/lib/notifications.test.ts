@@ -8,6 +8,8 @@ describe('notificationRoute', () => {
     expect(notificationRoute('/mangas/9?tab=x')).toBe('/media/manga/9');
     expect(notificationRoute('/membres/maud')).toBe('/member/maud');
     expect(notificationRoute('/suivi/amis')).toBe('/settings/amis');
+    expect(notificationRoute('/actualites/a1')).toBe('/news/a1');
+    expect(notificationRoute('/actualites')).toBe('/news');
   });
   it('renvoie null sans équivalent', () => {
     expect(notificationRoute('/contribute/proposals/4')).toBeNull();

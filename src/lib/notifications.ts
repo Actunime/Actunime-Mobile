@@ -18,6 +18,7 @@ export function notificationRoute(link?: string | null): string | null {
   const parts = path.split('/').filter(Boolean);
   const [first, second] = parts;
   if ((first === 'animes' || first === 'mangas') && second) return `/media/${first === 'animes' ? 'anime' : 'manga'}/${second}`;
+  if (first === 'actualites') return second ? `/news/${second}` : '/news';
   if (first === 'membres' && second) return `/member/${second}`;
   if (path === '/suivi/amis' || path === '/settings/amis') return '/settings/amis';
   if (first === 'personnages' && second) return `/character/${second}`;

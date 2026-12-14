@@ -187,3 +187,8 @@ export function newsCover(article: {
 }): string | null {
   return article.bannerUrl ?? article.visuals?.[0] ?? article.posterUrl ?? null;
 }
+
+/** Identifiant d'une vidéo YouTube (`watch?v=`, `youtu.be/`, `embed/`, `shorts/`) ; `null` pour un autre lien. */
+export function youtubeId(url?: string | null): string | null {
+  return url?.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? null;
+}

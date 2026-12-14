@@ -211,6 +211,17 @@ export const api = {
     return (body(res) as IPage<INewsArticle>).results ?? [];
   },
 
+  /** Une actualité publiée (page `/actualites/<id>` du site). */
+  async getNewsArticle(id: string) {
+    return body(await client().news.getPublishedArticle(id)) as INewsArticle;
+  },
+
+  /** Toutes les actualités publiées, les plus récentes d'abord, page par page (`/actualites` du site). */
+  async getNewsPage(page = 1, limit = 20) {
+    const res = await client().news.paginatePublished({ page, limit, strict: false, onlyVerified: false, sort: { publishedAt: 'desc' } } as never);
+    return body(res) as IPage<INewsArticle>;
+  },
+
   /** Une activité, avec ses réactions et la réaction du lecteur. */
   async getActivity(id: string) {
     return body(await client().activities.get(id)) as IActivity;

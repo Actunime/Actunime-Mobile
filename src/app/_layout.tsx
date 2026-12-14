@@ -87,6 +87,8 @@ export default function RootLayout() {
             <Stack.Screen name="company/[id]" />
             <Stack.Screen name="relations" />
             <Stack.Screen name="member/[username]" />
+            <Stack.Screen name="news/index" />
+            <Stack.Screen name="news/[id]" />
             <Stack.Screen name="agenda" />
             <Stack.Screen name="settings/index" />
             <Stack.Screen name="settings/profile" />

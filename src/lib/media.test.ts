@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatLabel, formatLongDate, formatYear, linkLabel, newsCover, statusTone, mediaTitle, progressLabel, totalOf } from './media';
+import { formatLabel, formatLongDate, formatYear, linkLabel, newsCover, youtubeId, statusTone, mediaTitle, progressLabel, totalOf } from './media';
 
 describe('media', () => {
   it('affiche le titre original puis le titre normal', () => {
@@ -59,5 +59,18 @@ describe('newsCover', () => {
     expect(newsCover({ bannerUrl: null, visuals: ['v'], posterUrl: 'p' })).toBe('v');
     expect(newsCover({ bannerUrl: null, visuals: [], posterUrl: 'p' })).toBe('p');
     expect(newsCover({ posterUrl: null })).toBeNull();
+  });
+});
+
+describe('youtubeId', () => {
+  it('lit l’identifiant des liens YouTube courants', () => {
+    expect(youtubeId('https://www.youtube.com/watch?v=4VhaNhMmlDk')).toBe('4VhaNhMmlDk');
+    expect(youtubeId('https://youtu.be/Lt8uMd7Pxto')).toBe('Lt8uMd7Pxto');
+    expect(youtubeId('https://www.youtube.com/embed/-TzkokU9NpY?si=x')).toBe('-TzkokU9NpY');
+  });
+
+  it('rend null pour un autre lien ou rien', () => {
+    expect(youtubeId('https://vimeo.com/123')).toBeNull();
+    expect(youtubeId(null)).toBeNull();
   });
 });
