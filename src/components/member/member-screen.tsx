@@ -12,7 +12,7 @@ import { ListStatusStrip } from '@/components/list/list-controls';
 import { AvatarAura } from '@/components/member/avatar-aura';
 import { BioContent } from '@/components/member/bio-content';
 import { ProfileSocial } from '@/components/member/profile-social';
-import { PaletteProvider, ThemeBackdrop, setVisitedPalette, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
+import { PaletteProvider, ThemeBackdrop, bumpRemapGeneration, setVisitedPalette, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
 import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
@@ -260,6 +260,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
       return () => {
         installColorRemap(ownTable);
         setVisitedPalette(null);
+        if (visitorTheme) bumpRemapGeneration();
       };
     }, [visitorTheme, palette, hereTable, ownTable]),
   );

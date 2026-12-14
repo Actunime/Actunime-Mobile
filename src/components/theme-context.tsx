@@ -39,6 +39,26 @@ const subscribeVisited = (listener: () => void) => {
 
 export const useVisitedPalette = (): IPalette | null => useSyncExternalStore(subscribeVisited, () => visitedPalette);
 
+/**
+ * Génération des couleurs de la charte : elle avance quand on quitte le profil d'un membre à thème. Les couleurs
+ * écrites en dur sont converties à l'affichage, avec la table en place à ce moment-là : l'écran qui s'est affiché
+ * pendant que celle du profil était encore posée se redessine (`Screen`), une fois mes couleurs remises.
+ */
+let remapGeneration = 0;
+const remapListeners = new Set<() => void>();
+
+export function bumpRemapGeneration() {
+  remapGeneration += 1;
+  remapListeners.forEach((listener) => listener());
+}
+
+const subscribeRemap = (listener: () => void) => {
+  remapListeners.add(listener);
+  return () => remapListeners.delete(listener);
+};
+
+export const useRemapGeneration = (): number => useSyncExternalStore(subscribeRemap, () => remapGeneration);
+
 /** Mon apparence enregistrée, avec les avantages qui la permettent (`GET /billing/appearance`). */
 export const useMyAppearance = () => {
   const { auth } = useAuth();
