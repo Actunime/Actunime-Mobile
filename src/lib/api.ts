@@ -377,6 +377,16 @@ export const api = {
     return body(await client().members.listInsights(username, kind));
   },
 
+  /** Moi et ce membre : affinité, chiffres côte à côte, œuvres en commun ; `reason: 'self'` sur mon propre profil. */
+  async getMemberCompare(username: string) {
+    return body(await client().members.compare(username));
+  },
+
+  /** Moi et mes amis, chiffres de chacun et affinité avec moi. */
+  async getFriendsBoard() {
+    return body(await client().members.friendsBoard());
+  },
+
   /** Une page de la liste d'un membre (celle d'un autre membre ne montre que ce qu'il laisse voir). */
   async getMemberList(memberId: string, mediaType: 'Anime' | 'Manga', status: ListStatus | undefined, page = 1, limit = 30) {
     return body(

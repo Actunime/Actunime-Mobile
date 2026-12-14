@@ -39,7 +39,7 @@ export function StatsNotice() {
 }
 
 /** Chiffre clé (`HeroStat` du site) : libellé, valeur en grand, précision. */
-function HeroStat({ label, value, hint }: Readonly<{ label: string; value: string; hint?: string }>) {
+export function HeroStat({ label, value, hint }: Readonly<{ label: string; value: string; hint?: string }>) {
   return (
     <View style={styles.hero}>
       <Txt size="xs" weight="medium" color={Tw.color.mutedForeground} style={styles.kicker}>
@@ -119,7 +119,7 @@ function posters(kind: MediaKind, list: IMemberInsightMedia[], overlay: (m: IMem
 }
 
 /** Précision sous le titre d'un bloc (`description` des sections du site). */
-function Description({ children }: Readonly<{ children: string }>) {
+export function Description({ children }: Readonly<{ children: string }>) {
   return (
     <Txt size="xs" color={Tw.color.mutedForeground} style={styles.description}>
       {children}
@@ -221,7 +221,7 @@ function WarnCard({ icon: Icon, title, description, count, children }: Readonly<
 }
 
 /** Rangée de blocs de même hauteur (M1), qui passe à la ligne selon la place. */
-function TileRows({ perRow, children }: Readonly<{ perRow: number; children: ReactNode[] }>) {
+export function TileRows({ perRow, children }: Readonly<{ perRow: number; children: ReactNode[] }>) {
   const rows: ReactNode[][] = [];
   for (let i = 0; i < children.length; i += perRow) rows.push(children.slice(i, i + perRow));
   return (

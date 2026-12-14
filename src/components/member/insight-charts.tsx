@@ -146,6 +146,101 @@ export function SmoothArea({ data, height = 190 }: Readonly<{ data: IChartEntry[
   );
 }
 
+/** Jauge circulaire d'un pourcentage (`RingGauge` du site) : l'affinité entre deux membres. */
+export function RingGauge({ value, label, size = 144 }: Readonly<{ value: number; label: string; size?: number }>) {
+  const palette = usePalette();
+  const clamped = Math.max(0, Math.min(100, value));
+  const stroke = size * 0.14;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={palette.primary} strokeOpacity={0.15} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={palette.primary}
+          strokeWidth={stroke}
+          fill="none"
+          strokeDasharray={`${(length * clamped) / 100} ${length}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
+        <Txt size="2xl" weight="bold" style={styles.gauge}>
+          {`${clamped} %`}
+        </Txt>
+        <Txt size="11" color={Tw.color.mutedForeground}>
+          {label}
+        </Txt>
+      </View>
+    </View>
+  );
+}
+
+/** Bleu de la seconde forme du radar à deux séries (`#38bdf8` du site). */
+export const DUEL_COLOR = '#38bdf8';
+
+/** Radar à deux séries (`DuelRadar` du site) : les goûts de deux membres sur les mêmes axes, en part de leur liste. */
+export function DuelRadar({ data, aName, bName, height = 280 }: Readonly<{ data: Array<{ label: string; a: number; b: number }>; aName: string; bName: string; height?: number }>) {
+  const palette = usePalette();
+  const [width, onLayout] = useWidth();
+  const longest = Math.max(...data.map((d) => d.label.length), 1);
+  const radius = Math.max(40, Math.min(height / 2 - 22, width / 2 - longest * 7 - 10));
+  const cx = width / 2;
+  const cy = height / 2;
+  const max = Math.max(...data.flatMap((d) => [d.a, d.b]), 1);
+  const grid = [0.25, 0.5, 0.75, 1].map((level) => radarPoints(data.map(() => level), 1, radius, cx, cy));
+  const toPoints = (values: number[]) =>
+    radarPoints(values, max, radius, cx, cy)
+      .map((p) => `${p.x},${p.y}`)
+      .join(' ');
+  const labels = radarPoints(data.map(() => 1), 1, radius + 12, cx, cy);
+  return (
+    <View style={styles.duel}>
+      <View style={{ height }} onLayout={onLayout}>
+        {width > 0 ? (
+          <Svg width={width} height={height}>
+            {grid.map((ring, i) => (
+              <Polygon key={i} points={ring.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={palette.primary} strokeOpacity={0.18} />
+            ))}
+            {grid[3]!.map((p, i) => (
+              <Line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke={palette.primary} strokeOpacity={0.18} />
+            ))}
+            <Polygon points={toPoints(data.map((d) => d.a))} fill={palette.primary} fillOpacity={0.3} stroke={palette.primary} strokeWidth={2} />
+            <Polygon points={toPoints(data.map((d) => d.b))} fill={DUEL_COLOR} fillOpacity={0.25} stroke={DUEL_COLOR} strokeWidth={2} />
+            {labels.map((p, i) => {
+              const dx = p.x - cx;
+              const anchor = Math.abs(dx) < radius * 0.2 ? 'middle' : dx > 0 ? 'start' : 'end';
+              const dy = p.y < cy - radius * 0.8 ? -2 : p.y > cy + radius * 0.8 ? 10 : 4;
+              return (
+                <SvgText key={i} x={p.x} y={p.y + dy} fontSize={12} fill={palette.primary} fillOpacity={0.75} textAnchor={anchor}>
+                  {data[i]!.label}
+                </SvgText>
+              );
+            })}
+          </Svg>
+        ) : null}
+      </View>
+      <View style={styles.legend}>
+        {[
+          { name: aName, color: palette.primary },
+          { name: bName, color: DUEL_COLOR },
+        ].map((serie) => (
+          <View key={serie.name} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: serie.color }]} />
+            <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
+              {serie.name}
+            </Txt>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export interface ITopItem {
   key: string;
   label: string;
@@ -230,4 +325,9 @@ const styles = StyleSheet.create({
   withTopSide: { flexDirection: 'row', alignItems: 'center' },
   chart: { justifyContent: 'center' },
   half: { flex: 1, minWidth: 0 },
+  gauge: { fontSize: 30, lineHeight: 36 },
+  duel: { gap: 8 },
+  legend: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '45%' },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
 });

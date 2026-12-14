@@ -101,6 +101,11 @@ export const useRecommendationsAvailable = () => useQuery({ queryKey: ['recommen
 export const useMemberStats = (username: string, enabled = true) =>
   useQuery({ queryKey: ['member', username, 'stats'], queryFn: () => api.getMemberStats(username), enabled: enabled && !!username });
 
+export const useMemberCompare = (username: string | null, enabled = true) =>
+  useQuery({ queryKey: ['member', username, 'compare'], queryFn: () => api.getMemberCompare(username!), enabled: enabled && !!username, staleTime: FIVE_MINUTES });
+
+export const useFriendsBoard = (enabled = true) => useQuery({ queryKey: ['members', 'friends-board'], queryFn: api.getFriendsBoard, enabled, staleTime: FIVE_MINUTES });
+
 export const useMemberListInsights = (username: string, kind: MediaKind, enabled = true) =>
   useQuery({ queryKey: ['member', username, 'list-insights', kind], queryFn: () => api.getMemberListInsights(username, kind), enabled: enabled && !!username });
 
