@@ -597,6 +597,14 @@ export const api = {
     return body(await client().auth.getMe());
   },
 
+  async getTermsStatus() {
+    return (await client().getHttp().get<{ termsVersion?: number; termsRequired?: boolean }>('/auth/me')).data;
+  },
+
+  async acceptTerms(version: number) {
+    return (await client().getHttp().post('/auth/terms/accept', { version })).data;
+  },
+
   async changePassword(request: { currentPassword: string; newPassword: string }) {
     return body(await client().auth.changePassword(request));
   },
