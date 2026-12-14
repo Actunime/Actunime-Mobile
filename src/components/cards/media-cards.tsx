@@ -321,6 +321,13 @@ export function MediaRowCard({
   const aired = airedFor(kind, media);
   const progress = kind === 'anime' ? entry?.episodesWatched : entry?.chaptersRead;
   const corner = progress != null ? `${progress}${kind === 'anime' && aired != null ? `/${aired}` : ''}` : kind === 'anime' && aired != null ? String(aired) : null;
+  // Le type et le format en tête (« Anime · Série », « Manhwa ») : deux œuvres du même nom se distinguent d'un coup
+  // d'œil ; le statut en point coloré sur fond neutre (PO, 2026-12-14), puis l'année.
+  const statusLabel = media.status ? MEDIA_STATUS_LABELS[media.status] : undefined;
+  const known = media.format && media.format !== 'UNKNOWN' && media.format !== 'OTHER' ? media.format : undefined;
+  const typeLabel =
+    kind === 'anime' ? ['Anime', known ? ANIME_FORMAT_LABELS[known] : null].filter(Boolean).join(' · ') : (known ? MANGA_FORMAT_LABELS[known] : null) ?? 'Manga';
+  const year = media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.rowCard, cardOverride(palette), pressed && styles.pressed]}>
       <View>
@@ -333,15 +340,21 @@ export function MediaRowCard({
           </View>
         ) : null}
       </View>
-      <View style={styles.flex}>
+      <View style={styles.rowBody}>
+        <Txt size="11" weight="semibold" upper tracking={0.6} color={Tw.color.primary} numberOfLines={1}>
+          {typeLabel}
+        </Txt>
         <Txt size="sm" weight="semibold" numberOfLines={2}>
           {mediaTitle(media)}
         </Txt>
+        <View style={styles.rowMeta}>
+          {statusLabel ? <View style={[styles.rowDot, { backgroundColor: MEDIA_STATUS_BG[media.status!] ?? Tw.color.gray600 }]} /> : null}
+          <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1} style={styles.flex}>
+            {[statusLabel, year].filter(Boolean).join(' · ')}
+          </Txt>
+        </View>
       </View>
-      {media.status && MEDIA_STATUS_LABELS[media.status] ? (
-        <Badge label={MEDIA_STATUS_LABELS[media.status]} background={MEDIA_STATUS_BG[media.status] ?? Tw.color.gray600} />
-      ) : null}
-      {action}
+      {action ? <View style={styles.rowAction}>{action}</View> : null}
     </Pressable>
   );
 }
@@ -606,6 +619,10 @@ const styles = StyleSheet.create({
   // Ligne compacte
   rowCard: { ...Floating, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 },
   rowImage: { width: 48, height: 64, borderRadius: Tw.radius.lg },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowDot: { width: 8, height: 8, borderRadius: 4 },
+  rowAction: { justifyContent: 'center' },
   rowCorner: { position: 'absolute', top: 0, right: 0, backgroundColor: alpha(Tw.color.primary, 0.9), paddingHorizontal: 4, borderRadius: Tw.radius.sm },
   // Détaillée
   detailedCard: { ...Floating, overflow: 'hidden' },
