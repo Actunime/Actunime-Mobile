@@ -67,6 +67,18 @@ export function BottomSheet({
     }
   }, [open, translate]); // eslint-disable-line react-hooks/exhaustive-deps -- `heightAnim` et la hauteur repliée ne changent pas à l'ouverture
 
+  // Tiroir ajusté à son contenu qui reçoit une hauteur repliée (œuvre ajoutée depuis le choix du statut) : il grandit
+  // en glissant depuis sa hauteur affichée jusqu'au palier replié, au lieu de sauter.
+  const contentHeight = useRef(0);
+  const previousCollapsed = useRef(collapsedPx);
+  useEffect(() => {
+    const before = previousCollapsed.current;
+    previousCollapsed.current = collapsedPx;
+    if (!open || before === collapsedPx || !collapsedPx || expandedRef.current) return;
+    heightAnim.setValue(before || contentHeight.current);
+    Animated.timing(heightAnim, { toValue: collapsedPx, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [collapsedPx, open]); // eslint-disable-line react-hooks/exhaustive-deps -- `heightAnim` est une référence stable
+
   const setExpand = (value: boolean) => {
     expandedRef.current = value;
     // le tiroir s'agrandit (ou se replie) en glissant, il ne saute pas
@@ -119,6 +131,9 @@ export function BottomSheet({
             collapsedHeight ? { height: heightAnim } : null,
             minHeight !== undefined && { minHeight: SCREEN * minHeight },
           ]}
+          onLayout={(event) => {
+            contentHeight.current = event.nativeEvent.layout.height;
+          }}
         >
           <View {...pan.panHandlers}>
             <View style={styles.handleZone}>

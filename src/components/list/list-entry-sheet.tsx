@@ -185,7 +185,7 @@ export function ListEntrySheet({
   );
 
   return (
-    <BottomSheet open={open} onClose={onClose} header={header} collapsedHeight={472} onExpandedChange={setExpanded} expandSignal={expandSignal}>
+    <BottomSheet open={open} onClose={onClose} header={header} collapsedHeight={entry ? 472 : undefined} onExpandedChange={setExpanded} expandSignal={expandSignal}>
       {entry ? (
         <ScrollView
           contentContainerStyle={styles.content}
