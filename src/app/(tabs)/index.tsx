@@ -375,13 +375,13 @@ export default function SuiviScreen() {
                         onPress={() => setSelectedDay(index)}
                         style={[styles.day, !palette.isDefault && { backgroundColor: palette.card }, index === selectedDay && styles.daySelected]}
                       >
-                        <ThemedText type="small" style={{ color: index === selectedDay ? Selected.color : undefined, fontWeight: index === selectedDay ? '600' : undefined }} themeColor={index === selectedDay ? undefined : 'textSecondary'}>
+                        <ThemedText type="small" style={index === selectedDay ? styles.daySelectedLabel : undefined} themeColor={index === selectedDay ? undefined : 'textSecondary'}>
                           {index === 0 ? 'Auj.' : shortDay(entry.date)}
                         </ThemedText>
-                        <ThemedText type="smallBold" style={{ color: index === selectedDay ? Selected.color : undefined }}>
+                        <ThemedText type="smallBold" style={index === selectedDay ? styles.daySelectedText : undefined}>
                           {entry.date.getDate()}
                         </ThemedText>
-                        <ThemedText type="small" style={{ color: index === selectedDay ? Selected.color : undefined }} themeColor={index === selectedDay ? undefined : entry.items.length ? 'primary' : 'textSecondary'}>
+                        <ThemedText type="small" style={index === selectedDay ? styles.daySelectedText : undefined} themeColor={index === selectedDay ? undefined : entry.items.length ? 'primary' : 'textSecondary'}>
                           {entry.items.length}
                         </ThemedText>
                       </Pressable>
@@ -483,8 +483,10 @@ const styles = StyleSheet.create({
   alerts: { gap: Spacing.two },
   alert: { ...Floating, padding: Spacing.three, borderRadius: Radius.medium },
   days: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, minWidth: 0, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium },
-  daySelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor, borderWidth: 1 },
+  day: { flex: 1, minWidth: 0, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium, borderWidth: 1, borderColor: 'transparent' },
+  daySelectedLabel: { color: Selected.color, fontWeight: '600' },
+  daySelectedText: { color: Selected.color },
+  daySelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
   invite: { ...Floating, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.medium },
   online: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
