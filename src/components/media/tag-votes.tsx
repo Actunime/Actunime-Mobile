@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw, alpha } from '@/constants/theme';
+import { Selected, Tw, alpha } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 
@@ -71,8 +71,8 @@ export function TagVotes({ kind, mediaId, tags }: Readonly<{ kind: MediaKind; me
                 onPress={() => vote.mutate(tag.id)}
                 style={[styles.vote, on ? styles.voteOn : styles.voteOff]}
               >
-                {on ? <Check size={14} color={Tw.color.primaryForeground} /> : <ThumbsUp size={14} color={Tw.color.foreground} />}
-                <Txt size="xs" weight="semibold" color={on ? Tw.color.primaryForeground : Tw.color.foreground}>
+                {on ? <Check size={14} color={Selected.color} /> : <ThumbsUp size={14} color={Tw.color.foreground} />}
+                <Txt size="xs" weight="semibold" color={on ? Selected.color : Tw.color.foreground}>
                   {on ? 'Voté' : 'Voter'}
                 </Txt>
               </Pressable>
@@ -131,13 +131,13 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: Tw.radius.full, backgroundColor: alpha(Tw.color.foreground, 0.1), overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Tw.radius.full },
   vote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 84, minHeight: 44, paddingHorizontal: 12, borderRadius: Tw.radius.md, borderWidth: 1 },
-  voteOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
+  voteOn: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   voteOff: { borderColor: Tw.color.border },
   others: { gap: 6 },
   caption: { letterSpacing: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 10, borderRadius: Tw.radius.full, borderWidth: 1 },
-  chipOn: { borderColor: Tw.color.primary, backgroundColor: alpha(Tw.color.primary, 0.15) },
+  chipOn: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   chipOff: { borderColor: Tw.color.border },
   spoiler: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },

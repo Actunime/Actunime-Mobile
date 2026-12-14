@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Fonts, Tw, alpha } from '@/constants/theme';
+import { Fonts, Selected, Tw, alpha } from '@/constants/theme';
 import type { IListEntry, ListVisibility, MediaKind } from '@/lib/api';
 import { ANIME_STATUSES, MANGA_STATUSES, VISIBILITY_LABELS, formatFrenchDate } from '@/lib/list-form';
 import { LIST_STATUS_META } from '@/lib/list-status';
@@ -204,15 +204,16 @@ export function ListEntrySheet({
                 const Icon = meta.icon;
                 const active = entry.status === value;
                 return (
+                  // Statut choisi : actif neutre `Selected`, seule l'icône garde la couleur du statut (PO, 2026-12-14).
                   <Pressable
                     key={value}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     onPress={() => onChange({ status: value })}
-                    style={[styles.statusCell, active && { borderColor: meta.color, backgroundColor: Tw.color.muted }]}
+                    style={[styles.statusCell, active && { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor }]}
                   >
                     <Icon size={18} color={active ? meta.color : Tw.color.mutedForeground} />
-                    <Txt size="11" weight={active ? 'semibold' : 'normal'} color={active ? meta.color : Tw.color.mutedForeground} style={{ fontSize: 11.5 }}>
+                    <Txt size="11" weight={active ? 'semibold' : 'normal'} color={active ? Selected.color : Tw.color.mutedForeground} style={{ fontSize: 11.5 }}>
                       {meta.short}
                     </Txt>
                   </Pressable>
@@ -268,7 +269,7 @@ export function ListEntrySheet({
                       onPress={() => onChange({ score: on ? null : n })}
                       style={[styles.scoreCell, on && styles.scoreOn]}
                     >
-                      <Txt size="base" weight="semibold" tabular color={on ? '#000' : Tw.color.foreground}>
+                      <Txt size="base" weight="semibold" tabular color={on ? Selected.color : Tw.color.foreground}>
                         {n}
                       </Txt>
                     </Pressable>
@@ -352,7 +353,7 @@ export function ListEntrySheet({
                   onPress={() => onChange({ visibility: value })}
                   style={[styles.visibility, active && styles.visibilityOn]}
                 >
-                  <Icon size={18} color={active ? Tw.color.primary : Tw.color.mutedForeground} />
+                  <Icon size={18} color={active ? Selected.color : Tw.color.mutedForeground} />
                   <View style={styles.flex}>
                     <Txt size="sm" weight="medium">
                       {VISIBILITY_LABELS[value]}
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
   thumb: { width: 48, height: 68, borderRadius: Tw.radius.md, backgroundColor: Tw.color.muted, overflow: 'hidden' },
   headerText: { flex: 1, minWidth: 0, gap: 4 },
   infoBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  infoBadge: { borderRadius: 999, backgroundColor: alpha(Tw.color.background, 0.6), paddingHorizontal: 8, paddingVertical: 2 },
+  infoBadge: { borderRadius: Tw.radius.full, backgroundColor: alpha(Tw.color.background, 0.6), paddingHorizontal: 8, paddingVertical: 2 },
   heart: { width: 44, height: 44, borderRadius: Tw.radius.xl, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   heartOn: { borderColor: alpha(Tw.color.rose500, 0.5), backgroundColor: alpha(Tw.color.rose500, 0.1) },
   heartOff: { borderColor: Tw.color.border, backgroundColor: alpha(Tw.color.background, 0.6) },
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 4 },
   scoreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   scoreCell: { width: '18.2%', height: 40, borderRadius: Tw.radius.xl, borderWidth: 1, borderColor: Tw.color.border, alignItems: 'center', justifyContent: 'center' },
-  scoreOn: { borderColor: Tw.color.amber400, backgroundColor: Tw.color.amber400 },
+  scoreOn: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   dates: { flexDirection: 'row', gap: 8 },
   dateField: { flex: 1, gap: 4 },
   dateInput: { height: 40, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.background, paddingHorizontal: 8, justifyContent: 'center' },
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   thumbOn: { backgroundColor: Tw.color.primaryForeground, transform: [{ translateX: 16 }] },
   thumbOff: { backgroundColor: Tw.color.mutedForeground },
   visibility: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.xl, borderWidth: 1, borderColor: Tw.color.border, paddingHorizontal: 12, paddingVertical: 10 },
-  visibilityOn: { borderColor: Tw.color.primary, backgroundColor: alpha(Tw.color.primary, 0.1) },
+  visibilityOn: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   confirm: { gap: 8, borderRadius: Tw.radius.xl, borderWidth: 1, borderColor: alpha(Tw.color.destructive, 0.4), backgroundColor: alpha(Tw.color.destructive, 0.1), padding: 12 },
   confirmRow: { flexDirection: 'row', gap: 8 },
   confirmButton: { flex: 1, height: 40, borderRadius: Tw.radius.lg, alignItems: 'center', justifyContent: 'center' },

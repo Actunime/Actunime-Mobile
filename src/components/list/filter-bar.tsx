@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Fonts, Tw, alpha } from '@/constants/theme';
+import { Fonts, Selected, Tw, alpha } from '@/constants/theme';
 import { useDebounced } from '@/hooks/use-debounced';
 import type { MediaKind } from '@/lib/api';
 import {
@@ -117,8 +117,8 @@ export function FilterBar({ kind, query, onQueryChange, sort, onSortChange, sort
           onPress={() => setFiltersOpen(true)}
           style={[styles.button, styles.filterButton, filterCount > 0 && styles.filterButtonActive]}
         >
-          <SlidersHorizontal size={16} color={filterCount > 0 ? Tw.color.primary : Tw.color.foreground} />
-          <Txt size="sm" weight="medium" color={filterCount > 0 ? Tw.color.primary : Tw.color.foreground}>
+          <SlidersHorizontal size={16} color={filterCount > 0 ? Selected.color : Tw.color.foreground} />
+          <Txt size="sm" weight="medium" color={filterCount > 0 ? Selected.color : Tw.color.foreground}>
             Filtres
           </Txt>
           {filterCount > 0 ? <CountBubble value={filterCount} /> : null}
@@ -431,7 +431,7 @@ function OptionList({
             <Txt size="sm" style={styles.flex}>
               {option.label}
             </Txt>
-            {selected ? <Check size={16} color={Tw.color.primary} /> : null}
+            {selected ? <Check size={16} color={Selected.color} /> : null}
           </Pressable>
         );
       })}
@@ -526,7 +526,7 @@ function FacetPanel({ facet, query, setFields }: Readonly<{ facet: FacetKey; que
             >
               {item.name}
             </Txt>
-            {included ? <Check size={16} color={Tw.color.primary} /> : null}
+            {included ? <Check size={16} color={Selected.color} /> : null}
             {excluded ? <Ban size={16} color={Tw.color.destructive} /> : null}
           </Pressable>
         );
@@ -561,10 +561,12 @@ function SeasonPanel({ query, setFields }: Readonly<{ query: IListQuery; setFiel
           return (
             <Pressable
               key={preset.label}
+              // Dessinés en 28 dp de haut : la zone touchée est élargie à 44 dp (convention du projet).
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               onPress={() => setFields(on ? { season: undefined, year: undefined } : { season: preset.value.season, year: preset.value.year })}
               style={[styles.smallButton, on ? styles.smallButtonOn : styles.smallButtonOff]}
             >
-              <Txt size="xs" weight="medium" color={on ? Tw.color.primaryForeground : Tw.color.foreground}>
+              <Txt size="xs" weight="medium" color={on ? Selected.color : Tw.color.foreground}>
                 {preset.label}
               </Txt>
             </Pressable>
@@ -581,7 +583,7 @@ function SeasonPanel({ query, setFields }: Readonly<{ query: IListQuery; setFiel
               onPress={() => setFields({ season: on ? undefined : value })}
               style={[styles.seasonCell, on ? styles.seasonOn : styles.seasonOff]}
             >
-              <Txt size="sm" weight="medium" color={on ? Tw.color.primary : Tw.color.mutedForeground}>
+              <Txt size="sm" weight="medium" color={on ? Selected.color : Tw.color.mutedForeground}>
                 {SEASON_LABELS[value]}
               </Txt>
             </Pressable>
@@ -600,7 +602,7 @@ function SeasonPanel({ query, setFields }: Readonly<{ query: IListQuery; setFiel
               onPress={() => setFields({ year: value })}
               style={[styles.yearCell, on ? styles.seasonOn : styles.seasonOff]}
             >
-              <Txt size="sm" weight="medium" tabular color={on ? Tw.color.primary : Tw.color.mutedForeground}>
+              <Txt size="sm" weight="medium" tabular color={on ? Selected.color : Tw.color.mutedForeground}>
                 {value ?? 'Toutes'}
               </Txt>
             </Pressable>
@@ -634,7 +636,7 @@ const styles = StyleSheet.create({
   button: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
   sortButton: { backgroundColor: Tw.color.input, borderRadius: Tw.radius.lg },
   filterButton: { borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.input, backgroundColor: Tw.color.background },
-  filterButtonActive: { borderColor: alpha(Tw.color.primary, 0.5), backgroundColor: alpha(Tw.color.primary, 0.05) },
+  filterButtonActive: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg },
   bubble: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   bubbleText: { lineHeight: 14 },
@@ -665,12 +667,13 @@ const styles = StyleSheet.create({
   seasonPanel: { gap: 12, paddingHorizontal: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   smallButton: { height: 28, paddingHorizontal: 10, borderRadius: Tw.radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  smallButtonOn: { backgroundColor: Tw.color.primary, borderColor: 'transparent' },
-  smallButtonOff: { backgroundColor: alpha(Tw.color.input, 0.3), borderColor: Tw.color.input },
+  smallButtonOn: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
+  smallButtonOff: { borderColor: Tw.color.border },
   seasonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   seasonCell: { width: '48.5%', height: 44, borderRadius: Tw.radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  seasonOn: { borderColor: Tw.color.primary, backgroundColor: alpha(Tw.color.primary, 0.1) },
-  seasonOff: { borderColor: Tw.color.input },
+  seasonOn: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
+  // Inactif en simple filet, comme les pastilles : l'actif `Selected` (bordure `input` + fond) se détache du seul coup d'œil.
+  seasonOff: { borderColor: Tw.color.border },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   yearCell: { width: '23.5%', height: 44, borderRadius: Tw.radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { ScreenGutter, Tw } from '@/constants/theme';
+import { ScreenGutter, Selected, Tw } from '@/constants/theme';
 import type { ListStatus } from '@/lib/api';
 import type { ListStatusFilter } from '@/lib/list-filter';
 import { STATUS_LABELS } from '@/lib/list-form';
@@ -19,7 +19,10 @@ export const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: LucideIc
   { value: 'rows', label: 'Liste compacte', icon: List },
 ];
 
-/** Choix de la disposition (`ListViewSwitcher` du site) : quatre boutons `size-8` dans un cadre `rounded-md border`. */
+/**
+ * Choix de la disposition (`ListViewSwitcher` du site) : quatre boutons `size-8` dans un cadre `rounded-md border` ;
+ * le choix actif prend le style neutre `Selected` (fond `input` à 30 %, bordure `input`, icône claire), sans bleu.
+ */
 export function ListViewSwitcher({ value, onChange }: Readonly<{ value: ViewMode; onChange: (mode: ViewMode) => void }>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Disposition de la liste" style={styles.switcher}>
@@ -36,10 +39,10 @@ export function ListViewSwitcher({ value, onChange }: Readonly<{ value: ViewMode
               styles.switchButton,
               index === 0 && styles.first,
               index === VIEW_MODE_OPTIONS.length - 1 && styles.last,
-              active && { backgroundColor: Tw.color.primary },
+              active && styles.switchButtonActive,
             ]}
           >
-            <Icon size={16} color={active ? Tw.color.primaryForeground : Tw.color.mutedForeground} />
+            <Icon size={16} color={active ? Selected.color : Tw.color.mutedForeground} />
           </Pressable>
         );
       })}
@@ -120,7 +123,7 @@ export function ListStatusStrip({
               style={[styles.stripItem, selected && styles.stripItemActive]}
             >
               <Icon size={14} color={selected ? color : Tw.color.mutedForeground} />
-              <Txt size="xs" weight="semibold" color={selected ? color : Tw.color.foreground}>
+              <Txt size="xs" weight="semibold" color={selected ? Selected.color : Tw.color.foreground}>
                 {label}
               </Txt>
               <Txt size="xs" tabular color={Tw.color.mutedForeground}>
@@ -137,18 +140,21 @@ export function ListStatusStrip({
 const styles = StyleSheet.create({
   switcher: { flexDirection: 'row', alignItems: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
   switchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  first: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5 },
-  last: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
+  switchButtonActive: { borderWidth: 1, borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
+  // Coins intérieurs du cadre (`rounded-md` moins la bordure) pour que le fond de l'actif suive l'arrondi.
+  first: { borderTopLeftRadius: Tw.radius.base, borderBottomLeftRadius: Tw.radius.base },
+  last: { borderTopRightRadius: Tw.radius.base, borderBottomRightRadius: Tw.radius.base },
   strip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stripItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     minHeight: 40,
-    borderRadius: 999,
+    borderRadius: Tw.radius.full,
     borderWidth: 1,
     borderColor: Tw.color.border,
     paddingHorizontal: 12,
   },
-  stripItemActive: { borderColor: Tw.color.border, backgroundColor: Tw.color.card },
+  // Actif neutre (PO, 2026-12-14) : seule l'icône garde la couleur du statut, le fond, la bordure et le libellé suivent `Selected`.
+  stripItemActive: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
 });
