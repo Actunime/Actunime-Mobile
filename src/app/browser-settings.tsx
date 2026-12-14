@@ -4,7 +4,7 @@ import { Button } from '@/components/button';
 import { SettingsPage } from '@/components/settings/settings-ui';
 import { Pressable } from '@/components/tap';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Floating, Spacing } from '@/constants/theme';
+import { Colors, Floating, Selected, Spacing } from '@/constants/theme';
 import { EPISODE_THRESHOLDS, setBrowserSetting, useBrowserSettings, type EpisodeEnd, type IBrowserSettings, type StartPage } from '@/lib/browser-settings';
 import { clearHistory } from '@/lib/browsing';
 import { clearDiagnosticLog, formatDiagnosticLog, getDiagnosticEntries, useDiagnosticEntries } from '@/lib/diagnostic-log';
@@ -214,8 +214,8 @@ const styles = StyleSheet.create({
   choice: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { minHeight: 44, paddingHorizontal: Spacing.three, alignItems: 'center', justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.backgroundElement },
-  chipSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipTextSelected: { color: Colors.primaryForeground },
+  chipSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
+  chipTextSelected: { color: Selected.color },
   rowText: { flex: 1, gap: Spacing.half },
 });
 

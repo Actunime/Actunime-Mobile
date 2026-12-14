@@ -7,7 +7,7 @@ import { Pressable } from '@/components/tap';
 import { Button } from '@/components/button';
 import { FieldChip, PageIllustration, Stepper, fieldStyle, type PickField } from '@/components/browser/wizard-parts';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Selected, Spacing } from '@/constants/theme';
 import { deriveEpisodeUrlRegex } from '@/detection/core/strategies';
 import type { LearnedPattern, MangaTrackingMode, StrategyResult } from '@/detection/core/types';
 import type { PickedElement } from '@/detection/messages';
@@ -230,7 +230,7 @@ export function ConfigWizard(props: IConfigWizardProps) {
                         <Ionicons
                           name={value === 'manga' ? 'book' : 'play-circle'}
                           size={30}
-                          color={kind === value ? Colors.primary : Colors.textSecondary}
+                          color={kind === value ? Selected.color : Colors.textSecondary}
                         />
                         <ThemedText type="smallBold">{value === 'manga' ? 'Manga / manhwa' : 'Anime'}</ThemedText>
                       </Pressable>
@@ -271,7 +271,7 @@ export function ConfigWizard(props: IConfigWizardProps) {
                           value={result.episode !== undefined ? String(result.episode) : 'non trouvé'}
                         />
                         {selected?.id === result.id && (
-                          <Ionicons name="checkmark-circle" size={24} color={Colors.primary} style={styles.cardCheck} />
+                          <Ionicons name="checkmark-circle" size={24} color={Selected.color} style={styles.cardCheck} />
                         )}
                       </Pressable>
                     ))}
@@ -387,7 +387,7 @@ export function ConfigWizard(props: IConfigWizardProps) {
                         <Ionicons
                           name={choice.icon}
                           size={26}
-                          color={mode === choice.mode ? Colors.primary : Colors.textSecondary}
+                          color={mode === choice.mode ? Selected.color : Colors.textSecondary}
                         />
                         <View style={styles.flex}>
                           <ThemedText type="smallBold">{choice.label}</ThemedText>
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.background,
   },
-  choiceActive: { borderColor: Colors.primary, backgroundColor: Colors.backgroundSelected },
+  choiceActive: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   token: {
     minWidth: 88,
     alignItems: 'center',

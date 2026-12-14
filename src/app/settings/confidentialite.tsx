@@ -5,7 +5,7 @@ import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/se
 import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw, alpha } from '@/constants/theme';
+import { Selected, Tw, alpha } from '@/constants/theme';
 import { api, type ProfileVisibility } from '@/lib/api';
 
 const OPTIONS: { value: ProfileVisibility; label: string; description: string }[] = [
@@ -67,7 +67,7 @@ export default function PrivacySettings() {
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   option: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, minHeight: 64, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border },
-  optionSelected: { borderColor: Tw.color.primary, backgroundColor: alpha(Tw.color.primary, 0.08) },
+  optionSelected: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   radio: { width: 20, height: 20, marginTop: 2, borderRadius: 10, borderWidth: 2, borderColor: Tw.color.mutedForeground },
   radioSelected: { borderColor: Tw.color.primary, backgroundColor: Tw.color.primary },
 });

@@ -13,7 +13,7 @@ import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { PaletteProvider, ThemeBackdrop, useMyAppearance, usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { Selected, Tw } from '@/constants/theme';
 import { resolveAura } from '@/lib/aura';
 import { appearanceIssues, appearanceToSignature, applyPreset, backgroundFor, blockedReason, COLOR_FIELDS, isDraftDirty, normalizeHex, SITE_THEME_COLORS, setThemeColor, stepBlur, stepOverlay, type IColorKey } from '@/lib/appearance-edit';
 import { pickImage } from '@/lib/image-picker';
@@ -64,14 +64,13 @@ function Section({ title, hint, perk, unlocked = true, children }: Readonly<{ ti
 }
 
 function Choice<T extends string>({ value, options, onChange }: Readonly<{ value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }>) {
-  const palette = usePalette();
   return (
     <View style={styles.choices}>
       {options.map((option) => {
         const on = option.value === value;
         return (
-          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(option.value)} style={[styles.choice, !palette.isDefault && { backgroundColor: palette.input }, on && styles.choiceOn, on && !palette.isDefault && { backgroundColor: palette.primary }]}>
-            <Txt size="sm" weight={on ? 'semibold' : 'normal'} color={on ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(option.value)} style={[styles.choice, on && styles.choiceOn]}>
+            <Txt size="sm" weight={on ? 'semibold' : 'normal'} color={on ? Selected.color : Tw.color.mutedForeground}>
               {option.label}
             </Txt>
           </Pressable>
@@ -380,8 +379,8 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { minHeight: 40, paddingHorizontal: 14, borderRadius: Tw.radius.full, backgroundColor: Tw.color.input, justifyContent: 'center' },
-  choiceOn: { backgroundColor: Tw.color.primary },
+  choice: { minHeight: 40, paddingHorizontal: 14, borderRadius: Tw.radius.full, backgroundColor: Tw.color.input, justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  choiceOn: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   presetChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: Tw.radius.full, backgroundColor: Tw.color.input },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   colorField: { gap: 8 },

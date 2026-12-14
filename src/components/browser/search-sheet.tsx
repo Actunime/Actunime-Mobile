@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/tap';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Radius, Selected, Spacing } from '@/constants/theme';
 import { searchCandidates, type ICandidate } from '@/lib/sync';
 
 interface ISearchSheetProps {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  kindActive: { borderColor: Colors.primary, backgroundColor: Colors.backgroundSelected },
+  kindActive: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   input: {
     minHeight: 48,
     paddingHorizontal: Spacing.three,
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  resultSelected: { borderColor: Colors.primary, backgroundColor: Colors.backgroundSelected },
+  resultSelected: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   poster: { width: 40, height: 56, borderRadius: Radius.small, backgroundColor: Colors.backgroundSelected },
   resultText: { flex: 1, gap: Spacing.half },
   footer: { gap: Spacing.two },
