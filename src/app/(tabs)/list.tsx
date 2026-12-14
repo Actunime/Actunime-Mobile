@@ -262,7 +262,7 @@ export default function MyListScreen() {
           <ListViewSwitcher value={viewMode} onChange={setViewMode} />
         </View>
       ) : null}
-      <ListStatusStrip statuses={kind === 'anime' ? ANIME_STATUSES : MANGA_STATUSES} counts={counts} value={status} onChange={setStatus} bleed={twoPane ? 16 : gutter} />
+      <ListStatusStrip statuses={kind === 'anime' ? ANIME_STATUSES : MANGA_STATUSES} counts={counts} value={status} onChange={setStatus} />
       <FilterBar
         key={kind}
         kind={kind}
