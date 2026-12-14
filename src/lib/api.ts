@@ -598,7 +598,7 @@ export const api = {
   },
 
   async getTermsStatus() {
-    return (await client().getHttp().get<{ termsVersion?: number; termsRequired?: boolean }>('/auth/me')).data;
+    return (await client().getHttp().get<{ termsVersion?: number; termsRequired?: boolean; termsChanges?: string[] }>('/auth/me')).data;
   },
 
   async acceptTerms(version: number) {

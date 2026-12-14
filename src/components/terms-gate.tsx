@@ -37,6 +37,18 @@ export function TermsGate() {
           <Txt size="sm" color={Tw.color.mutedForeground}>
             Nous avons mis à jour les conditions générales d’utilisation d’Actunime. Pour continuer à utiliser ton compte, lis-les puis accepte-les. Sans compte, tu peux toujours consulter l’app.
           </Txt>
+          {(data?.termsChanges ?? []).length > 0 ? (
+            <View style={styles.changes}>
+              <Txt size="sm" weight="semibold">
+                Ce qui change :
+              </Txt>
+              {(data?.termsChanges ?? []).map((change) => (
+                <Txt key={change} size="sm" color={Tw.color.mutedForeground}>
+                  {`• ${change}`}
+                </Txt>
+              ))}
+            </View>
+          ) : null}
           <Pressable accessibilityRole="link" onPress={() => void WebBrowser.openBrowserAsync(`${WEB_URL}/legal/cgu`).catch(() => undefined)}>
             <Txt size="sm" color={Tw.color.primary} style={styles.link}>
               Lire les conditions générales d’utilisation
@@ -61,6 +73,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: 'rgba(0, 6, 22, 0.8)' },
   card: { gap: 12, padding: 20, borderRadius: Tw.radius.xl, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   link: { textDecorationLine: 'underline' },
+  changes: { gap: 4 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   action: { flex: 1 },
 });
