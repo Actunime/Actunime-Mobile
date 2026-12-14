@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -7,16 +7,17 @@ import { WEB_URL } from '@/lib/config';
 import { readOf } from '@/lib/resume';
 import { offerUndo, UNDO_MS } from '@/lib/undo-store';
 import { useLastReads } from '@/lib/use-last-reads';
-import { CircleX, Clock } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, CircleX, Clock } from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { CardActionButton, MediaDetailedCard, MediaGridCard, MediaRowCard } from '@/components/cards/media-cards';
 import { FilterBar } from '@/components/list/filter-bar';
-import { KindSwitch, ListStatusStrip, ListViewSwitcher, type ViewMode } from '@/components/list/list-controls';
+import { ListStatusStrip, ListViewSwitcher, type ViewMode } from '@/components/list/list-controls';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
+import { ListKindSheet } from '@/components/nav/list-kind-sheet';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { Overlay, ScreenGutter, Tw, alpha } from '@/constants/theme';
@@ -35,6 +36,7 @@ import {
 } from '@/lib/list-filter';
 import { mediaOf } from '@/lib/entry-media';
 import { ANIME_STATUSES, MANGA_STATUSES, STATUS_LABELS } from '@/lib/list-form';
+import { LIST_KINDS, isListKind } from '@/lib/list-kinds';
 import { useMetadataNames, useMyEntries, usePatchEntry } from '@/lib/queries';
 import { MediaDetail } from '../media/[kind]/[id]';
 
@@ -64,12 +66,35 @@ function buildItems(sections: { key: string; label: string; entries: IListEntry[
 }
 
 /**
+ * Le type en titre-bouton « Animes ⌄ » : il ouvre le même tiroir « Quelle liste ? » que « Ma liste » dans la barre
+ * du bas, plutôt que de répéter les types en bascule (choix du PO, 2026-12-14).
+ */
+function ListKindTitle({ value }: Readonly<{ value: MediaKind }>) {
+  const [open, setOpen] = useState(false);
+  const label = LIST_KINDS.find((entry) => entry.value === value)?.label;
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Ma liste : ${label}, changer de liste`} onPress={() => setOpen(true)} style={styles.typeTitle}>
+        <Txt size="2xl" weight="bold">
+          {label}
+        </Txt>
+        <ChevronDown size={22} color={Tw.color.mutedForeground} />
+      </Pressable>
+      <ListKindSheet open={open} current={value} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/**
  * Ma liste, transposée de `Actunime-Web/src/routes/_authenticated/suivi/animes.tsx` et `mangas.tsx` (téléphone) :
  * en-tête et disposition, bande de statuts, barre de filtres, sections par statut, cartes avec bande de gestion,
- * tiroir de modification rapide.
+ * tiroir de modification rapide. Le type (anime / manga) vient de l'adresse `?kind=…` : le tiroir ouvert par
+ * « Ma liste » dans la barre du bas et le titre-bouton y mènent.
  */
 export default function MyListScreen() {
-  const [kind, setKind] = useState<MediaKind>('anime');
+  const params = useLocalSearchParams<{ kind?: string }>();
+  // « anime » par défaut quand l'adresse ne dit rien.
+  const kind: MediaKind = isListKind(params.kind) ? params.kind : 'anime';
   const mediaType = kind === 'anime' ? 'Anime' : 'Manga';
   const [status, setStatus] = useState<ListStatusFilter>('ALL');
   const [query, setQuery] = useState<IListQuery>({});
@@ -117,12 +142,15 @@ export default function MyListScreen() {
   }, [twoPane]);
   const hasQuery = Object.keys(query).length > 0;
 
-  const switchKind = (next: MediaKind) => {
-    setKind(next);
+  // Le type change par le tiroir : on repart de zéro, comme l'ancienne bascule « Animes | Mangas ».
+  const seenKind = useRef(kind);
+  useEffect(() => {
+    if (seenKind.current === kind) return;
+    seenKind.current = kind;
     setStatus('ALL');
     setQuery({});
     setSort({});
-  };
+  }, [kind]);
 
   const sheetEntry = sheetId ? all.find((e) => e.id === sheetId) ?? null : null;
 
@@ -219,9 +247,7 @@ export default function MyListScreen() {
   const header = (
     <View style={styles.header}>
       <View style={styles.titleRow}>
-        <Txt size="lg" weight="semibold">
-          Ma liste
-        </Txt>
+        <ListKindTitle value={kind} />
         <Pressable accessibilityRole="button" accessibilityLabel="Disposition" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={styles.more}>
           <Txt size="base" weight="bold">
             ⋯
@@ -236,15 +262,7 @@ export default function MyListScreen() {
           <ListViewSwitcher value={viewMode} onChange={setViewMode} />
         </View>
       ) : null}
-      <KindSwitch
-        options={[
-          { value: 'anime', label: 'Animes' },
-          { value: 'manga', label: 'Mangas' },
-        ]}
-        value={kind}
-        onChange={switchKind}
-      />
-      <ListStatusStrip statuses={kind === 'anime' ? ANIME_STATUSES : MANGA_STATUSES} counts={counts} value={status} onChange={setStatus} />
+      <ListStatusStrip statuses={kind === 'anime' ? ANIME_STATUSES : MANGA_STATUSES} counts={counts} value={status} onChange={setStatus} bleed={twoPane ? 16 : gutter} />
       <FilterBar
         key={kind}
         kind={kind}
@@ -393,6 +411,8 @@ const styles = StyleSheet.create({
   selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
   header: { gap: 12, paddingTop: 8, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  // Titre-bouton du type, comme `TypeTitle` de la Recherche.
+  typeTitle: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   sectionTitle: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 12 },
   sectionSpacing: { marginTop: 20 },
   sectionCount: { marginLeft: 8, opacity: 0.7 },

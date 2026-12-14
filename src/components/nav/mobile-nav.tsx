@@ -16,13 +16,15 @@ import { useQuery } from '@tanstack/react-query';
 
 import { AvatarAura } from '@/components/member/avatar-aura';
 import { usePalette, useThemeEpoch } from '@/components/theme-context';
-import { api } from '@/lib/api';
+import { api, type MediaKind } from '@/lib/api';
 import { useUnreadNotifications } from '@/lib/queries';
 import { compactAura, resolveAura, tierOfBadges } from '@/lib/aura';
 import { signatureRing } from '@/lib/signature';
 import { SOON_OPACITY, showSoon } from '@/lib/soon';
+import { isListKind } from '@/lib/list-kinds';
 import { isSearchType, type SearchType } from '@/lib/search-types';
 import { LogoIcon } from './logo-icon';
+import { ListKindSheet } from './list-kind-sheet';
 import { SearchTypeSheet } from './search-type-sheet';
 import { MEMBER_FAN, MEMBER_TABS, findActiveTabId, isSoonEntry, type IMobileNavItem } from './mobile-nav.config';
 import {
@@ -204,8 +206,11 @@ function MobileNavContent() {
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<{ kind?: string }>();
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
+  const [listSheetOpen, setListSheetOpen] = useState(false);
   // Type de recherche affiché, repris en surbrillance dans le tiroir.
   const currentSearchType: SearchType | null = pathname === '/search' ? (isSearchType(searchParams.kind) ? searchParams.kind : 'anime') : null;
+  // Type de liste affiché dans Ma liste, repris en surbrillance dans le tiroir.
+  const currentListKind: MediaKind | null = pathname === '/list' ? (isListKind(searchParams.kind) ? searchParams.kind : 'anime') : null;
 
   const [open, setOpen] = useState(false);
   /** Parents des sous-éventails ouverts, du plus haut au plus bas. */
@@ -430,8 +435,12 @@ function MobileNavContent() {
         key={tab.id}
         accessibilityRole="button"
         accessibilityState={{ selected: active }}
-        // « Recherche » ne mène pas à un écran unique : elle demande d'abord ce qu'on cherche.
-        onPress={() => (tab.id === 'search' ? setSearchSheetOpen(true) : openTarget(tab))}
+        // « Recherche » et « Ma liste » ne mènent pas à un écran unique : ils demandent d'abord quoi.
+        onPress={() => {
+          if (tab.id === 'search') setSearchSheetOpen(true);
+          else if (tab.id === 'list') setListSheetOpen(true);
+          else openTarget(tab);
+        }}
         // Pas d'ondulation grise : elle ressemble à l'onglet actif. Le toucher se lit par l'opacité.
         android_ripple={{ color: 'transparent' }}
         style={({ pressed }) => [styles.tab, active && styles.tabActive, active && !palette.isDefault && { backgroundColor: alpha(palette.primary, 0.16) }, pressed && styles.tabPressed]}
@@ -585,6 +594,7 @@ function MobileNavContent() {
         </View>
       ) : null}
       <SearchTypeSheet open={searchSheetOpen} current={currentSearchType} onClose={() => setSearchSheetOpen(false)} />
+      <ListKindSheet open={listSheetOpen} current={currentListKind} onClose={() => setListSheetOpen(false)} />
     </>
   );
 }

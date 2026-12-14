@@ -1,9 +1,10 @@
 import { Grid2x2, Grid3x3, LayoutList, List, type LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { ScreenGutter, Tw } from '@/constants/theme';
 import type { ListStatus } from '@/lib/api';
 import type { ListStatusFilter } from '@/lib/list-filter';
 import { STATUS_LABELS } from '@/lib/list-form';
@@ -46,48 +47,23 @@ export function ListViewSwitcher({ value, onChange }: Readonly<{ value: ViewMode
   );
 }
 
-/** Bascule « Animes | Mangas » (`MemberListKindSwitch` du site) : `rounded-lg bg-muted p-0.5`. */
-export function KindSwitch<T extends string>({
-  options,
-  value,
-  onChange,
-}: Readonly<{ options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }>) {
-  return (
-    <View accessibilityRole="radiogroup" style={styles.kind}>
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            onPress={() => onChange(option.value)}
-            style={[styles.kindButton, active && styles.kindActive]}
-          >
-            <Txt size="sm" weight="medium" color={active ? Tw.color.foreground : Tw.color.mutedForeground}>
-              {option.label}
-            </Txt>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /**
- * Bande de statuts du téléphone (`ListStatusStrip`) : une case par catégorie (icône + nombre), rien ne défile de
- * côté, le nom de la catégorie active dessous.
+ * Bande de statuts du téléphone (`ListStatusStrip`) : une pastille par catégorie (icône + libellé + nombre) sur une
+ * seule ligne qui défile horizontalement ; la pastille active est ramenée dans le champ visible à l'ouverture.
  */
 export function ListStatusStrip({
   statuses,
   counts,
   value,
   onChange,
+  bleed = ScreenGutter,
 }: Readonly<{
   statuses: ListStatus[];
   counts: Record<string, number>;
   value: ListStatusFilter;
   onChange: (value: ListStatusFilter) => void;
+  /** Marge latérale de la page, que la ligne déborde pour aller d'un bord à l'autre (24 dp sur tablette). */
+  bleed?: number;
 }>) {
   const items = [
     { key: 'ALL' as ListStatusFilter, label: 'Tous', Icon: ALL_STATUS_META.icon, color: ALL_STATUS_META.color },
@@ -99,9 +75,35 @@ export function ListStatusStrip({
     })),
   ];
 
+  const scroll = useRef<ScrollView>(null);
+  // Position de chaque pastille dans la ligne, pour ramener la pastille active dans le champ visible.
+  const chips = useRef(new Map<ListStatusFilter, { x: number; w: number }>());
+  const [viewW, setViewW] = useState(0);
+  const [measured, setMeasured] = useState(0);
+  const offsetX = useRef(0);
+
+  // À l'ouverture et à chaque changement de filtre, la pastille active est visible : on défile jusqu'à elle si besoin.
+  useEffect(() => {
+    const chip = chips.current.get(value);
+    if (!chip || viewW <= 0) return;
+    if (chip.x >= offsetX.current && chip.x + chip.w <= offsetX.current + viewW) return;
+    scroll.current?.scrollTo({ x: Math.max(0, chip.x - 8), animated: false });
+  }, [value, viewW, measured, statuses]);
+
   return (
-    <View style={styles.stripWrap}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Catégorie de la liste" style={styles.strip}>
+    <ScrollView
+      ref={scroll}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // La ligne occupe toute la largeur de l'écran ; son contenu garde la marge de l'écran au début et à la fin.
+      style={{ marginHorizontal: -bleed }}
+      onLayout={(event) => setViewW(event.nativeEvent.layout.width)}
+      onScroll={(event) => {
+        offsetX.current = event.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={16}
+    >
+      <View accessibilityRole="radiogroup" accessibilityLabel="Catégorie de la liste" style={[styles.strip, { paddingHorizontal: bleed }]}>
         {items.map(({ key, label, Icon, color }) => {
           const selected = value === key;
           return (
@@ -111,6 +113,10 @@ export function ListStatusStrip({
               accessibilityState={{ selected }}
               accessibilityLabel={`${label}, ${counts[key] ?? 0}`}
               onPress={() => onChange(key)}
+              onLayout={(event) => {
+                chips.current.set(key, { x: event.nativeEvent.layout.x, w: event.nativeEvent.layout.width });
+                if (key === value) setMeasured((n) => n + 1);
+              }}
               style={[styles.stripItem, selected && styles.stripItemActive]}
             >
               <Icon size={14} color={selected ? color : Tw.color.mutedForeground} />
@@ -124,7 +130,7 @@ export function ListStatusStrip({
           );
         })}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -133,11 +139,7 @@ const styles = StyleSheet.create({
   switchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   first: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5 },
   last: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
-  kind: { flexDirection: 'row', borderRadius: Tw.radius.lg, backgroundColor: Tw.color.muted, padding: 2 },
-  kindButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, paddingHorizontal: 16 },
-  kindActive: { backgroundColor: Tw.color.background, elevation: 1 },
-  stripWrap: { gap: 6 },
-  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stripItem: {
     flexDirection: 'row',
     alignItems: 'center',
