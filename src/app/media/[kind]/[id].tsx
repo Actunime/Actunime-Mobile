@@ -53,7 +53,7 @@ import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { RouterBackButton } from '@/components/back-button';
 import { api, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
 import { lastReadKey } from '@/lib/browsing';
@@ -833,9 +833,9 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
             const Icon = tab.icon;
             const active = tab.id === 'general';
             return (
-              <Pressable key={tab.id} onPress={() => goTab(tab)} style={[styles.tabItem, active && { backgroundColor: Tw.color.muted }, tab.path ? { opacity: SOON_OPACITY } : null]}>
-                <Icon size={20} color={active ? Tw.color.foreground : Tw.color.mutedForeground} />
-                <Txt size="sm" weight="medium" color={active ? Tw.color.foreground : Tw.color.mutedForeground} style={styles.flex}>
+              <Pressable key={tab.id} onPress={() => goTab(tab)} style={[styles.tabItem, active && styles.tabItemSelected, tab.path ? { opacity: SOON_OPACITY } : null]}>
+                <Icon size={20} color={active ? Selected.color : Tw.color.mutedForeground} />
+                <Txt size="sm" weight="semibold" color={active ? Selected.color : Tw.color.mutedForeground} style={styles.flex}>
                   {tab.label}
                 </Txt>
                 {tab.path ? <Txt size="xs" color={Tw.color.mutedForeground}>Bientôt</Txt> : null}
@@ -934,7 +934,8 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   emptyTracks: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Tw.color.border, padding: 12 },
   tabList: { paddingBottom: 24, gap: 4 },
-  tabItem: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.lg, paddingHorizontal: 16, paddingVertical: 14 },
+  tabItem: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 16, paddingVertical: 14 },
+  tabItemSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */

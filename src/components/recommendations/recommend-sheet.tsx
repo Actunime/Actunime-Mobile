@@ -11,7 +11,7 @@ import { Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Colors, Fonts, Radius, Spacing, Tw } from '@/constants/theme';
+import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
 import { RECOMMENDATION_MESSAGE_MAX, RECOMMENDATION_REASONS, REASON_KEYS, recommendationBody, recommendationError, recommendationProblem, type IRecommendationReason } from '@/lib/recommendations';
 import { signatureNameColor } from '@/lib/signature';
@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
   stack: { gap: Spacing.three, paddingVertical: Spacing.three },
   footer: { flex: 1, gap: Spacing.two },
   friends: { maxHeight: 220 },
-  friend: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 8, borderRadius: Tw.radius.lg },
-  friendOn: { backgroundColor: Tw.color.input },
+  friend: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 8, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: 'transparent' },
+  friendOn: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: { minHeight: 80, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.medium, backgroundColor: Tw.color.input, color: Colors.text, fontFamily: Fonts.medium, fontSize: 14, textAlignVertical: 'top' },
 });

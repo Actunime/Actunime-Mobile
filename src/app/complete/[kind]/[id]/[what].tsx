@@ -12,7 +12,7 @@ import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/se
 import { EmptyState, ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Colors, Fonts, Radius, Spacing, Tw } from '@/constants/theme';
+import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { api, type IEntity, type MediaKind } from '@/lib/api';
 import { entityBadge, entityImage, entityName } from '@/lib/entity';
 import { mediaTitle } from '@/lib/media';
@@ -202,8 +202,8 @@ function JobPicker({ value, onChange }: Readonly<{ value: number | null; onChang
       ) : (
         <View style={styles.chips}>
           {shown.map((job) => (
-            <Pressable key={job.id} accessibilityRole="button" accessibilityState={{ selected: value === job.id }} onPress={() => onChange(job.id)} style={[styles.chip, value === job.id && styles.chipOn]}>
-              <Txt size="sm" weight="medium" color={value === job.id ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+            <Pressable key={job.id} accessibilityRole="button" accessibilityState={{ selected: value === job.id }} onPress={() => onChange(job.id)} style={[styles.chip, value === job.id && styles.chipSelected]}>
+              <Txt size="sm" weight="semibold" color={value === job.id ? Selected.color : Tw.color.mutedForeground}>
                 {job.name}
               </Txt>
             </Pressable>
@@ -221,8 +221,8 @@ function Chips({ label, options, value, onChange }: Readonly<{ label: string; op
         {options.map((option) => {
           const selected = value === option.value;
           return (
-            <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(option.value)} style={[styles.chip, selected && styles.chipOn]}>
-              <Txt size="sm" weight="medium" color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+            <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(option.value)} style={[styles.chip, selected && styles.chipSelected]}>
+              <Txt size="sm" weight="semibold" color={selected ? Selected.color : Tw.color.mutedForeground}>
                 {option.label}
               </Txt>
             </Pressable>
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.5 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
+  chipSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   createLink: { minHeight: 44, justifyContent: 'center' },
   thumb: { width: 44, height: 44, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
 });

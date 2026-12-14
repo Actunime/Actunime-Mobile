@@ -11,7 +11,7 @@ import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Colors, Fonts, Radius, Spacing, Tw } from '@/constants/theme';
+import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { api } from '@/lib/api';
 
 interface IReportSheetProps {
@@ -73,8 +73,8 @@ export function ReportSheet({ open, onClose, targetId, targetType, targetName }:
                 {subjects.data.map((subject) => {
                   const selected = subjectId === Number(subject.id);
                   return (
-                    <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSubjectId(Number(subject.id))} style={[styles.chip, selected && styles.chipOn]}>
-                      <Txt size="sm" weight="medium" color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+                    <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSubjectId(Number(subject.id))} style={[styles.chip, selected && styles.chipSelected]}>
+                      <Txt size="sm" weight="semibold" color={selected ? Selected.color : Tw.color.mutedForeground}>
                         {subject.name}
                       </Txt>
                     </Pressable>
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
   stack: { gap: 14, paddingBottom: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
+  chipSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   input: { minHeight: 110, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.medium, backgroundColor: Tw.color.input, color: Colors.text, fontFamily: Fonts.medium, fontSize: 14, textAlignVertical: 'top' },
 });

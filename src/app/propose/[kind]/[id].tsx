@@ -10,7 +10,7 @@ import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/se
 import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Colors, Fonts, Radius, Spacing, Tw } from '@/constants/theme';
+import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
 import { mediaTitle } from '@/lib/media';
 import { buildMediaUpdate, draftOf, type IMediaDraft } from '@/lib/propose';
@@ -53,8 +53,8 @@ export default function ProposeScreen() {
               {statuses.map((status) => {
                 const selected = draft.status === status.value;
                 return (
-                  <Pressable key={status.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setDraft({ ...draft, status: status.value })} style={[styles.chip, selected && styles.chipOn]}>
-                    <Txt size="sm" weight="medium" color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+                  <Pressable key={status.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setDraft({ ...draft, status: status.value })} style={[styles.chip, selected && styles.chipSelected]}>
+                    <Txt size="sm" weight="semibold" color={selected ? Selected.color : Tw.color.mutedForeground}>
                       {status.label}
                     </Txt>
                   </Pressable>
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 140, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
+  chipSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */
