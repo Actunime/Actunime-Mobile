@@ -9,7 +9,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { Selected, Tw } from '@/constants/theme';
 import { api, type IProposalData } from '@/lib/api';
 import { timeAgo } from '@/lib/notifications';
 
@@ -38,13 +38,16 @@ export default function ProposalsScreen() {
   return (
     <SettingsPage wide title="Propositions" description="Les fiches et corrections proposées par les membres, avec leur avancement.">
       <View style={styles.chips}>
-        {FILTERS.map((f) => (
-          <Pressable key={f.label} accessibilityRole="button" accessibilityState={{ selected: status === f.id }} onPress={() => setStatus(f.id)} style={[styles.chip, status === f.id && styles.chipOn]}>
-            <Txt size="sm" weight="medium" color={status === f.id ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
-              {f.label}
-            </Txt>
-          </Pressable>
-        ))}
+        {FILTERS.map((f) => {
+          const selected = status === f.id;
+          return (
+            <Pressable key={f.label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setStatus(f.id)} style={[styles.chip, selected && { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor }]}>
+              <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
+                {f.label}
+              </Txt>
+            </Pressable>
+          );
+        })}
       </View>
       {list.isPending ? (
         <Loading />
@@ -84,7 +87,6 @@ export default function ProposalsScreen() {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
   list: { gap: 8 },
   listWide: { flexDirection: 'row', flexWrap: 'wrap' },
   half: { width: '48%', flexGrow: 1 },

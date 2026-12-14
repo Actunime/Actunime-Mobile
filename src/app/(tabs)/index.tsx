@@ -21,7 +21,7 @@ import { Pressable } from '@/components/tap';
 import { usePalette } from '@/components/theme-context';
 import { ThemedText } from '@/components/themed-text';
 import { Txt } from '@/components/tw';
-import { Colors, Floating, Radius, Spacing, Tw } from '@/constants/theme';
+import { Colors, Floating, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { parseDescribe } from '@/lib/activity-describe';
 import { api, mediaId, type IListEntry } from '@/lib/api';
@@ -373,13 +373,15 @@ export default function SuiviScreen() {
                         accessibilityRole="button"
                         accessibilityState={{ selected: index === selectedDay }}
                         onPress={() => setSelectedDay(index)}
-                        style={[styles.day, !palette.isDefault && { backgroundColor: palette.card }, index === selectedDay && styles.daySelected, index === selectedDay && !palette.isDefault && { backgroundColor: palette.input }]}
+                        style={[styles.day, !palette.isDefault && { backgroundColor: palette.card }, index === selectedDay && styles.daySelected]}
                       >
-                        <ThemedText type="small" themeColor={index === selectedDay ? 'primary' : 'textSecondary'}>
+                        <ThemedText type="small" style={{ color: index === selectedDay ? Selected.color : undefined, fontWeight: index === selectedDay ? '600' : undefined }} themeColor={index === selectedDay ? undefined : 'textSecondary'}>
                           {index === 0 ? 'Auj.' : shortDay(entry.date)}
                         </ThemedText>
-                        <ThemedText type="smallBold">{entry.date.getDate()}</ThemedText>
-                        <ThemedText type="small" themeColor={entry.items.length ? 'primary' : 'textSecondary'}>
+                        <ThemedText type="smallBold" style={{ color: index === selectedDay ? Selected.color : undefined }}>
+                          {entry.date.getDate()}
+                        </ThemedText>
+                        <ThemedText type="small" style={{ color: index === selectedDay ? Selected.color : undefined }} themeColor={index === selectedDay ? undefined : entry.items.length ? 'primary' : 'textSecondary'}>
                           {entry.items.length}
                         </ThemedText>
                       </Pressable>
@@ -482,7 +484,7 @@ const styles = StyleSheet.create({
   alert: { ...Floating, padding: Spacing.three, borderRadius: Radius.medium },
   days: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, minWidth: 0, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium },
-  daySelected: { backgroundColor: Colors.input },
+  daySelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor, borderWidth: 1 },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
   invite: { ...Floating, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.medium },
   online: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },

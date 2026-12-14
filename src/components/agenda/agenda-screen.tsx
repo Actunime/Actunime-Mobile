@@ -13,7 +13,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { mediaId, type IListEntry, type IMedia } from '@/lib/api';
 import {
   AGENDA_PLATFORMS,
@@ -66,16 +66,15 @@ function useStoredFilters(): [IAgendaFilters, (next: IAgendaFilters) => void] {
   return [filters, save];
 }
 
-function Chip({ label, selected, onPress, accent }: Readonly<{ label: string; selected: boolean; onPress: () => void; accent?: string }>) {
-  const color = accent ?? Tw.color.primary;
+function Chip({ label, selected, onPress }: Readonly<{ label: string; selected: boolean; onPress: () => void }>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: alpha(color, 0.15), borderColor: color }]}
+      style={[styles.chip, selected && { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor }]}
     >
-      <Txt size="sm" weight="medium" color={selected ? Tw.color.foreground : Tw.color.mutedForeground}>
+      <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
         {label}
       </Txt>
     </Pressable>
@@ -269,7 +268,7 @@ export function AgendaScreen() {
 
         {/* Les filtres vont à la ligne : jamais de défilement horizontal pour un débordement. */}
         <View style={styles.filters}>
-          <Chip label="Dans ma liste" selected={onlyMine} onPress={() => setOnlyMine((value) => !value)} accent={Tw.color.green500} />
+          <Chip label="Dans ma liste" selected={onlyMine} onPress={() => setOnlyMine((value) => !value)} />
           {AGENDA_PLATFORMS.map((name) => (
             <Chip key={name} label={name} selected={platform === name} onPress={() => setPlatform((current) => (current === name ? null : name))} />
           ))}
@@ -371,6 +370,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   dayCell: { borderRadius: Tw.radius.md, borderWidth: 1, borderColor: 'transparent' },
-  dayCellSelected: { borderColor: Tw.color.primary, backgroundColor: alpha(Tw.color.primary, 0.12) },
+  dayCellSelected: { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   seasons: { gap: 16 },
 });

@@ -20,7 +20,7 @@ import { Screen } from '@/components/screen';
 import { ListKindSheet } from '@/components/nav/list-kind-sheet';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
-import { Overlay, ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { Overlay, ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { LIST_PANE_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useViewMode } from '@/hooks/use-view-mode';
 import { api, type IListEntry, type IMedia, type ListStatus, type MediaKind } from '@/lib/api';
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   listPane: { width: LIST_PANE_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: Tw.color.border },
   detailPane: { flex: 1, minWidth: 0 },
   // L'œuvre affichée à droite se repère dans la liste (comme la maquette B).
-  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
+  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   header: { gap: 12, paddingTop: 8, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   // Titre-bouton du type, comme `TypeTitle` de la Recherche.
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   empty: { paddingTop: 48, textAlign: 'center' },
   emptyBox: { gap: 12, paddingBottom: 48 },
   flex: { flex: 1 },
-  picked: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
+  picked: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
   moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   selectBar: { ...Overlay, position: 'absolute', left: 12, right: 12, gap: 8, padding: 10, borderRadius: Tw.radius.xl },

@@ -11,7 +11,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { Selected, Tw } from '@/constants/theme';
 import { api } from '@/lib/api';
 
 type Period = 'week' | 'month' | 'all';
@@ -32,13 +32,16 @@ export default function ContributorsScreen() {
   return (
     <SettingsPage wide title="Contributeurs" description="Les membres qui font grandir Actunime : fiches proposées et validées.">
       <View style={styles.chips}>
-        {PERIODS.map((p) => (
-          <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: period === p.id }} onPress={() => setPeriod(p.id)} style={[styles.chip, period === p.id && styles.chipOn]}>
-            <Txt size="sm" weight="medium" color={period === p.id ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
-              {p.label}
-            </Txt>
-          </Pressable>
-        ))}
+        {PERIODS.map((p) => {
+          const selected = period === p.id;
+          return (
+            <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setPeriod(p.id)} style={[styles.chip, selected && { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor }]}>
+              <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
+                {p.label}
+              </Txt>
+            </Pressable>
+          );
+        })}
       </View>
 
       <SectionGrid columns={sideBySide ? 2 : 1}>
@@ -106,7 +109,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   chips: { flexDirection: 'row', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
-  chipOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
   list: { gap: 8 },
   listWide: { flexDirection: 'row', flexWrap: 'wrap' },
   rowHalf: { width: '48%', flexGrow: 1 },

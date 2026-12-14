@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { MemberActions } from '@/components/member/member-actions';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { RouterBackButton } from '@/components/back-button';
 import { mediaId, type FavoriteType, type IFavorite, type IListEntry, type IListStats, type IMedia, type IMemberProfile, type MediaKind } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
@@ -150,7 +150,6 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
 }
 
 function Tabs({ tabs, active, onChange }: Readonly<{ tabs: MemberTab[]; active: MemberTab; onChange: (tab: MemberTab) => void }>) {
-  const palette = usePalette();
   return (
     // Les onglets vont à la ligne : jamais de défilement horizontal pour un débordement.
     <View style={styles.tabs} accessibilityRole="tablist">
@@ -163,10 +162,10 @@ function Tabs({ tabs, active, onChange }: Readonly<{ tabs: MemberTab[]; active: 
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(tab)}
-            style={[styles.tab, selected && styles.tabSelected, !palette.isDefault && { backgroundColor: selected ? palette.primary : palette.muted, borderColor: selected ? palette.primary : palette.border }]}
+            style={[styles.tab, selected && styles.tabSelected]}
           >
-            <Icon size={16} color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground} />
-            <Txt size="sm" weight="medium" color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+            <Icon size={16} color={selected ? Selected.color : Tw.color.mutedForeground} />
+            <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
               {MEMBER_TAB_LABELS[tab]}
             </Txt>
           </Pressable>
@@ -319,7 +318,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
             const selected = filter.id === favoriteType;
             return (
               <Pressable key={filter.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setFavoriteType(filter.id)} style={[styles.tab, selected && styles.tabSelected]}>
-                <Txt size="sm" weight="medium" color={selected ? Tw.color.primaryForeground : Tw.color.mutedForeground}>
+                <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
                   {filter.label}
                 </Txt>
               </Pressable>
@@ -511,7 +510,7 @@ const styles = StyleSheet.create({
     borderColor: Tw.color.border,
     backgroundColor: Tw.color.card,
   },
-  tabSelected: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
+  tabSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   strip: { paddingHorizontal: ScreenGutter },
   sections: { paddingHorizontal: ScreenGutter, gap: 16 },
   list: { paddingBottom: 120 },

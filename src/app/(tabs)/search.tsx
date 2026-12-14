@@ -17,7 +17,7 @@ import { Screen } from '@/components/screen';
 import { SearchTypeSheet } from '@/components/nav/search-type-sheet';
 import { EmptyState, ErrorState } from '@/components/states';
 import { Txt } from '@/components/tw';
-import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { LIST_PANE_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useViewMode } from '@/hooks/use-view-mode';
 import { mediaId, type IListEntry, type IMedia, type MediaKind } from '@/lib/api';
@@ -159,9 +159,9 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
             accessibilityLabel="Tendances"
             accessibilityState={{ selected: trending !== null }}
             onPress={() => setTrending(trending ? null : '7d')}
-            style={[styles.trend, trending ? styles.trendOn : styles.trendOff]}
+            style={[styles.trend, trending ? { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor } : styles.trendOff]}
           >
-            <Flame size={14} color={trending ? '#fff' : Tw.color.mutedForeground} />
+            <Flame size={14} color={trending ? Selected.color : Tw.color.mutedForeground} />
           </Pressable>
         </View>
       </View>
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, flexShrink: 0 },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   trend: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  trendOn: { backgroundColor: Tw.color.orange500, borderColor: Tw.color.orange500 },
-  trendOff: { borderColor: Tw.color.border },
   periods: { flexDirection: 'row', alignSelf: 'flex-start', gap: 4, backgroundColor: alpha(Tw.color.muted, 0.5), borderRadius: Tw.radius.lg, padding: 2 },
   period: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Tw.radius.md },
+  // Segmenté de période, comme `components/segmented.tsx` validé sur Communauté : le choix actif sur le fond.
   periodOn: { backgroundColor: Tw.color.background },
+  trendOff: { borderColor: Tw.color.border },
   row: { flexDirection: 'row' },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.md, borderWidth: 1, borderColor: Tw.color.border },
   moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   panes: { flex: 1, flexDirection: 'row' },
   listPane: { width: LIST_PANE_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: Tw.color.border },
   detailPane: { flex: 1, minWidth: 0 },
-  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Tw.color.primary },
+  selected: { borderRadius: Tw.radius.xl, borderWidth: 2, borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor },
   cell: { flex: 1, minWidth: 0 },
   loading: { paddingVertical: 48 },
   empty: { paddingVertical: 32, textAlign: 'center' },
