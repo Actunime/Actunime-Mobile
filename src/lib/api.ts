@@ -16,6 +16,7 @@ import type {
   IMediaFollowerEntry as ILibMediaFollowerEntry,
   IMediaFollowersInfo,
   IActivity,
+  IActivityReaction,
   IMediaRelationCarouselResponse,
   INotification,
   IMember,
@@ -92,7 +93,8 @@ export interface IMemberAffinity {
   topCommon: { mediaId: string; mediaType: 'Anime' | 'Manga'; title: string | null; posterUrl?: string | null }[];
 }
 export type ISession = ILibSession;
-export type INewsArticle = ILibNewsArticle;
+/** `activityId` : activité qui porte les réactions de l'actu (E200), servie par l'API avant la version des types installée. */
+export type INewsArticle = ILibNewsArticle & { activityId?: string | null };
 export type { INotification };
 export type ISearchMedia = IMedia;
 export type IGenre = ILibMetadata;
@@ -201,6 +203,32 @@ export const api = {
   /** Actualités publiées reliées à une fiche (publiques). */
   async getMediaNews(id: string) {
     return body(await client().news.getByMedia(id));
+  },
+
+  /** Dernières actualités publiées, toutes œuvres confondues (carte « Actualités » de Mon suivi, comme le site). */
+  async getLatestNews(limit = 12): Promise<INewsArticle[]> {
+    const res = await client().news.paginatePublished({ page: 1, limit, strict: false, onlyVerified: false, sort: { publishedAt: 'desc' } } as never);
+    return (body(res) as IPage<INewsArticle>).results ?? [];
+  },
+
+  /** Une activité, avec ses réactions et la réaction du lecteur. */
+  async getActivity(id: string) {
+    return body(await client().activities.get(id)) as IActivity;
+  },
+
+  /** Pose ou remplace ma réaction sur une activité. */
+  async reactToActivity(id: string, reaction: IActivityReaction) {
+    return body(await client().activities.like(id, reaction));
+  },
+
+  /** Retire ma réaction d'une activité. */
+  async removeActivityReaction(id: string) {
+    return body(await client().activities.unlike(id));
+  },
+
+  /** Membres qui ont réagi à une activité, les plus récents d'abord. */
+  async getActivityReactions(id: string, page = 1) {
+    return body(await client().activities.likes(id, { page, limit: 30 }));
   },
 
   async getMyProfile() {

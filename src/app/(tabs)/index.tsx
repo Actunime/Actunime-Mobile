@@ -17,6 +17,7 @@ import { ReceivedRecommendations } from '@/components/recommendations/received-r
 import { Screen } from '@/components/screen';
 import { ErrorState } from '@/components/states';
 import { EntrySlide } from '@/components/suivi/entry-slide';
+import { NewsCard } from '@/components/suivi/news-card';
 import { Pressable } from '@/components/tap';
 import { usePalette } from '@/components/theme-context';
 import { ThemedText } from '@/components/themed-text';
@@ -398,6 +399,7 @@ export default function SuiviScreen() {
               </View>
 
               <View style={styles.section}>
+                <NewsCard />
                 <ReceivedRecommendations />
                 {tagInvitations.data && tagInvitations.data.items.length > 0 ? (
                   <Section title="Aide à décrire tes œuvres" hint="Tu les as terminées : propose leurs tags">
