@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ChevronRight, Newspaper, Play } from 'lucide-react-native';
+import { ChevronRight, Newspaper } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { ReactionSummary } from '@/components/news/news-reactions';
+import { PlayButton } from '@/components/play-button';
 import { Pressable } from '@/components/tap';
 import { ThemedText } from '@/components/themed-text';
 import { Txt } from '@/components/tw';
@@ -112,11 +113,7 @@ export function NewsTile({ item, width, playing, onPlay }: Readonly<{ item: IRan
               {NEWS_TYPE_LABELS[article.type] ?? article.type}
             </Txt>
           </View>
-          {videoId ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Lire la bande-annonce : ${article.title}`} onPress={onPlay} style={styles.play} hitSlop={8}>
-              <Play size={22} color={Tw.color.foreground} fill={Tw.color.foreground} />
-            </Pressable>
-          ) : null}
+          {videoId ? <PlayButton label={`Lire la bande-annonce : ${article.title}`} onPress={onPlay} /> : null}
           <Txt size="base" weight="semibold" numberOfLines={2} style={styles.overTitle}>
             {article.title}
           </Txt>
@@ -171,21 +168,6 @@ const styles = StyleSheet.create({
   player: { aspectRatio: 16 / 10 },
   visual: { aspectRatio: 16 / 10, width: '100%', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', left: 10, top: 10, borderRadius: 999, backgroundColor: alpha(Tw.color.background, 0.85), paddingHorizontal: 8, paddingVertical: 2 },
-  play: {
-    position: 'absolute',
-    top: '38%',
-    alignSelf: 'center',
-    width: 52,
-    height: 52,
-    marginTop: -26,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: 3,
-    backgroundColor: alpha(Tw.color.background, 0.72),
-    borderWidth: 1.5,
-    borderColor: alpha(Tw.color.foreground, 0.55),
-  },
   overTitle: { position: 'absolute', left: 12, right: 12, bottom: 10 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, paddingVertical: 10, minHeight: 40 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },

@@ -1,25 +1,28 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ExternalLink, Newspaper, Play, Share2 } from 'lucide-react-native';
+import { ExternalLink, Newspaper, Share2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { RouterBackButton } from '@/components/back-button';
-import { Button } from '@/components/button';
 import { CardAction } from '@/components/cards/card-action';
+import { CardListButton, MediaRowCard } from '@/components/cards/media-cards';
+import { ManageEntry } from '@/components/list/manage-entry';
+import { openMedia } from '@/components/media-row';
 import { Pill, PRIMARY_PILL } from '@/components/media/detail-parts';
 import { NewsTile } from '@/components/news/news-rail';
 import { NewsByline, NewsReactions } from '@/components/news/news-reactions';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
+import { PlayButton } from '@/components/play-button';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { YouTubePlayer } from '@/components/youtube-player';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { api, type IListEntry } from '@/lib/api';
+import { api, mediaId as idOf, type IListEntry, type IMedia, type INewsArticle } from '@/lib/api';
 import { WEB_URL } from '@/lib/config';
 import { NEWS_TYPE_LABELS, formatLongDate, kindOf, newsCover, youtubeId } from '@/lib/media';
 import { rankNews } from '@/lib/news';
@@ -56,7 +59,7 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
   }
 
   const data = article.data;
-  const [{ media, mediaTitle, inMyList }] = rankNews([data], entries);
+  const [{ inMyList }] = rankNews([data], entries);
   const visual = data.bannerUrl ?? newsCover(data);
   const videoId = youtubeId(data.trailerUrl);
   const published = formatLongDate(data.publishedAt);
@@ -65,7 +68,10 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
   return (
     <Screen wide>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
-        <RouterBackButton fallback="/news" />
+        <View style={styles.top}>
+          <RouterBackButton fallback="/news" />
+          <CardAction label="Partager" icon={Share2} onPress={share} variant="secondary" size="small" />
+        </View>
 
         {playing && videoId ? (
           <YouTubePlayer videoId={videoId} style={styles.media} />
@@ -73,11 +79,7 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
           <View style={[styles.media, styles.visual]}>
             <Newspaper size={40} color={alpha(Tw.color.mutedForeground, 0.4)} />
             {visual ? <Image source={{ uri: visual }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
-            {videoId ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Lire la bande-annonce" onPress={() => setPlaying(true)} style={styles.play}>
-                <Play size={28} color={Tw.color.foreground} fill={Tw.color.foreground} />
-              </Pressable>
-            ) : null}
+            {videoId ? <PlayButton label="Lire la bande-annonce" onPress={() => setPlaying(true)} /> : null}
           </View>
         )}
 
@@ -94,21 +96,12 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
           {data.title}
         </Txt>
 
-        {inMyList || mediaTitle ? (
-          <View style={styles.meta}>
-            {inMyList ? (
-              <View style={styles.mine}>
-                <View style={styles.dot} />
-                <Txt size="sm" weight="medium" color={Tw.color.primary}>
-                  Dans ta liste
-                </Txt>
-              </View>
-            ) : null}
-            {mediaTitle ? (
-              <Txt size="sm" color={Tw.color.mutedForeground} style={styles.shrink}>
-                {mediaTitle}
-              </Txt>
-            ) : null}
+        {inMyList ? (
+          <View style={styles.mine}>
+            <View style={styles.dot} />
+            <Txt size="sm" weight="medium" color={Tw.color.primary}>
+              Dans ta liste
+            </Txt>
           </View>
         ) : null}
 
@@ -118,16 +111,7 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
           </Txt>
         ) : null}
 
-        <View style={styles.actions}>
-          {media ? (
-            <Button
-              label="Voir la fiche"
-              onPress={() => router.push({ pathname: '/media/[kind]/[id]', params: { kind: kindOf(media.mediaType), id: media.mediaId } })}
-              style={styles.flex}
-            />
-          ) : null}
-          <CardAction label="Partager" icon={Share2} onPress={share} variant="secondary" />
-        </View>
+        <RelatedMedia related={data.relatedMedia} entries={entries} />
 
         {data.activityId ? <NewsReactions activityId={data.activityId} /> : null}
 
@@ -151,6 +135,54 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
         ) : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+/**
+ * Les œuvres dont parle l'actu, chacune en carte comme dans la recherche : la carte ouvre la fiche, « Ajouter » ou
+ * le statut ouvre le tiroir de ma liste (PO, 2026-12-14 : « directement afficher la carte ou les cartes des fiches liées »).
+ */
+function RelatedMedia({ related, entries }: Readonly<{ related: INewsArticle['relatedMedia']; entries: IListEntry[] }>) {
+  const medias = useQueries({
+    queries: related.map((item) => ({
+      queryKey: ['media', kindOf(item.mediaType), item.mediaId],
+      queryFn: () => api.getMedia(kindOf(item.mediaType), item.mediaId),
+      staleTime: 5 * 60_000,
+    })),
+  });
+  const [managed, setManaged] = useState<{ kind: 'anime' | 'manga'; media: IMedia } | null>(null);
+  const entryOf = (id: string) => entries.find((entry) => entry.mediaId === id) ?? null;
+  const loaded = medias.map((query, i) => ({ kind: kindOf(related[i].mediaType), media: query.data })).filter((item): item is { kind: 'anime' | 'manga'; media: IMedia } => !!item.media);
+  if (related.length === 0) return null;
+
+  return (
+    <View style={styles.related}>
+      <Txt size="xs" weight="semibold" upper tracking={0.6} color={Tw.color.mutedForeground}>
+        {related.length > 1 ? 'Œuvres liées' : 'Œuvre liée'}
+      </Txt>
+      {medias.some((query) => query.isLoading) && loaded.length === 0 ? <ActivityIndicator color={Tw.color.mutedForeground} /> : null}
+      {loaded.map(({ kind, media }) => {
+        const id = idOf(media);
+        const entry = entryOf(id);
+        return (
+          <MediaRowCard
+            key={id}
+            kind={kind}
+            media={media}
+            entry={entry}
+            onPress={() => openMedia(kind, id)}
+            action={<CardListButton entry={entry} onPress={() => setManaged({ kind, media })} />}
+          />
+        );
+      })}
+      <ManageEntry
+        kind={managed?.kind ?? 'anime'}
+        media={managed?.media ?? null}
+        entry={managed ? entryOf(idOf(managed.media)) : null}
+        open={!!managed}
+        onClose={() => setManaged(null)}
+      />
+    </View>
   );
 }
 
@@ -215,21 +247,11 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   media: { borderRadius: Tw.radius.xl, overflow: 'hidden' },
   visual: { aspectRatio: 16 / 9, width: '100%', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
-  play: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: 4,
-    backgroundColor: alpha(Tw.color.background, 0.72),
-    borderWidth: 1.5,
-    borderColor: alpha(Tw.color.foreground, 0.55),
-  },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Tw.color.primary },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  related: { gap: 8 },
   divider: { height: 1, backgroundColor: Tw.color.border },
   sources: { gap: 2 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },

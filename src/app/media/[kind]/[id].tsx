@@ -693,7 +693,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
               <Pressable onPress={() => WebBrowser.openBrowserAsync(trailer).catch(() => undefined)} style={styles.trailer}>
                 {youtubeId ? <Image source={{ uri: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
                 <View style={styles.play}>
-                  <Play size={28} color="#fff" fill="#fff" />
+                  <Play size={24} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />
                 </View>
               </Pressable>
             </SectionCard>
@@ -924,7 +924,7 @@ const styles = StyleSheet.create({
   companyLogo: { width: 32, height: 32, borderRadius: Tw.radius.md, backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   companyType: { borderRadius: 999, backgroundColor: Tw.color.primary, paddingHorizontal: 8, paddingVertical: 2 },
   trailer: { width: '100%', aspectRatio: 16 / 9, borderRadius: Tw.radius.lg, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
-  play: { width: 64, height: 44, borderRadius: 12, backgroundColor: 'rgba(255, 0, 0, 0.85)', alignItems: 'center', justifyContent: 'center' },
+  play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0, 0, 0, 0.7)', alignItems: 'center', justifyContent: 'center' },
   friendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   friendWho: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
