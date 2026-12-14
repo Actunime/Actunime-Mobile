@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@/components/button';
+import { CardAction } from '@/components/cards/card-action';
 import { Chip } from '@/components/chip';
 import { Fold } from '@/components/fold';
 import { MediaRail } from '@/components/media-rail';
@@ -143,11 +144,11 @@ function ScheduleRow({ item, now }: Readonly<{ item: IScheduleItem; now: Date }>
   else if (watched) right = <Pill label="Vu ✓" tone={Tw.color.success} />;
   else if (released && entry && item.episode && (entry.episodesWatched ?? 0) === item.episode - 1) {
     right = (
-      <Pressable accessibilityRole="button" accessibilityLabel={`Marquer l'épisode ${item.episode} comme vu`} onPress={() => patch.mutate({ entry, patch: { progress: item.episode } })} style={styles.plus}>
-        <Txt size="sm" weight="bold" color={Tw.color.primaryForeground}>
-          +1
-        </Txt>
-      </Pressable>
+      <CardAction
+        accessibilityLabel={`Marquer l'épisode ${item.episode} comme vu`}
+        label="+1"
+        onPress={() => patch.mutate({ entry, patch: { progress: item.episode } })}
+      />
     );
   }
   return <MediaRow kind="anime" media={item.media} subtitle={subtitle} right={right} />;
@@ -482,7 +483,6 @@ const styles = StyleSheet.create({
   day: { flex: 1, minWidth: 0, paddingVertical: Spacing.two, alignItems: 'center', gap: 2, ...Floating, borderRadius: Radius.medium },
   daySelected: { backgroundColor: Colors.input },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
-  plus: { minWidth: 44, height: 36, borderRadius: Radius.medium, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary },
   invite: { ...Floating, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.medium },
   online: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   onlineItem: { width: 56, alignItems: 'center', gap: 4 },

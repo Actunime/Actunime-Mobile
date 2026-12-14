@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { CardAction } from '@/components/cards/card-action';
 import { CardCarousel, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
@@ -129,16 +130,12 @@ function OccurrenceRow({ occurrence, entry, now }: Readonly<{ occurrence: IAgend
           Vu ✓
         </Txt>
       ) : canPlus ? (
-        <Pressable
-          accessibilityRole="button"
+        <CardAction
           accessibilityLabel={`Marquer l'épisode ${occurrence.episode} comme vu`}
+          label="+1"
           onPress={() => patch.mutate({ entry: entry!, patch: { progress: occurrence.episode } })}
           style={styles.plus}
-        >
-          <Txt size="sm" weight="bold" color={Tw.color.primaryForeground}>
-            +1
-          </Txt>
-        </Pressable>
+        />
       ) : null}
     </Pressable>
   );
@@ -364,7 +361,8 @@ const styles = StyleSheet.create({
   occurrenceMine: { borderColor: alpha(Tw.color.green500, 0.5) },
   time: { width: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
   state: { alignSelf: 'center' },
-  plus: { alignSelf: 'center', minWidth: 44, height: 36, borderRadius: Tw.radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Tw.color.primary },
+  // « +1 » de l'agenda (E214) : action de carte (bleu sourd, 44 dp), centrée dans la ligne de sortie.
+  plus: { alignSelf: 'center' },
   past: { minHeight: 44, justifyContent: 'center' },
   divider: { height: 1, backgroundColor: Tw.color.border, marginVertical: 4 },
   thumb: { width: 52, height: 72, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },

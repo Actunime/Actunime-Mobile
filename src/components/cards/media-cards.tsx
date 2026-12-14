@@ -3,6 +3,7 @@ import { BookOpen, Calendar, Clock, Film, Layers, Pencil, Plus, Star, Tv } from 
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { CardAction } from '@/components/cards/card-action';
 import { Pressable } from '@/components/tap';
 import { openMember } from '@/components/member/open-member';
 import { ListEntryBand } from '@/components/cards/list-entry-band';
@@ -354,15 +355,12 @@ export function CardActionButton({
 }: Readonly<{ icon: 'edit' | 'add'; label: string; onPress: () => void; variant?: 'default' | 'secondary' }>) {
   const Icon = icon === 'edit' ? Pencil : Plus;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <CardAction
+      icon={Icon}
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={4}
-      style={[variant === 'secondary' ? styles.actionSecondary : styles.actionDefault]}
-    >
-      <Icon size={18} color={variant === 'secondary' ? Tw.color.foreground : Tw.color.primaryForeground} />
-    </Pressable>
+      variant={variant}
+    />
   );
 }
 
@@ -370,18 +368,15 @@ export function CardActionButton({
 export function CardListButton({ entry, onPress }: Readonly<{ entry?: IListEntry | null; onPress: () => void }>) {
   const label = entry ? entryShortLabel(entry) : 'Ajouter';
   return (
-    <Pressable
-      accessibilityRole="button"
+    <CardAction
+      icon={entry ? Pencil : Plus}
+      label={label}
       accessibilityLabel={entry ? `Modifier dans ma liste : ${label}` : 'Ajouter à ma liste'}
       onPress={onPress}
-      hitSlop={4}
-      style={[styles.listButton, entry ? styles.listButtonIn : null]}
-    >
-      {entry ? <Pencil size={14} color={Tw.color.primary} /> : <Plus size={16} color={Tw.color.primaryForeground} />}
-      <Txt size="sm" weight="medium" numberOfLines={1} color={entry ? Tw.color.primary : Tw.color.primaryForeground}>
-        {label}
-      </Txt>
-    </Pressable>
+      variant={entry ? 'quiet' : 'default'}
+      numberOfLines={1}
+      style={styles.listButton}
+    />
   );
 }
 
@@ -611,10 +606,6 @@ const styles = StyleSheet.create({
   rowCard: { ...Floating, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 },
   rowImage: { width: 48, height: 64, borderRadius: Tw.radius.lg },
   rowCorner: { position: 'absolute', top: 0, right: 0, backgroundColor: alpha(Tw.color.primary, 0.9), paddingHorizontal: 4, borderRadius: Tw.radius.sm },
-  actionDefault: { height: 44, minWidth: 44, paddingHorizontal: 10, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },
-  listButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, alignSelf: 'flex-start', maxWidth: '100%' },
-  listButtonIn: { backgroundColor: alpha(Tw.color.primary, 0.12), borderWidth: 1, borderColor: alpha(Tw.color.primary, 0.5) },
-  actionSecondary: { width: 44, height: 44, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.input, backgroundColor: alpha(Tw.color.input, 0.3), alignItems: 'center', justifyContent: 'center' },
   // Détaillée
   detailedCard: { ...Floating, overflow: 'hidden' },
   detailed: { flexDirection: 'row', gap: 12, padding: 12 },
@@ -637,6 +628,7 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: Tw.color.input, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: Tw.color.card },
   extra: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Tw.color.card },
+  listButton: { alignSelf: 'flex-start' },
   friendsSheet: { paddingTop: 8, paddingBottom: 16, gap: 4 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.md, backgroundColor: alpha(Tw.color.accent, 0.4), paddingHorizontal: 4, paddingVertical: 6 },
   meBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },

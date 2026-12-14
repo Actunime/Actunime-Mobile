@@ -3,6 +3,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ChevronDown, Play, Star } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { CardAction } from '@/components/cards/card-action';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw, alpha, lighten } from '@/constants/theme';
@@ -98,10 +99,12 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
               </Txt>
             </Chip>
           ) : null}
+          {/* Pastille de statut à fond neutre (E214) : « bleu sur bleu » pour « En cours ». Seule l'icône garde la
+              couleur du statut, éclaircie pour rester lisible sur le fond de la pastille de note. */}
           {hideStatus ? null : (
-          <Chip {...chipProps} accessibilityLabel={`Statut : ${meta.short}`} style={[styles.chip, { backgroundColor: alpha(meta.color, 0.22) }]}>
+          <Chip {...chipProps} accessibilityLabel={`Statut : ${meta.short}`} style={styles.chip}>
             <StatusIcon size={14} color={lighten(meta.color, 0.35)} />
-            <Txt size="xs" weight="semibold" color={lighten(meta.color, 0.35)}>
+            <Txt size="xs" weight="semibold" color={Tw.color.foreground}>
               {meta.short}
             </Txt>
             {interactiveChips && onEdit ? <ChevronDown size={12} color={Tw.color.mutedForeground} /> : null}
@@ -110,27 +113,20 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
         </View>
       </View>
       {onChange && state.isActive ? (
-        <Pressable
-          accessibilityRole="button"
+        <CardAction
           accessibilityLabel={`Marquer ${kind === 'anime' ? "l'épisode" : 'le chapitre'} ${state.progress + 1} comme ${kind === 'anime' ? 'vu' : 'lu'}`}
+          label="+1"
+          detail={`${unit} ${state.progress + 1}`}
           onPress={bump}
-          style={({ pressed }) => [styles.plus, pressed && { transform: [{ scale: 0.95 }] }]}
-        >
-          <Txt size="lg" weight="bold" color={Tw.color.primaryForeground} leading={1}>
-            +1
-          </Txt>
-          <Txt size="10" weight="medium" color={Tw.color.primaryForeground} style={styles.plusUnit}>
-            {unit} {state.progress + 1}
-          </Txt>
-        </Pressable>
+        />
       ) : null}
       {onChange && (entry.status === 'ON_HOLD' || entry.status === 'PLAN_TO_WATCH' || entry.status === 'PLAN_TO_READ') ? (
-        <Pressable accessibilityRole="button" onPress={() => onChange({ status: activeStatus })} style={styles.resume}>
-          <Play size={14} color={Tw.color.foreground} fill={Tw.color.foreground} />
-          <Txt size="sm" weight="semibold" color={Tw.color.foreground}>
-            {entry.status === 'ON_HOLD' ? 'Reprendre' : 'Lancer'}
-          </Txt>
-        </Pressable>
+        <CardAction
+          icon={Play}
+          iconFill
+          label={entry.status === 'ON_HOLD' ? 'Reprendre' : 'Lancer'}
+          onPress={() => onChange({ status: activeStatus })}
+        />
       ) : null}
     </View>
   );
@@ -145,15 +141,4 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: alpha(Tw.color.input, 0.6) },
-  plus: { width: 52, height: 52, borderRadius: Tw.radius['2xl'], backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },
-  plusUnit: { marginTop: 2, opacity: 0.9 },
-  resume: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 44,
-    paddingHorizontal: 10,
-    borderRadius: Tw.radius.lg,
-    backgroundColor: Tw.color.input,
-  },
 });
