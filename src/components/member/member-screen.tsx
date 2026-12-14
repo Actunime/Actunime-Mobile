@@ -17,7 +17,7 @@ import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, ty
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { useLayout } from '@/hooks/use-layout';
-import { EmptyState, ErrorState, Loading } from '@/components/states';
+import { EmptyState, Loading } from '@/components/states';
 import { CommunityInsights } from '@/components/member/community-insights';
 import { ListInsights, StatsNotice } from '@/components/member/list-insights';
 import { MemberActions } from '@/components/member/member-actions';
@@ -26,7 +26,7 @@ import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { RouterBackButton } from '@/components/back-button';
-import { mediaId, type FavoriteType, type IFavorite, type IListEntry, type IListStats, type IMedia, type IMemberProfile, type MediaKind } from '@/lib/api';
+import { mediaId, type FavoriteType, type IFavorite, type IListEntry, type IMedia, type IMemberProfile, type MediaKind } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import type { ListStatusFilter } from '@/lib/list-filter';
 import { ANIME_STATUSES, MANGA_STATUSES, STATUS_LABELS } from '@/lib/list-form';
@@ -205,19 +205,6 @@ function EntryFooter({ entry }: Readonly<{ entry: IListEntry }>) {
     </Txt>
   );
 }
-
-const statRows = (label: string, stats?: IListStats) =>
-  stats
-    ? [
-        { label: `${label} dans la liste`, value: String(stats.total) },
-        { label: 'En cours', value: String(stats.watching) },
-        { label: 'Terminés', value: String(stats.completed) },
-        { label: 'En pause', value: String(stats.onHold) },
-        { label: 'Abandonnés', value: String(stats.dropped) },
-        { label: 'Planifiés', value: String(stats.planToWatch) },
-        ...(stats.averageScore ? [{ label: 'Note moyenne', value: stats.averageScore.toFixed(1).replace('.', ',') }] : []),
-      ]
-    : [];
 
 /**
  * Profil public d'un membre, transposé de `membres/$username` du site : identité, badges, puis sections Profil, Liste
@@ -416,51 +403,6 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
           ) : null}
           {statsKind === 'communaute' || !listsVisible ? <CommunityInsights username={username} /> : <ListInsights username={username} kind={statsKind} />}
         </View>
-      ) : null}
-      {tab === 'stats' ? (
-        <SectionGrid columns={tablet ? 2 : 1} style={[styles.sections, { paddingHorizontal: gutter }]}>
-          {stats.isPending ? (
-            <Loading />
-          ) : stats.data ? (
-            <>
-              <SectionCard title="Membre" icon={Users}>
-                <InfoRow first label="Membre depuis" value={memberSince(stats.data.memberSince) ?? 'Inconnu'} />
-                <InfoRow label="Activités" value={String(stats.data.activityCount)} />
-                <InfoRow label="Contributions" value={String(stats.data.proposalCount)} />
-              </SectionCard>
-              {listsVisible ? (
-                <>
-                  <SectionCard title="Animes" icon={Tv}>
-                    {statRows('Animes', stats.data.animeListStats).map((row, index) => (
-                      <InfoRow key={row.label} label={row.label} value={row.value} first={index === 0} />
-                    ))}
-                  </SectionCard>
-                  <SectionCard title="Mangas" icon={BookOpen}>
-                    {statRows('Mangas', stats.data.mangaListStats).map((row, index) => (
-                      <InfoRow key={row.label} label={row.label} value={row.value} first={index === 0} />
-                    ))}
-                  </SectionCard>
-                  <SectionCard title="Favoris" icon={Heart}>
-                    <InfoRow first label="Total" value={String(stats.data.favoriteCount)} />
-                    {Object.entries(stats.data.favoritesByType)
-                      .filter(([, count]) => count > 0)
-                      .map(([type, count]) => (
-                        <InfoRow key={type} label={type} value={String(count)} />
-                      ))}
-                  </SectionCard>
-                </>
-              ) : null}
-              <SectionCard title="Propositions" icon={BarChart3}>
-                <InfoRow first label="Approuvées" value={String(stats.data.proposalsByStatus.approved)} />
-                <InfoRow label="En attente" value={String(stats.data.proposalsByStatus.pending)} />
-                <InfoRow label="Refusées" value={String(stats.data.proposalsByStatus.rejected)} />
-                <InfoRow label="Correction demandée" value={String(stats.data.proposalsByStatus.correctionRequested)} />
-              </SectionCard>
-            </>
-          ) : (
-            <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
-          )}
-        </SectionGrid>
       ) : null}
     </View>
   );
