@@ -372,6 +372,11 @@ export const api = {
     return body(await client().members.detailStats(username));
   },
 
+  /** Statistiques d'une liste (page Statistiques du site, E168) : temps passé, chiffres clés, tops, rangées d'œuvres. */
+  async getMemberListInsights(username: string, kind: MediaKind) {
+    return body(await client().members.listInsights(username, kind));
+  },
+
   /** Une page de la liste d'un membre (celle d'un autre membre ne montre que ce qu'il laisse voir). */
   async getMemberList(memberId: string, mediaType: 'Anime' | 'Manga', status: ListStatus | undefined, page = 1, limit = 30) {
     return body(

@@ -101,6 +101,9 @@ export const useRecommendationsAvailable = () => useQuery({ queryKey: ['recommen
 export const useMemberStats = (username: string, enabled = true) =>
   useQuery({ queryKey: ['member', username, 'stats'], queryFn: () => api.getMemberStats(username), enabled: enabled && !!username });
 
+export const useMemberListInsights = (username: string, kind: MediaKind, enabled = true) =>
+  useQuery({ queryKey: ['member', username, 'list-insights', kind], queryFn: () => api.getMemberListInsights(username, kind), enabled: enabled && !!username });
+
 /** Liste d'un membre, par pages, filtrable par statut. */
 export const useMemberList = (memberId: string | undefined, mediaType: 'Anime' | 'Manga', status: ListStatus | undefined, enabled = true) =>
   useInfiniteQuery({

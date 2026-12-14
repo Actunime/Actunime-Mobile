@@ -18,7 +18,9 @@ import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
+import { ListInsights, StatsNotice } from '@/components/member/list-insights';
 import { MemberActions } from '@/components/member/member-actions';
+import { Segmented } from '@/components/segmented';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
@@ -232,6 +234,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
     columns === 1 ? { paddingHorizontal: gutter } : index % 2 === 0 ? { paddingLeft: gutter, paddingRight: gutter / 2 } : { paddingLeft: gutter / 2, paddingRight: gutter };
   const [status, setStatus] = useState<ListStatusFilter>('ALL');
   const [favoriteType, setFavoriteType] = useState<FavoriteType | 'ALL'>('ALL');
+  const [statsKind, setStatsKind] = useState<MediaKind>('anime');
 
   const member = profile.data?.member;
   // Thème du membre visité (E132) : sa palette habille son profil, sauf si je les ai coupés dans mes réglages.
@@ -381,6 +384,21 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
           )}
         </SectionGrid>
       ) : null}
+      {tab === 'stats' && listsVisible ? (
+        <View style={[styles.sections, styles.insights, { paddingHorizontal: gutter }]}>
+          <StatsNotice />
+          <Segmented<MediaKind>
+            label="Type d’œuvre"
+            options={[
+              { value: 'anime', label: 'Animes' },
+              { value: 'manga', label: 'Mangas' },
+            ]}
+            value={statsKind}
+            onChange={setStatsKind}
+          />
+          <ListInsights username={username} kind={statsKind} />
+        </View>
+      ) : null}
       {tab === 'stats' ? (
         <SectionGrid columns={tablet ? 2 : 1} style={[styles.sections, { paddingHorizontal: gutter }]}>
           {stats.isPending ? (
@@ -513,6 +531,7 @@ const styles = StyleSheet.create({
   tabSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
   strip: { paddingHorizontal: ScreenGutter },
   sections: { paddingHorizontal: ScreenGutter, gap: 16 },
+  insights: { marginBottom: 16 },
   list: { paddingBottom: 120 },
   card: { paddingHorizontal: ScreenGutter, paddingTop: 12 },
   cardHalf: { flex: 1 / 2 },
