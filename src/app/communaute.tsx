@@ -5,6 +5,8 @@ import { router, type Href } from 'expo-router';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CardAction } from '@/components/cards/card-action';
+import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { SectionGrid } from '@/components/media/detail-parts';
 import { SettingsCard, SettingsPage } from '@/components/settings/settings-ui';
@@ -17,9 +19,7 @@ import { Tw } from '@/constants/theme';
 import { api, type IListEntry } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { entryShortLabel } from '@/lib/list-form';
-import { useRemoveEntry, useSaveEntry } from '@/lib/queries';
-import { isAlreadyInList, plannedStatus } from '@/lib/recommendations';
-import { offerUndo } from '@/lib/undo-store';
+import { useMedia } from '@/lib/queries';
 
 type Period = '7d' | '30d' | 'season';
 const PERIODS: { value: Period; label: string }[] = [
@@ -38,12 +38,9 @@ interface IMediaLine {
 /** Mes entrées par œuvre, pour montrer « Ajouter » ou mon statut sur chaque ligne ; `null` hors connexion. */
 const MineContext = createContext<Map<string, IListEntry> | null>(null);
 
-/** « Ajouter » sans ouvrir la fiche, annulable ; ou mon statut si l'œuvre est déjà dans ma liste (E212). */
-function AddOrStatus({ item }: Readonly<{ item: IMediaLine }>) {
+/** « Ajouter » ouvre le choix du statut ; ou mon statut si l'œuvre est déjà dans ma liste (E212). */
+function AddOrStatus({ item, onAdd }: Readonly<{ item: IMediaLine; onAdd: (item: IMediaLine) => void }>) {
   const mine = useContext(MineContext);
-  const save = useSaveEntry();
-  const remove = useRemoveEntry();
-  const [failed, setFailed] = useState(false);
   if (!mine) return null;
   const entry = mine.get(item.mediaId);
   if (entry) {
@@ -53,42 +50,30 @@ function AddOrStatus({ item }: Readonly<{ item: IMediaLine }>) {
       </Txt>
     );
   }
-  const add = async () => {
-    setFailed(false);
-    try {
-      const created = (await save.mutateAsync({ mediaId: item.mediaId, mediaType: item.mediaType, entry: null, fields: { status: plannedStatus(item.mediaType) }, update: {} })) as IListEntry | undefined;
-      if (created?.id) offerUndo(`${item.title ?? 'Œuvre'} ajouté à ta liste`, () => remove.mutate({ entry: created, mediaId: item.mediaId }));
-    } catch (error) {
-      if (!isAlreadyInList(error)) setFailed(true);
-    }
-  };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Ajouter ${item.title ?? 'cette œuvre'} à ma liste`} disabled={save.isPending} onPress={() => void add()} style={[styles.add, save.isPending && { opacity: 0.6 }]}>
-      <Plus size={14} color={Tw.color.primary} />
-      <Txt size="xs" weight="medium" color={failed ? Tw.color.destructive : Tw.color.primary}>
-        {failed ? 'Réessayer' : 'Ajouter'}
-      </Txt>
-    </Pressable>
+    <CardAction icon={Plus} label="Ajouter" size="small" accessibilityLabel={`Ajouter ${item.title ?? 'cette œuvre'} à ma liste`} onPress={() => onAdd(item)} />
   );
 }
 
-function MediaLines({ items, right }: Readonly<{ items: IMediaLine[]; right: (index: number) => string }>) {
+function MediaLines({ items, right, onAdd }: Readonly<{ items: IMediaLine[]; right: (index: number) => string; onAdd: (item: IMediaLine) => void }>) {
   return (
     <View style={styles.lines}>
       {items.map((item, index) => (
-        <Pressable key={`${item.mediaType}-${item.mediaId}`} accessibilityRole="button" onPress={() => openMedia(item.mediaType === 'Manga' ? 'manga' : 'anime', item.mediaId)} style={styles.line}>
+        <Pressable key={`${item.mediaType}-${item.mediaId}`} accessibilityRole="button" onPress={() => openMedia(item.mediaType === 'Manga' ? 'manga' : 'anime', item.mediaId)} style={[styles.line, index > 0 && styles.lineSeparated]}>
           <Txt size="sm" weight="bold" color={Tw.color.mutedForeground} style={styles.rank}>
             {index + 1}
           </Txt>
           <View style={styles.thumb}>{item.posterUrl ? <Image source={{ uri: item.posterUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
-          <Txt size="sm" weight="medium" numberOfLines={2} style={styles.flex}>
-            {item.title ?? 'Sans titre'}
-          </Txt>
-          <View style={styles.right}>
+          <View style={styles.flex}>
+            <Txt size="sm" weight="medium" numberOfLines={2}>
+              {item.title ?? 'Sans titre'}
+            </Txt>
             <Txt size="xs" color={Tw.color.mutedForeground}>
               {right(index)}
             </Txt>
-            <AddOrStatus item={item} />
+          </View>
+          <View style={styles.right}>
+            <AddOrStatus item={item} onAdd={onAdd} />
           </View>
         </Pressable>
       ))}
@@ -99,6 +84,7 @@ function MediaLines({ items, right }: Readonly<{ items: IMediaLine[]; right: (in
 /** Communauté (`/communaute` du site) : les chiffres de la période, ce qui se regarde en ce moment et les classements. */
 export default function CommunityScreen() {
   const [period, setPeriod] = useState<Period>('7d');
+  const [manageId, setManageId] = useState<string | null>(null);
   // Tablette : compteurs sur une ligne, classements en colonnes (M-9).
   const { tablet, landscape } = useLayout();
   const stats = useQuery({ queryKey: ['community', 'stats', period], queryFn: () => api.getCommunityStats(period), staleTime: 5 * 60_000 });
@@ -114,6 +100,12 @@ export default function CommunityScreen() {
     for (const entry of [...(animeEntries.data ?? []), ...(mangaEntries.data ?? [])]) if (entry.mediaId) map.set(entry.mediaId, entry);
     return map;
   }, [auth, animeEntries.data, mangaEntries.data]);
+  const manageItem = manageId
+    ? [...(watching.data?.items ?? []), ...(added.data?.items ?? []), ...(rising.data?.items ?? [])].find((item) => item.mediaId === manageId) ?? null
+    : null;
+  const manageKind = manageItem?.mediaType === 'Manga' ? 'manga' : 'anime';
+  // Même requête et même cache que la fiche : les lignes de la communauté n'ont pas tout `IMedia`.
+  const manageMedia = useMedia(manageKind, manageId ?? undefined);
 
   return (
     <MineContext.Provider value={mine}>
@@ -122,7 +114,7 @@ export default function CommunityScreen() {
 
       <View style={styles.first}>
         <Section title={watching.data?.season ? `En ce moment · ${watching.data.season}` : 'En ce moment'} query={watching}>
-        {watching.data ? <MediaLines items={watching.data.items} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
+        {watching.data ? <MediaLines items={watching.data.items} onAdd={(item) => setManageId(item.mediaId)} right={(i) => `${watching.data!.items[i]!.membersCount} membre${watching.data!.items[i]!.membersCount > 1 ? 's' : ''}`} /> : null}
         </Section>
       </View>
 
@@ -143,12 +135,20 @@ export default function CommunityScreen() {
 
       <SectionGrid columns={tablet ? (landscape ? 3 : 2) : 1}>
       <Section title="Les plus ajoutés" query={added}>
-        {added.data ? <MediaLines items={added.data.items} right={(i) => `${added.data!.items[i]!.count} ajout${added.data!.items[i]!.count > 1 ? 's' : ''}`} /> : null}
+        {added.data ? <MediaLines items={added.data.items} onAdd={(item) => setManageId(item.mediaId)} right={(i) => `${added.data!.items[i]!.count} ajout${added.data!.items[i]!.count > 1 ? 's' : ''}`} /> : null}
       </Section>
       <Section title="En hausse" query={rising}>
-        {rising.data ? <MediaLines items={rising.data.items} right={(i) => `${rising.data!.items[i]!.delta > 0 ? '+' : ''}${rising.data!.items[i]!.delta}`} /> : null}
+        {rising.data ? <MediaLines items={rising.data.items} onAdd={(item) => setManageId(item.mediaId)} right={(i) => `${rising.data!.items[i]!.delta > 0 ? '+' : ''}${rising.data!.items[i]!.delta}`} /> : null}
       </Section>
       </SectionGrid>
+      {manageId && manageMedia.isError ? <ErrorState error={manageMedia.error} onRetry={() => void manageMedia.refetch()} /> : null}
+      <ManageEntry
+        kind={manageKind}
+        media={manageMedia.data ?? null}
+        entry={manageId ? mine?.get(manageId) ?? null : null}
+        open={!!manageId && !!manageMedia.data}
+        onClose={() => setManageId(null)}
+      />
     </SettingsPage>
     </MineContext.Provider>
   );
@@ -195,11 +195,12 @@ const styles = StyleSheet.create({
   first: { gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   counter: { flexGrow: 1, padding: 12, borderRadius: Tw.radius.base, backgroundColor: Tw.color.card, gap: 2 },
-  lines: { gap: 6 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  right: { alignItems: 'flex-end', gap: 4, maxWidth: 130 },
+  lines: {},
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8 },
+  // Un filet entre deux lignes : chaque œuvre se distingue de la suivante.
+  lineSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Tw.color.border },
+  right: { alignItems: 'flex-end', maxWidth: 130 },
   status: { textAlign: 'right' },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: Tw.color.primary },
   rank: { width: 20, textAlign: 'center' },
   thumb: { width: 36, height: 50, borderRadius: 6, overflow: 'hidden', backgroundColor: Tw.color.muted },
 });

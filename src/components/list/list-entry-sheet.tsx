@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { ArrowRight, ChevronUp, Globe, Heart, Lock, Minus, Plus, Trash2, Users } from 'lucide-react-native';
+import { ChevronRight, ChevronUp, Globe, Heart, Lock, Minus, Plus, Trash2, Users } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
@@ -18,6 +18,8 @@ interface IListEntrySheetProps {
   open: boolean;
   onClose: () => void;
   entry: IListEntry | null;
+  /** Hors de ma liste : l'ajout avec le statut choisi a échoué. */
+  addError?: boolean;
   kind: MediaKind;
   title: string;
   posterUrl?: string | null;
@@ -93,6 +95,7 @@ export function ListEntrySheet({
   open,
   onClose,
   entry,
+  addError = false,
   kind,
   title,
   posterUrl,
@@ -132,6 +135,8 @@ export function ListEntrySheet({
       <View style={styles.headerCard}>
         <View style={styles.headerRow}>
           <Pressable
+            // Tout le bloc mène à la fiche, sans bouton à part (PO, 2026-12-14).
+            accessibilityRole={onViewEntity ? 'link' : undefined}
             disabled={!onViewEntity}
             onPress={onViewEntity}
             accessibilityLabel={onViewEntity ? `Voir la fiche : ${title}` : undefined}
@@ -161,6 +166,7 @@ export function ListEntrySheet({
                 </View>
               ) : null}
             </View>
+            {onViewEntity ? <ChevronRight size={20} color={Tw.color.mutedForeground} /> : null}
           </Pressable>
           {onToggleFavorite ? (
             <Pressable
@@ -174,14 +180,6 @@ export function ListEntrySheet({
             </Pressable>
           ) : null}
         </View>
-        {onViewEntity ? (
-          <Pressable accessibilityRole="button" onPress={onViewEntity} style={styles.viewButton}>
-            <Txt size="sm" weight="semibold" color={Tw.color.primaryForeground}>
-              Voir la fiche
-            </Txt>
-            <ArrowRight size={16} color={Tw.color.primaryForeground} />
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );
@@ -401,7 +399,30 @@ export function ListEntrySheet({
             )
           ) : null}
         </ScrollView>
-      ) : null}
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.section}>
+            <SectionTitle>Statut</SectionTitle>
+            <Txt size="sm" color={addError ? Tw.color.destructive : Tw.color.mutedForeground}>
+              {addError ? "L'ajout n'a pas abouti. Choisis à nouveau un statut pour réessayer." : 'Choisis un statut pour ajouter cette œuvre à ta liste.'}
+            </Txt>
+            <View style={styles.statusGrid}>
+              {statuses.map((value) => {
+                const meta = LIST_STATUS_META[value];
+                const Icon = meta.icon;
+                return (
+                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Ajouter à ma liste : ${meta.short}`} onPress={() => onChange({ status: value })} style={styles.statusCell}>
+                    <Icon size={18} color={Tw.color.mutedForeground} />
+                    <Txt size="11" color={Tw.color.mutedForeground} style={{ fontSize: 11.5 }}>
+                      {meta.short}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      )}
     </BottomSheet>
   );
 }
@@ -429,7 +450,6 @@ const styles = StyleSheet.create({
   heart: { width: 44, height: 44, borderRadius: Tw.radius.xl, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   heartOn: { borderColor: alpha(Tw.color.rose500, 0.5), backgroundColor: alpha(Tw.color.rose500, 0.1) },
   heartOff: { borderColor: Tw.color.border, backgroundColor: alpha(Tw.color.background, 0.6) },
-  viewButton: { marginTop: 12, height: 40, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   content: { paddingBottom: 40, gap: 20 },
   section: { gap: 8 },
   sectionTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },

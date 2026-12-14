@@ -16,8 +16,8 @@ import { offerUndo } from './undo-store';
 
 const FIVE_MINUTES = 5 * 60_000;
 
-export const useMedia = (kind: MediaKind, id: string) =>
-  useQuery({ queryKey: ['media', kind, id], queryFn: () => api.getMedia(kind, id), staleTime: FIVE_MINUTES });
+export const useMedia = (kind: MediaKind, id: string | undefined) =>
+  useQuery({ queryKey: ['media', kind, id], queryFn: () => api.getMedia(kind, id!), enabled: !!id, staleTime: FIVE_MINUTES });
 
 export const useGenres = (ids: string[] | undefined) =>
   useQuery({
@@ -28,8 +28,8 @@ export const useGenres = (ids: string[] | undefined) =>
   });
 
 /** Mon entrée pour cette œuvre (`null` : pas dans ma liste). */
-export const useEntryForMedia = (mediaId: string) =>
-  useQuery({ queryKey: ['entry', mediaId], queryFn: () => api.getListByMedia(mediaId) });
+export const useEntryForMedia = (mediaId: string | undefined) =>
+  useQuery({ queryKey: ['entry', mediaId], queryFn: () => api.getListByMedia(mediaId!), enabled: !!mediaId });
 
 export const useSearch = (kind: MediaKind, term: string) =>
   useInfiniteQuery({

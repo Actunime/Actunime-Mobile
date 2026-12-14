@@ -147,6 +147,7 @@ function ScheduleRow({ item, now }: Readonly<{ item: IScheduleItem; now: Date }>
       <CardAction
         accessibilityLabel={`Marquer l'épisode ${item.episode} comme vu`}
         label="+1"
+        size="small"
         onPress={() => patch.mutate({ entry, patch: { progress: item.episode } })}
       />
     );

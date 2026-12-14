@@ -68,8 +68,6 @@ export function recommendationBody(input: IRecommendationCreate) {
   return { toId: input.toId, mediaId: input.mediaId, mediaType: input.mediaType, reason: input.reason as IRecommendationReason, ...(message ? { message } : {}) };
 }
 
-/** Statut d'ajout à la liste quand j'accepte une recommandation. */
-export const plannedStatus = (mediaType: 'Anime' | 'Manga') => (mediaType === 'Anime' ? 'PLAN_TO_WATCH' : 'PLAN_TO_READ') as 'PLAN_TO_WATCH' | 'PLAN_TO_READ';
 
 /** L'œuvre est déjà dans ma liste : l'ajout n'est plus à faire, la réponse « ajoutée » reste vraie. */
 export const isAlreadyInList = (error: unknown): boolean => error instanceof Error && /déjà dans (votre|ta) liste/i.test(error.message);

@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Bookmark, Clock, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CardAction } from '@/components/cards/card-action';
+import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { AuraAvatar } from '@/components/member/aura-avatar';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { Tw, alpha } from '@/constants/theme';
 import { api } from '@/lib/api';
-import { useSaveEntry } from '@/lib/queries';
+import { useEntryForMedia, useMedia } from '@/lib/queries';
 import { errorMessage } from '@/components/states';
-import { isAlreadyInList, plannedStatus, RECOMMENDATION_REASONS, recommendationPoster, recommendationSender, recommendationTitle, type IRecommendation, type IRecommendationAnswer } from '@/lib/recommendations';
+import { RECOMMENDATION_REASONS, recommendationPoster, recommendationSender, recommendationTitle, type IRecommendation, type IRecommendationAnswer } from '@/lib/recommendations';
 import { signatureNameColor } from '@/lib/signature';
 import { Pill } from '@/components/media/detail-parts';
 
@@ -22,28 +24,27 @@ export const useReceivedRecommendations = () =>
 
 function RecommendationCard({ rec }: Readonly<{ rec: IRecommendation }>) {
   const client = useQueryClient();
-  const save = useSaveEntry();
   const respond = useMutation({
     mutationFn: (status: IRecommendationAnswer) => api.respondToRecommendation(rec.id, status),
     onSuccess: () => void client.invalidateQueries({ queryKey: ['recommendations'] }),
   });
   const kind = rec.mediaType === 'Anime' ? 'anime' : 'manga';
   const poster = recommendationPoster(rec);
-  const busy = respond.isPending || save.isPending;
-  // « Ma liste » ajoute d'abord l'œuvre (à voir / à lire), puis répond : la réponse « ajoutée » ne se dit qu'une fois l'ajout fait.
-  const [failure, setFailure] = useState<string | null>(null);
-  const addToList = async () => {
-    setFailure(null);
-    try {
-      try {
-        await save.mutateAsync({ mediaId: rec.mediaId, mediaType: rec.mediaType, entry: null, fields: { status: plannedStatus(rec.mediaType) }, update: {} });
-      } catch (error) {
-        if (!isAlreadyInList(error)) throw error;
-      }
-      await respond.mutateAsync('ACCEPTED');
-    } catch (error) {
-      setFailure(errorMessage(error));
-    }
+  const busy = respond.isPending;
+  // « Ma liste » ouvre le choix du statut : rien n'est ajouté avant ce choix (PO, 2026-12-14). La réponse « ajoutée »
+  // ne part qu'une fois l'œuvre dans ma liste : ajoutée depuis le tiroir, ou déjà présente quand on le ferme.
+  const [manageOpen, setManageOpen] = useState(false);
+  const media = useMedia(kind, manageOpen ? rec.mediaId : undefined);
+  const entry = useEntryForMedia(manageOpen ? rec.mediaId : undefined);
+  const accepted = useRef(false);
+  const accept = () => {
+    if (accepted.current) return;
+    accepted.current = true;
+    respond.mutate('ACCEPTED', { onError: () => (accepted.current = false) });
+  };
+  const closeManage = () => {
+    setManageOpen(false);
+    if (entry.data) accept();
   };
   return (
     <View style={styles.card}>
@@ -71,25 +72,25 @@ function RecommendationCard({ rec }: Readonly<{ rec: IRecommendation }>) {
             « {rec.message} »
           </Txt>
         ) : null}
-        {failure || respond.isError ? (
+        {respond.isError ? (
           <Txt size="xs" color={Tw.color.destructive}>
-            {failure ?? errorMessage(respond.error)}
+            {errorMessage(respond.error)}
+          </Txt>
+        ) : null}
+        {media.isError ? (
+          <Txt size="xs" color={Tw.color.destructive}>
+            {errorMessage(media.error)}
           </Txt>
         ) : null}
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void addToList()} style={[styles.action, styles.primary, busy && styles.disabled]}>
-            <Bookmark size={14} color={Tw.color.primaryForeground} />
-            <Txt size="xs" weight="semibold" color={Tw.color.primaryForeground}>
-              Ma liste
-            </Txt>
-          </Pressable>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => respond.mutate('LATER')} style={[styles.action, busy && styles.disabled]}>
+          <CardAction icon={Bookmark} label="Ma liste" size="small" accessibilityLabel={`Ajouter ${recommendationTitle(rec)} à ma liste`} disabled={busy} onPress={() => setManageOpen(true)} />
+          <Pressable accessibilityRole="button" disabled={busy} hitSlop={6} onPress={() => respond.mutate('LATER')} style={[styles.action, busy && styles.disabled]}>
             <Clock size={14} color={Tw.color.foreground} />
             <Txt size="xs" weight="medium">
               Plus tard
             </Txt>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => respond.mutate('DECLINED')} style={[styles.action, busy && styles.disabled]}>
+          <Pressable accessibilityRole="button" disabled={busy} hitSlop={6} onPress={() => respond.mutate('DECLINED')} style={[styles.action, busy && styles.disabled]}>
             <X size={14} color={Tw.color.mutedForeground} />
             <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
               Pas pour moi
@@ -97,6 +98,7 @@ function RecommendationCard({ rec }: Readonly<{ rec: IRecommendation }>) {
           </Pressable>
         </View>
       </View>
+      <ManageEntry kind={kind} media={media.data ?? null} entry={entry.data ?? null} open={manageOpen && !!media.data && !entry.isPending} onClose={closeManage} onSaved={accept} />
     </View>
   );
 }
@@ -131,7 +133,6 @@ const styles = StyleSheet.create({
   sender: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   message: { fontStyle: 'italic' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: Tw.radius.md, backgroundColor: Tw.color.input },
-  primary: { backgroundColor: Tw.color.primary },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 10, borderRadius: Tw.radius.lg, backgroundColor: alpha(Tw.color.input, 0.3), borderWidth: 1, borderColor: Tw.color.input },
   disabled: { opacity: 0.5 },
 });

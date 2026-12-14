@@ -31,6 +31,8 @@ interface ICardActionProps {
   /** Bouton inopérant (opacité 0,6) : l'action du moment n'est pas disponible. */
   disabled?: boolean;
   variant?: CardActionVariant;
+  /** `small` : dessiné à 32 dp (comme le site, `h-8`) sur les lignes compactes ; la zone touchée reste à 44 dp. */
+  size?: 'default' | 'small';
   /** Le libellé reste sur une seule ligne (« En cours · ép. 12 »). */
   numberOfLines?: number;
   /** Ajustements locaux (alignement dans la carte) : les couleurs et rayons viennent d'ici. */
@@ -47,6 +49,7 @@ export function CardAction({
   accessibilityLabel,
   disabled = false,
   variant = 'default',
+  size = 'default',
   numberOfLines,
   style,
 }: Readonly<ICardActionProps>) {
@@ -56,7 +59,7 @@ export function CardAction({
   const border = quiet ? alpha(Tw.color.primary, 0.5) : Tw.color.input;
   const tint = quiet ? Tw.color.primary : Tw.color.foreground;
   // L'icône est un peu plus grande quand elle est seule dans le bouton.
-  const iconSize = label ? 16 : 18;
+  const iconSize = size === 'small' ? 14 : label ? 16 : 18;
 
   return (
     <Pressable
@@ -64,8 +67,10 @@ export function CardAction({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
+      hitSlop={size === 'small' ? 6 : undefined}
       style={({ pressed }) => [
         detail ? styles.plus : styles.action,
+        size === 'small' && !detail ? styles.small : null,
         { backgroundColor: background },
         outlined ? { borderWidth: 1, borderColor: border } : null,
         pressed && { transform: [{ scale: 0.95 }] },
@@ -86,7 +91,7 @@ export function CardAction({
         <>
           {Icon ? <Icon size={iconSize} color={tint} fill={iconFill ? tint : 'transparent'} /> : null}
           {label ? (
-            <Txt size="sm" weight="semibold" color={tint} numberOfLines={numberOfLines}>
+            <Txt size={size === 'small' ? 'xs' : 'sm'} weight="semibold" color={tint} numberOfLines={numberOfLines}>
               {label}
             </Txt>
           ) : null}
@@ -108,6 +113,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: Tw.radius.lg,
   },
+  small: { height: 32, minWidth: 32, gap: 4, paddingHorizontal: 10 },
   // Forme du « +1 » : le libellé et son unité sur deux lignes, pour rester étroit dans la bande de la carte.
   plus: { flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 44, minWidth: 56, paddingHorizontal: 8, borderRadius: Tw.radius.lg },
 });

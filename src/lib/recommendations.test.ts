@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isAlreadyInList, plannedStatus, recommendationBody, recommendationError, recommendationProblem, recommendationSender, recommendationTitle, type IRecommendation } from './recommendations';
+import { isAlreadyInList, recommendationBody, recommendationError, recommendationProblem, recommendationSender, recommendationTitle, type IRecommendation } from './recommendations';
 
 const base = { toId: 'f1', mediaId: 'm1', mediaType: 'Anime' as const, reason: 'STORY' as const, message: '' };
 
@@ -22,11 +22,9 @@ describe('recommendationBody', () => {
 
 describe('affichage', () => {
   const rec = { id: 'r', media: { id: 'm1', title: { original: 'Orig' } }, from: { id: 'f', username: 'ami', displayName: '' } } as IRecommendation;
-  it('titre, expéditeur, statut d’ajout', () => {
+  it('titre et expéditeur', () => {
     expect(recommendationTitle(rec)).toBe('Orig');
     expect(recommendationSender(rec)).toBe('ami');
-    expect(plannedStatus('Anime')).toBe('PLAN_TO_WATCH');
-    expect(plannedStatus('Manga')).toBe('PLAN_TO_READ');
   });
   it('reconnaît une œuvre déjà dans la liste', () => {
     expect(isAlreadyInList(new Error('Ce média est déjà dans votre liste'))).toBe(true);

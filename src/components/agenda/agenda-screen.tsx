@@ -133,6 +133,7 @@ function OccurrenceRow({ occurrence, entry, now }: Readonly<{ occurrence: IAgend
         <CardAction
           accessibilityLabel={`Marquer l'épisode ${occurrence.episode} comme vu`}
           label="+1"
+          size="small"
           onPress={() => patch.mutate({ entry: entry!, patch: { progress: occurrence.episode } })}
           style={styles.plus}
         />
