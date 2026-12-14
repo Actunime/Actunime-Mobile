@@ -44,3 +44,16 @@ export const STATUS_META: Record<IListStatus, { label: string; color: string }> 
 };
 
 export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;
+
+/** 12 → « 12 jours » ; 140 → « 5 mois » ; 800 → « 2,2 ans ». */
+export function formatSpan(days: number): string {
+  if (days < 1) return 'moins d’un jour';
+  if (days < 60) return `${days} jour${days > 1 ? 's' : ''}`;
+  if (days < 730) return `${Math.round(days / 30)} mois`;
+  return `${(days / 365).toFixed(1).replace('.', ',').replace(',0', '')} ans`;
+}
+
+/** « 2026-03-04 » → « 4 mars 2026 ». */
+export function formatDay(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
