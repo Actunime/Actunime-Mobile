@@ -1,4 +1,4 @@
-import { AnimeFormatObj, MangaFormatObj, MediaSourceObj } from '@actunime/types';
+import { AnimeFormatObj, MangaFormatObj, MediaSourceObj, type IListStatus } from '@actunime/types';
 
 export const WEEKDAY_FULL = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
 
@@ -32,3 +32,15 @@ export function labelFor(kind: 'format-anime' | 'format-manga' | 'source' | 'dec
     kind === 'format-anime' ? AnimeFormatObj : kind === 'format-manga' ? MangaFormatObj : MediaSourceObj;
   return table[key]?.label ?? key;
 }
+
+export const STATUS_META: Record<IListStatus, { label: string; color: string }> = {
+  WATCHING: { label: 'En cours', color: '#3b82f6' },
+  READING: { label: 'En lecture', color: '#3b82f6' },
+  COMPLETED: { label: 'Terminé', color: '#10b981' },
+  ON_HOLD: { label: 'En pause', color: '#f59e0b' },
+  DROPPED: { label: 'Abandonné', color: '#ef4444' },
+  PLAN_TO_WATCH: { label: 'Prévu', color: '#8b5cf6' },
+  PLAN_TO_READ: { label: 'Prévu', color: '#8b5cf6' },
+};
+
+export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;

@@ -1,19 +1,20 @@
 import { Image } from 'expo-image';
-import { CheckCheck, Heart, Info, Play } from 'lucide-react-native';
+import { CalendarDays, CheckCheck, Clapperboard, Heart, Info, Play, Sparkles, Star, Tv, BookOpen } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { CardCarousel, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
+import { ChartWithTop, DONUT_COLORS, Donut, RadarShape, SmoothArea, TopList, type ITopItem } from '@/components/member/insight-charts';
 import { openMedia } from '@/components/media-row';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { Floating, Tw, alpha } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import type { MediaKind } from '@/lib/api';
-import { WEEKDAY_FULL, formatDuration, formatPercent, formatScore, labelFor, plural } from '@/lib/insights';
+import { STATUS_META, WEEKDAY_FULL, formatDuration, formatPercent, formatScore, labelFor, plural } from '@/lib/insights';
 import { useMemberListInsights } from '@/lib/queries';
-import type { IMemberInsightMedia } from '@actunime/types';
+import type { IMemberInsightCount, IMemberInsightMedia } from '@actunime/types';
 
 const SKY = '#00a6f4';
 const nf = new Intl.NumberFormat('fr-FR');
@@ -110,6 +111,15 @@ function posters(kind: MediaKind, list: IMemberInsightMedia[], overlay: (m: IMem
     overlay: overlay(m),
     onPress: () => openMedia(kind, m.mediaId),
   }));
+}
+
+/** Précision sous le titre d'un bloc (`description` des sections du site). */
+function Description({ children }: Readonly<{ children: string }>) {
+  return (
+    <Txt size="xs" color={Tw.color.mutedForeground} style={styles.description}>
+      {children}
+    </Txt>
+  );
 }
 
 /** Rangée de blocs de même hauteur (M1), qui passe à la ligne selon la place. */
@@ -251,6 +261,78 @@ export function ListInsights({ username, kind }: Readonly<{ username: string; ki
     ),
   ].filter(Boolean) as ReactNode[];
 
+  // Graphiques, chacun avec son top 5 (`graphBlocks` du site), dans le même ordre.
+  const share = (n: number, total: number) => formatPercent(n / Math.max(total, 1));
+  const topOf = (list: IMemberInsightCount[], total: number, label: (key: string, fallback?: string) => string): ITopItem[] =>
+    list.slice(0, 5).map((c) => ({
+      key: c.key,
+      label: label(c.key, c.label),
+      value: plural(c.count, 'œuvre'),
+      hint: c.averageScore ? `${formatScore(c.averageScore)}/10 · ${share(c.count, total)}` : share(c.count, total),
+      image: c.top?.posterUrl,
+    }));
+  const colored = (list: IMemberInsightCount[], kindOf: 'format-anime' | 'format-manga' | 'source') =>
+    list.map((f, i) => ({ label: labelFor(kindOf, f.key), value: f.count, color: DONUT_COLORS[i % DONUT_COLORS.length]! }));
+  const formatKind = isAnime ? 'format-anime' : 'format-manga';
+  const formatEntries = colored(data.formats, formatKind);
+  const sourceEntries = colored(data.sources, 'source');
+  const sourceTotal = sourceEntries.reduce((sum, e) => sum + e.value, 0);
+  const genreRadar = data.genres.slice(0, 8).map((g) => ({ label: g.label ?? g.key, value: g.count }));
+  const genreTop = topOf(data.genres, data.entryCount, (key, fallback) => fallback ?? key);
+  const formatTop = topOf(data.formats, data.entryCount, (key) => labelFor(formatKind, key));
+  const sourceTop = topOf(data.sources, sourceTotal, (key) => labelFor('source', key));
+  const decadeCurve = data.decades.map((d) => ({ label: labelFor('decade', d.key), value: d.count }));
+  const decadeTop = topOf([...data.decades].sort((a, b) => b.count - a.count), data.entryCount, (key) => labelFor('decade', key)).slice(0, 3);
+  const statusEntries = data.byStatus.map((st) => ({ label: STATUS_META[st.status].label, value: st.count, color: STATUS_META[st.status].color }));
+  const statusTop: ITopItem[] = data.byStatus.map((st) => ({
+    key: st.status,
+    label: STATUS_META[st.status].label,
+    value: String(st.count),
+    hint: share(st.count, data.entryCount),
+    color: STATUS_META[st.status].color,
+  }));
+  const scoreCurve = score.distribution.map((value, i) => ({ label: String(i + 1), value }));
+  const scoreTop: ITopItem[] = score.distribution
+    .map((count, i) => ({ note: i + 1, count }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count || b.note - a.note)
+    .slice(0, 3)
+    .map((x) => ({ key: String(x.note), label: `${x.note}/10`, value: plural(x.count, 'œuvre'), hint: share(x.count, score.rated) }));
+
+  const graphBlocks = [
+    genreTop.length > 0 && (
+      <SectionCard key="genres" icon={Sparkles} title={who('Ses genres', 'Mes genres')}>
+        <Description>{genreRadar.length >= 3 ? 'Radar et top 5' : 'Top 5'}</Description>
+        <ChartWithTop chart={genreRadar.length >= 3 ? <RadarShape data={genreRadar} /> : null} top={<TopList items={genreTop} />} />
+      </SectionCard>
+    ),
+    <SectionCard key="statuts" icon={isAnime ? Tv : BookOpen} title="Répartition par statut">
+      <ChartWithTop chart={<Donut entries={statusEntries} centerValue={String(data.entryCount)} centerLabel="œuvres" />} top={<TopList items={statusTop} />} />
+    </SectionCard>,
+    score.rated > 0 && (
+      <SectionCard key="notes" icon={Star} title={who('Ses notes', 'Mes notes')}>
+        <Description>Nombre d'œuvres par note, de 1 à 10</Description>
+        <ChartWithTop chart={<SmoothArea data={scoreCurve} />} top={<TopList items={scoreTop} />} />
+      </SectionCard>
+    ),
+    decadeCurve.length > 1 && (
+      <SectionCard key="epoques" icon={CalendarDays} title="Époque de sortie">
+        <Description>Nombre d'œuvres par décennie</Description>
+        <ChartWithTop chart={<SmoothArea data={decadeCurve} />} top={<TopList items={decadeTop} />} />
+      </SectionCard>
+    ),
+    formatEntries.length > 0 && (
+      <SectionCard key="formats" icon={Clapperboard} title={who('Ses formats', 'Mes formats')}>
+        <ChartWithTop chart={<Donut entries={formatEntries} centerValue={String(data.entryCount)} centerLabel="œuvres" />} top={<TopList items={formatTop} />} />
+      </SectionCard>
+    ),
+    sourceEntries.length > 0 && (
+      <SectionCard key="sources" title="Œuvre d'origine">
+        <ChartWithTop chart={<Donut entries={sourceEntries} centerValue={String(sourceTotal)} centerLabel="œuvres" />} top={<TopList items={sourceTop} />} />
+      </SectionCard>
+    ),
+  ].filter(Boolean) as ReactNode[];
+
   return (
     <View style={styles.stack}>
       <TileRows perRow={tablet ? 4 : 2}>{heroes}</TileRows>
@@ -260,6 +342,7 @@ export function ListInsights({ username, kind }: Readonly<{ username: string; ki
           <CardCarousel kind={kind} items={posters(kind, shelves.topRated, (m) => `${m.value}/10`)} />
         </SectionCard>
       ) : null}
+      <SectionGrid columns={tablet ? 2 : 1}>{graphBlocks}</SectionGrid>
       <SectionGrid columns={tablet ? 2 : 1}>
         {shelves.inProgress.length > 0 ? (
           <SectionCard icon={Play} title={isAnime ? 'En cours de visionnage' : 'En cours de lecture'} count={shelves.inProgress.length}>
@@ -293,6 +376,7 @@ const styles = StyleSheet.create({
     backgroundColor: alpha(SKY, 0.05),
   },
   noticeIcon: { marginTop: 2 },
+  description: { marginTop: -8, marginBottom: 12 },
   kicker: { textTransform: 'uppercase', letterSpacing: 0.6 },
   rows: { gap: 12 },
   row: { flexDirection: 'row', gap: 12 },
