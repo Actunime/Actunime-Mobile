@@ -16,12 +16,18 @@ export interface IAnalyticsDevice {
 }
 
 const OBJECTION_KEY = 'actunime_audience_objection';
+const CONSENT_KEY = 'actunime_audience_consent';
+export const CONSENT_VERSION = 1;
+const CONSENT_DURATION_MS = 6 * 30 * 24 * 60 * 60 * 1000;
 const HOSTNAME = 'app.actunime.fr';
 const SENSITIVE_PARAM = /([?&](?:token|code|state|password|email|key|secret)=)[^&#]*/gi;
 
 const websiteId = process.env.EXPO_PUBLIC_UMAMI_WEBSITE_ID?.trim() ?? '';
+const anonymousWebsiteId = process.env.EXPO_PUBLIC_UMAMI_ANON_WEBSITE_ID?.trim() ?? '';
 
 let objection = false;
+let consent: boolean | null = null;
+let ready = false;
 let cacheToken: string | undefined;
 let currentPath = '/';
 let device: IAnalyticsDevice | undefined;
@@ -37,10 +43,12 @@ export async function configureAnalytics(next: IAnalyticsDevice): Promise<void> 
   device = next;
   try {
     objection = (await next.storage.getItem(OBJECTION_KEY)) === '1';
-    emit();
+    consent = parseConsent(await next.storage.getItem(CONSENT_KEY), Date.now());
   } catch {
     objection = false;
   }
+  ready = true;
+  emit();
   markReady();
 }
 
@@ -48,8 +56,46 @@ export function userAgentFor(version: string, androidVersion: string | number): 
   return `Actunime-Mobile/${version} (Android ${String(androidVersion)})`;
 }
 
+export function parseConsent(raw: string | null, now: number): boolean | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { version?: number; savedAt?: number; accepted?: boolean };
+    if (parsed.version !== CONSENT_VERSION || typeof parsed.savedAt !== 'number') return null;
+    if (now - parsed.savedAt > CONSENT_DURATION_MS) return null;
+    return parsed.accepted === true;
+  } catch {
+    return null;
+  }
+}
+
+export type AudienceMode = 'complete' | 'anonymous' | 'off';
+
+export function audienceMode(): AudienceMode {
+  if (consent === true) return 'complete';
+  return objection ? 'off' : 'anonymous';
+}
+
 export function isAudienceMeasured(): boolean {
-  return !objection;
+  return audienceMode() !== 'off';
+}
+
+export function setAudienceConsent(accepted: boolean): void {
+  consent = accepted;
+  emit();
+  const value = JSON.stringify({ version: CONSENT_VERSION, savedAt: Date.now(), accepted });
+  void device?.storage.setItem(CONSENT_KEY, value).catch(() => undefined);
+}
+
+export function useAudienceChoices(): { consent: boolean | null; objection: boolean; ready: boolean } {
+  const c = useSyncExternalStore(subscribe, () => consent);
+  const o = useSyncExternalStore(subscribe, () => objection);
+  const r = useSyncExternalStore(subscribe, () => ready);
+  return { consent: c, objection: o, ready: r };
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function setAudienceObjection(next: boolean): void {
@@ -58,15 +104,7 @@ export function setAudienceObjection(next: boolean): void {
   void device?.storage.setItem(OBJECTION_KEY, next ? '1' : '0').catch(() => undefined);
 }
 
-export function useAudienceMeasured(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => !objection
-  );
-}
+
 
 export function scrubPath(path: string): string {
   return path.replace(SENSITIVE_PARAM, '$1[Filtered]');
@@ -94,11 +132,28 @@ function language(): string {
   }
 }
 
+export function roundedScreen(screen: string): string {
+  const match = screen.match(/^(\d+)x(\d+)$/);
+  if (!match) return screen;
+  const round = (n: string) => Math.round(Number(n) / 100) * 100;
+  return `${round(match[1])}x${round(match[2])}`;
+}
+
+function randomSalt(): string {
+  let salt = '';
+  for (let i = 0; i < 32; i++) salt += Math.floor(Math.random() * 16).toString(16);
+  return salt;
+}
+
 async function send(payload: Record<string, unknown>): Promise<void> {
   await audienceReady;
-  if (!websiteId || objection || !device) return;
+  const mode = audienceMode();
+  if (mode === 'off' || !device) return;
+  const complete = mode === 'complete';
+  const website = complete ? websiteId : anonymousWebsiteId;
+  if (!website) return;
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': device.userAgent };
-  if (cacheToken) headers['x-umami-cache'] = cacheToken;
+  if (complete && cacheToken) headers['x-umami-cache'] = cacheToken;
   try {
     const res = await fetch(`${WEB_URL}/a/api/send`, {
       method: 'POST',
@@ -106,17 +161,18 @@ async function send(payload: Record<string, unknown>): Promise<void> {
       body: JSON.stringify({
         type: 'event',
         payload: {
-          website: websiteId,
+          website,
           hostname: HOSTNAME,
           language: language(),
-          screen: device.screen(),
+          screen: complete ? device.screen() : roundedScreen(device.screen()),
           url: scrubPath(currentPath),
           ...payload,
+          ...(complete ? {} : { salt: randomSalt() }),
         },
       }),
     });
     const body = (await res.json().catch(() => null)) as { cache?: string } | null;
-    if (body?.cache) cacheToken = body.cache;
+    if (complete && body?.cache) cacheToken = body.cache;
   } catch {
     return;
   }
@@ -130,6 +186,6 @@ export function trackScreen(path: string): void {
 }
 
 export function trackEvent(name: string, data?: IEventData): void {
-  if (objection) return;
+  if (!isAudienceMeasured()) return;
   void send({ name, data: { depuis: pageSource(), ...data } });
 }

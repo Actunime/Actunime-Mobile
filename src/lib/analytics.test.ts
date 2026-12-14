@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 async function load(websiteId = 'site-mobile') {
   vi.resetModules();
   vi.stubEnv('EXPO_PUBLIC_UMAMI_WEBSITE_ID', websiteId);
+  vi.stubEnv('EXPO_PUBLIC_UMAMI_ANON_WEBSITE_ID', websiteId ? 'site-anon' : '');
   vi.stubEnv('EXPO_PUBLIC_WEB_URL', 'https://beta.example');
   const analytics = await import('./analytics');
   await analytics.configureAnalytics({
@@ -53,8 +54,9 @@ describe('analytics (app)', () => {
     expect(analytics.pageSource('/settings/theme')).toBe('settings');
   });
 
-  it('envoie un écran vu au relais du site, sans paramètre sensible, puis réutilise le jeton de session', async () => {
+  it('avec l’accord : site complet, sans paramètre sensible, jeton de session réutilisé', async () => {
     const analytics = await load();
+    analytics.setAudienceConsent(true);
     analytics.trackScreen('/auth/callback?code=secret');
     await flush();
     analytics.trackScreen('/media/anime/1');
@@ -63,7 +65,32 @@ describe('analytics (app)', () => {
     expect(first.url).toBe('https://beta.example/a/api/send');
     expect(first.headers['User-Agent']).toContain('Actunime-Mobile/');
     expect(first.body.payload).toMatchObject({ website: 'site-mobile', hostname: 'app.actunime.fr', url: '/auth/callback?code=[Filtered]', screen: '412x915' });
+    expect(first.body.payload.salt).toBeUndefined();
     expect(second.headers['x-umami-cache']).toBe('jeton-cache');
+  });
+
+  it('sans accord : site anonyme, sel au hasard à chaque envoi, écran arrondi, aucun jeton de session', async () => {
+    const analytics = await load();
+    expect(analytics.audienceMode()).toBe('anonymous');
+    analytics.trackScreen('/list');
+    await flush();
+    analytics.trackScreen('/reading');
+    await flush();
+    const [first, second] = sent();
+    expect(first.body.payload).toMatchObject({ website: 'site-anon', screen: '400x900' });
+    expect(first.body.payload.salt).toMatch(/^[0-9a-f]{32}$/);
+    expect(second.body.payload.salt).not.toBe(first.body.payload.salt);
+    expect(second.headers['x-umami-cache']).toBeUndefined();
+  });
+
+  it('redemande l’accord quand sa version change ou après 6 mois', async () => {
+    const analytics = await load();
+    const now = Date.now();
+    const saved = (version: number, savedAt: number) => JSON.stringify({ version, savedAt, accepted: true });
+    expect(analytics.parseConsent(saved(analytics.CONSENT_VERSION, now), now)).toBe(true);
+    expect(analytics.parseConsent(saved(analytics.CONSENT_VERSION + 1, now), now)).toBeNull();
+    expect(analytics.parseConsent(saved(analytics.CONSENT_VERSION, now - 200 * 24 * 3600 * 1000), now)).toBeNull();
+    expect(analytics.parseConsent(null, now)).toBeNull();
   });
 
   it('n’envoie plus rien dès l’opposition', async () => {

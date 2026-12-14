@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 
 import { MobileNav } from '@/components/nav/mobile-nav';
+import { PrivacyPrompt } from '@/components/privacy-prompt';
 import { OwnThemeProvider } from '@/components/theme-context';
 import { UndoBar } from '@/components/ui/undo-bar';
 import { Colors } from '@/constants/theme';
@@ -114,6 +115,7 @@ export default function RootLayout() {
         </Stack>
         <MobileNav />
         <UndoBar />
+        <PrivacyPrompt enabled />
         </OwnThemeProvider>
       </ThemeProvider>
     </QueryClientProvider>

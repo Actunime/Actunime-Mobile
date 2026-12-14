@@ -6,7 +6,7 @@ import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Colors, Selected, Tw, alpha } from '@/constants/theme';
-import { setAudienceObjection, useAudienceMeasured } from '@/lib/analytics';
+import { setAudienceConsent, setAudienceObjection, useAudienceChoices } from '@/lib/analytics';
 import { api, type ProfileVisibility } from '@/lib/api';
 
 const OPTIONS: { value: ProfileVisibility; label: string; description: string }[] = [
@@ -76,27 +76,38 @@ const styles = StyleSheet.create({
 });
 
 function AudienceCard() {
-  const measured = useAudienceMeasured();
+  const { consent, objection } = useAudienceChoices();
   return (
     <SettingsCard>
-      <View style={styles.audienceRow}>
-        <View style={styles.flex}>
-          <Txt size="sm" weight="semibold">
-            Mesure d’audience
-          </Txt>
-          <Txt size="xs" color={Tw.color.mutedForeground}>
-            Statistiques anonymes d’usage de l’app (écrans ouverts, fonctions utilisées), sans publicité ni lien avec ton compte. Décoche pour t’y opposer : plus rien n’est envoyé.
-          </Txt>
-        </View>
-        <Switch
-          accessibilityLabel="Mesure d’audience"
-          value={measured}
-          onValueChange={(next) => setAudienceObjection(!next)}
-          trackColor={{ false: Colors.backgroundSelected, true: Colors.primary }}
-          thumbColor={Colors.text}
-        />
-      </View>
+      <AudienceSwitch
+        label="Statistiques d’usage"
+        hint="Écrans ouverts, fonctions utilisées et parcours dans l’app, avec notre outil Umami hébergé par Actunime. Rien n’est relié à ton compte ni transmis à un tiers ; aucun texte que tu tapes n’est envoyé. Actunime est en bêta : ça nous aide à l’améliorer."
+        value={consent === true}
+        onChange={setAudienceConsent}
+      />
+      <AudienceSwitch
+        label="Comptage anonyme"
+        hint="Sans ton accord aux statistiques d’usage, nous comptons seulement les écrans et les fonctions utilisées, chacun à part : aucun parcours n’est reconstitué. La loi ne demande pas ton accord pour ce comptage ; décoche pour t’y opposer."
+        value={!objection}
+        onChange={(next) => setAudienceObjection(!next)}
+      />
     </SettingsCard>
+  );
+}
+
+function AudienceSwitch({ label, hint, value, onChange }: Readonly<{ label: string; hint: string; value: boolean; onChange: (next: boolean) => void }>) {
+  return (
+    <View style={styles.audienceRow}>
+      <View style={styles.flex}>
+        <Txt size="sm" weight="semibold">
+          {label}
+        </Txt>
+        <Txt size="xs" color={Tw.color.mutedForeground}>
+          {hint}
+        </Txt>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: Colors.backgroundSelected, true: Colors.primary }} thumbColor={Colors.text} />
+    </View>
   );
 }
 
