@@ -151,3 +151,15 @@ export function alpha(hex: string, opacity: number): string {
   const b = parseInt(value.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
+
+/**
+ * Choix actif (pastille de filtre, statut choisi, onglet, segment) : l'actif des `Tabs` de `@actunime/ui`
+ * (`bg-input/30 border-input text-foreground`), neutre, sans bleu (PO, 2026-12-14). Le texte passe en `foreground` ;
+ * seule l'icône d'un statut garde la couleur du statut. Les tiroirs « Quelle liste ? » et « Que cherches-tu ? »,
+ * qui mènent ailleurs, gardent leur ligne active bleue.
+ */
+export const Selected = {
+  backgroundColor: alpha(Tw.color.input, 0.3),
+  borderColor: Tw.color.input,
+  color: Tw.color.foreground,
+} as const;

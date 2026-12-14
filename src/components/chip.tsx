@@ -2,28 +2,26 @@ import { StyleSheet } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Selected, Spacing } from '@/constants/theme';
 
 interface IChipProps {
   label: string;
   active?: boolean;
   disabled?: boolean;
   onPress?: () => void;
-  /** Teinte de l'état actif (par défaut le bleu principal). */
-  tint?: string;
 }
 
 /** Pastille de choix (filtre, statut, visibilité). */
-export function Chip({ label, active, disabled, onPress, tint = Colors.primary }: Readonly<IChipProps>) {
+export function Chip({ label, active, disabled, onPress }: Readonly<IChipProps>) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, active && { borderColor: tint, backgroundColor: Colors.backgroundSelected }, disabled && styles.disabled]}
+      style={[styles.chip, active && { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor }, disabled && styles.disabled]}
     >
-      <ThemedText type="small" style={active ? { color: tint } : { color: Colors.textSecondary }}>
+      <ThemedText type="small" style={active ? { color: Selected.color } : { color: Colors.textSecondary }}>
         {label}
       </ThemedText>
     </Pressable>
