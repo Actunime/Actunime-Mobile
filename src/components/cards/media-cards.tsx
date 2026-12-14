@@ -374,6 +374,7 @@ export function CardListButton({ entry, onPress }: Readonly<{ entry?: IListEntry
       accessibilityLabel={entry ? `Modifier dans ma liste : ${label}` : 'Ajouter à ma liste'}
       onPress={onPress}
       variant={entry ? 'quiet' : 'default'}
+      size="small"
       numberOfLines={1}
       style={styles.listButton}
     />
