@@ -46,7 +46,8 @@ object Notifier {
   /** Intention qui ouvre l'app sur une page (schéma `actunime://`), ou son écran d'accueil. */
   fun openIntent(context: Context, route: String?): PendingIntent {
     val intent = if (route != null) {
-      Intent(Intent.ACTION_VIEW, Uri.parse("actunime://$route")).setPackage(context.packageName)
+      Intent(Intent.ACTION_VIEW, Uri.parse("actunime://$route").buildUpon().appendQueryParameter("via", "notification").build())
+        .setPackage(context.packageName)
     } else {
       context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
     }

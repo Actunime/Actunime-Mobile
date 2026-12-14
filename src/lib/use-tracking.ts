@@ -13,6 +13,7 @@ import type { IMatch } from './storage';
 import { skipModeOf, skipWork, resumeWork, firstSight, type SkipMode } from './skipped-works';
 import { progressAllowed } from './tracking-guards';
 import { confirm, currentProgress, forget, markPreviousSeen, matchKey, pushProgress, quickAddWork, resolve, StaleMatchError, type ICandidate } from './sync';
+import { trackEvent } from './analytics';
 
 export type TrackingState =
   | { kind: 'idle' }
@@ -130,8 +131,10 @@ export function useTracking(webview: RefObject<WebView | null>) {
           const progress = await progressOf(detection, resolution.match);
           if (!current()) return;
           void rememberSite(detection);
+          trackEvent('lecture-detection', { resultat: 'reconnue', type: detection.kind });
           setTracking({ kind: 'matched', detection, match: resolution.match, progress });
         } else {
+          trackEvent('lecture-detection', { resultat: resolution.candidates.length ? 'a-confirmer' : 'non-reconnue', type: detection.kind });
           setTracking({ kind: 'confirm', detection, candidates: resolution.candidates, announce: firstSight(matchKey(detection)) });
         }
       } catch (err) {
@@ -151,6 +154,7 @@ export function useTracking(webview: RefObject<WebView | null>) {
       try {
         logEvent('app', 'écriture-progression', { title: detection.title, number, match: match.id });
         const result = await pushProgress(detection, match);
+        trackEvent('lecture-maj-auto', { type: detection.kind });
         setNotice({ tone: 'success', text: progressNotice(detection.kind, number, result) });
         const progress = await progressOf(detection, match);
         // La progression est écrite quoi qu'il arrive ; l'affichage ne change que si on est toujours sur cette page.

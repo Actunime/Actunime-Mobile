@@ -5,6 +5,7 @@ import { Alert, Linking } from 'react-native';
 import { Updater } from '../../modules/actunime-updater/src';
 import { UPDATES_URL } from './config';
 import { fetchLatestRelease, isNewer, type IReleaseInfo } from './updates';
+import { trackEvent } from './analytics';
 
 const AUTO_KEY = 'actunime.updates.auto';
 const LAST_CHECK_KEY = 'actunime.updates.lastCheck';
@@ -24,6 +25,8 @@ let auto = true;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 const set = (next: UpdateState) => {
+  if (next.status === 'available' && state.status !== 'available') trackEvent('mise-a-jour', { etape: 'proposee' });
+  if (next.status === 'installing') trackEvent('mise-a-jour', { etape: 'installation-lancee' });
   state = next;
   emit();
 };

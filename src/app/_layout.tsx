@@ -16,6 +16,7 @@ import { MobileNav } from '@/components/nav/mobile-nav';
 import { OwnThemeProvider } from '@/components/theme-context';
 import { UndoBar } from '@/components/ui/undo-bar';
 import { Colors } from '@/constants/theme';
+import { useAnalytics } from '@/hooks/use-analytics';
 import { useAuth } from '@/lib/auth-store';
 import { useSyncPhoneNotifications } from '@/lib/phone-notifications';
 import { queryClient } from '@/lib/query-client';
@@ -45,6 +46,7 @@ export default function RootLayout() {
 
   const { auth, loaded } = useAuth();
   useSyncPhoneNotifications();
+  useAnalytics();
 
   // Les données en cache appartiennent au membre connecté : on les vide à la déconnexion.
   useEffect(() => {

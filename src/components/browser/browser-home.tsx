@@ -27,6 +27,7 @@ import {
 } from '@/lib/browsing';
 import { entryId, mediaTitle } from '@/lib/media';
 import { useAllMyList } from '@/lib/queries';
+import { trackEvent } from '@/lib/analytics';
 
 interface IResumable {
   entry: IListEntry;
@@ -67,7 +68,10 @@ function ResumeCard({ item, onOpen }: Readonly<{ item: IResumable; onOpen: (url:
           </ThemedText>
         </View>
       </Pressable>
-      <Button label={`Continuer · ${unit.toLowerCase()} ${item.read.number}`} onPress={() => onOpen(item.read.url)} />
+      <Button label={`Continuer · ${unit.toLowerCase()} ${item.read.number}`} onPress={() => {
+          trackEvent('lecture-reprise');
+          onOpen(item.read.url);
+        }} />
     </View>
   );
 }
