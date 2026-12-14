@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Segmented } from '@/components/segmented';
 import { CardAction } from '@/components/cards/card-action';
 import { CardCarousel, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
@@ -50,6 +51,11 @@ interface IAgendaFilters {
 }
 const FILTERS_KEY = 'actunime.agenda.filters';
 const DEFAULT_FILTERS: IAgendaFilters = { onlyMine: false, platform: null };
+
+const VIEWS = [
+  { value: 'week', label: 'Semaine' },
+  { value: 'month', label: 'Mois' },
+] as const;
 
 /** Les filtres de l'agenda restent d'une visite à l'autre (E209). */
 function useStoredFilters(): [IAgendaFilters, (next: IAgendaFilters) => void] {
@@ -247,10 +253,7 @@ export function AgendaScreen() {
           </Txt>
         </View>
 
-        <View style={styles.row}>
-          <Chip label="Semaine" selected={view === 'week'} onPress={() => setView('week')} />
-          <Chip label="Mois" selected={view === 'month'} onPress={() => setView('month')} />
-        </View>
+        <Segmented label="Vue de l’agenda" options={VIEWS} value={view} onChange={setView} />
 
         <View style={styles.nav}>
           <Pressable accessibilityRole="button" accessibilityLabel="Précédent" onPress={() => step(-1)} style={styles.navButton}>

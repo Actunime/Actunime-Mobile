@@ -6,19 +6,20 @@ import { StyleSheet, View } from 'react-native';
 
 import { openMember } from '@/components/member/open-member';
 import { SectionGrid } from '@/components/media/detail-parts';
+import { Segmented } from '@/components/segmented';
 import { SettingsCard, SettingsPage } from '@/components/settings/settings-ui';
 import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Selected, Tw } from '@/constants/theme';
+import { Tw } from '@/constants/theme';
 import { api } from '@/lib/api';
 
 type Period = 'week' | 'month' | 'all';
-const PERIODS: { id: Period; label: string }[] = [
-  { id: 'week', label: 'Semaine' },
-  { id: 'month', label: 'Mois' },
-  { id: 'all', label: 'Tout' },
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'week', label: 'Semaine' },
+  { value: 'month', label: 'Mois' },
+  { value: 'all', label: 'Tout' },
 ];
 
 /** Contributeurs (`/communaute/contributeurs` et `/paliers` du site) : le classement de la période et les paliers « Éclaireur ». */
@@ -31,18 +32,7 @@ export default function ContributorsScreen() {
 
   return (
     <SettingsPage wide title="Contributeurs" description="Les membres qui font grandir Actunime : fiches proposées et validées.">
-      <View style={styles.chips}>
-        {PERIODS.map((p) => {
-          const selected = period === p.id;
-          return (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setPeriod(p.id)} style={[styles.chip, selected && { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor }]}>
-              <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
-                {p.label}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
 
       <SectionGrid columns={sideBySide ? 2 : 1}>
       {board.isPending ? (
@@ -107,8 +97,6 @@ export default function ContributorsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   list: { gap: 8 },
   listWide: { flexDirection: 'row', flexWrap: 'wrap' },
   rowHalf: { width: '48%', flexGrow: 1 },

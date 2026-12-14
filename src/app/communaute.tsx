@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end', maxWidth: 130 },
   status: { textAlign: 'right' },
   rank: { width: 20, textAlign: 'center' },
-  thumb: { width: 36, height: 50, borderRadius: 6, overflow: 'hidden', backgroundColor: Tw.color.muted },
+  thumb: { width: 36, height: 50, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */

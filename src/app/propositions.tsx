@@ -4,20 +4,20 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Segmented } from '@/components/segmented';
 import { SettingsPage } from '@/components/settings/settings-ui';
 import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
-import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Selected, Tw } from '@/constants/theme';
+import { Tw } from '@/constants/theme';
 import { api, type IProposalData } from '@/lib/api';
 import { timeAgo } from '@/lib/notifications';
 
-const FILTERS: { id: string | undefined; label: string }[] = [
-  { id: undefined, label: 'Toutes' },
-  { id: 'PENDING', label: 'En attente' },
-  { id: 'APPROVED', label: 'Approuvées' },
-  { id: 'REJECTED', label: 'Rejetées' },
+const FILTERS = [
+  { value: '', label: 'Toutes' },
+  { value: 'PENDING', label: 'En attente' },
+  { value: 'APPROVED', label: 'Approuvées' },
+  { value: 'REJECTED', label: 'Rejetées' },
 ];
 
 const STATUS_TONE: Record<string, string> = { PENDING: '#f59e0b', IN_REVIEW: '#3b82f6', APPROVED: '#10b981', REJECTED: '#ef4444', CORRECTION_REQUESTED: '#f59e0b', LINKED: '#8b5cf6' };
@@ -26,10 +26,10 @@ const STATUS_TONE: Record<string, string> = { PENDING: '#f59e0b', IN_REVIEW: '#3
 export default function ProposalsScreen() {
   // Tablette : toute la largeur, éléments sur deux colonnes (M-9).
   const { tablet } = useLayout();
-  const [status, setStatus] = useState<string | undefined>(undefined);
+  const [status, setStatus] = useState('');
   const list = useInfiniteQuery({
-    queryKey: ['proposals', status ?? 'ALL'],
-    queryFn: ({ pageParam }) => api.listProposals(status, pageParam),
+    queryKey: ['proposals', status || 'ALL'],
+    queryFn: ({ pageParam }) => api.listProposals(status || undefined, pageParam),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasNextPage ? last.page + 1 : undefined),
   });
@@ -37,18 +37,7 @@ export default function ProposalsScreen() {
 
   return (
     <SettingsPage wide title="Propositions" description="Les fiches et corrections proposées par les membres, avec leur avancement.">
-      <View style={styles.chips}>
-        {FILTERS.map((f) => {
-          const selected = status === f.id;
-          return (
-            <Pressable key={f.label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setStatus(f.id)} style={[styles.chip, selected && { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor }]}>
-              <Txt size="sm" weight={selected ? 'semibold' : 'medium'} color={selected ? Selected.color : Tw.color.mutedForeground}>
-                {f.label}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented label="Avancement" options={FILTERS} value={status} onChange={setStatus} />
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
@@ -85,8 +74,6 @@ export default function ProposalsScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   list: { gap: 8 },
   listWide: { flexDirection: 'row', flexWrap: 'wrap' },
   half: { width: '48%', flexGrow: 1 },
