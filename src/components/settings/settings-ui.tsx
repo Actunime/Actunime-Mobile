@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
@@ -9,6 +9,7 @@ import { usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
 import { cardOverride } from '@/lib/palette';
+import { RouterBackButton } from '@/components/back-button';
 
 /** Page de réglages : retour, titre, explication, contenu qui défile. */
 /**
@@ -21,10 +22,7 @@ export function SettingsPage({ title, description, wide = false, children }: Rea
   return (
     <Screen wide={wide}>
       <ScrollView contentContainerStyle={[styles.content, wide && { paddingHorizontal: gutter }]} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/settings'))} style={[styles.back, !palette.isDefault && { backgroundColor: palette.input }]}>
-          <ArrowLeft size={16} color={Tw.color.foreground} />
-          <Txt size="sm">Retour</Txt>
-        </Pressable>
+        <RouterBackButton fallback="/settings" style={!palette.isDefault ? { backgroundColor: palette.input } : undefined} />
         <View style={styles.head}>
           <Txt size="2xl" weight="bold">
             {title}
@@ -83,16 +81,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   // Haut à 8 dp : le bouton « Retour » à la même hauteur que sur les fiches et le profil (règle C4).
   content: { padding: ScreenGutter, paddingTop: 8, gap: 16, paddingBottom: 32 },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: Tw.radius.md,
-    backgroundColor: Tw.color.muted,
-  },
   head: { gap: 6 },
   card: { backgroundColor: Tw.color.card, borderRadius: Tw.radius.base, padding: 16, gap: 12, overflow: 'hidden' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },

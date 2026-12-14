@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ArrowLeft, Building2, ExternalLink, Info, Music, User, type LucideIcon } from 'lucide-react-native';
+import { Building2, ExternalLink, Info, Music, User, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw, ScreenGutter, alpha } from '@/constants/theme';
+import { RouterBackButton } from '@/components/back-button';
 import { mediaId, type EntityKind, type IRelated } from '@/lib/api';
 import {
   ENTITY_SECTIONS,
@@ -132,12 +133,7 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
   const wide = width >= 600;
   const visualWidth = Math.min(200, Math.max(96, Math.round((width - 2 * ScreenGutter) / 3)));
 
-  const back = (
-    <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
-      <ArrowLeft size={16} color={Tw.color.foreground} />
-      <Txt size="sm">Retour</Txt>
-    </Pressable>
-  );
+  const back = <RouterBackButton fallback="/" />;
 
   if (entity.isPending || entity.isError || !entity.data) {
     return (
@@ -237,16 +233,6 @@ export function EntityScreen({ kind, id }: Readonly<{ kind: EntityKind; id: stri
 const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   topBack: { paddingHorizontal: ScreenGutter, paddingTop: 8, paddingBottom: 8 },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: Tw.radius.md,
-    backgroundColor: Tw.color.muted,
-  },
   warning: {
     marginHorizontal: ScreenGutter,
     marginBottom: 12,

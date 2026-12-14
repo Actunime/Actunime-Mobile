@@ -104,7 +104,7 @@ export function RecommendSheet({ open, onClose, kind, mediaId, title }: Readonly
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stack: { gap: Spacing.three, padding: Spacing.three },
+  stack: { gap: Spacing.three, paddingVertical: Spacing.three },
   footer: { flex: 1, gap: Spacing.two },
   friends: { maxHeight: 220 },
   friend: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 8, borderRadius: Tw.radius.lg },

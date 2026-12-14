@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   heartOn: { borderColor: alpha(Tw.color.rose500, 0.5), backgroundColor: alpha(Tw.color.rose500, 0.1) },
   heartOff: { borderColor: Tw.color.border, backgroundColor: alpha(Tw.color.background, 0.6) },
   viewButton: { marginTop: 12, height: 40, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 20 },
+  content: { paddingBottom: 40, gap: 20 },
   section: { gap: 8 },
   sectionTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   statusGrid: { flexDirection: 'row', gap: 4 },

@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Building2, Mic, Music, User, type LucideIcon } from 'lucide-react-native';
+import { Building2, Mic, Music, User, type LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { openEntity } from '@/components/entity/open-entity';
@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw, ScreenGutter } from '@/constants/theme';
+import { RouterBackButton } from '@/components/back-button';
 import { api, mediaId, type EntityKind, type EntityRelation, type IMediaLink, type IRelated, type MediaKind } from '@/lib/api';
 import { CHARACTER_ROLE_LABELS, COMPANY_TYPE_LABELS, ENTITY_SECTIONS, MEDIA_RELATION_TITLES, TRACK_TYPE_LABELS, entityId, entityImage, entityName, voicesOfLink, type IVoice } from '@/lib/entity';
 import { formatLabel, mediaTitle } from '@/lib/media';
@@ -125,10 +126,7 @@ export default function RelationsScreen() {
   return (
     <Screen wide>
       <View style={[styles.header, { paddingHorizontal: gutter }]}>
-        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
-          <ArrowLeft size={16} color={Tw.color.foreground} />
-          <Txt size="sm">Retour</Txt>
-        </Pressable>
+        <RouterBackButton fallback="/" />
         <Txt size="xl" weight="bold" style={styles.title}>
           {title}
           {total !== undefined ? (
@@ -207,16 +205,6 @@ function Row({ row }: Readonly<{ row: IRow }>) {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: ScreenGutter, paddingTop: 8, paddingBottom: 12, gap: 12 },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: Tw.radius.md,
-    backgroundColor: Tw.color.muted,
-  },
   title: { flexShrink: 1 },
   list: { paddingHorizontal: ScreenGutter, paddingBottom: 120, gap: 8 },
   columns: { gap: 8 },

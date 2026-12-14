@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw } from '@/constants/theme';
+import { Tw, ScreenGutter } from '@/constants/theme';
 
 interface IBottomSheetProps {
   open: boolean;
@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
   handle: { width: 100, height: 4, borderRadius: 2, backgroundColor: Tw.color.muted },
   header: { padding: 16, gap: 2 },
   title: { textAlign: 'center' },
-  content: { flexShrink: 1, flexGrow: 1 },
+  content: { flexShrink: 1, flexGrow: 1, paddingHorizontal: ScreenGutter },
   footer: { flexDirection: 'row', gap: 8, padding: 16 },
 });

@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: Tw.color.input, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: Tw.color.card },
   extra: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Tw.color.card },
-  friendsSheet: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 4 },
+  friendsSheet: { paddingTop: 8, paddingBottom: 16, gap: 4 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.md, backgroundColor: alpha(Tw.color.accent, 0.4), paddingHorizontal: 4, paddingVertical: 6 },
   meBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },
   statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },

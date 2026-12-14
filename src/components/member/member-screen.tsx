@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { ArrowLeft, BarChart3, BookOpen, Heart, Lock, Tv, UserX, Users, type LucideIcon } from 'lucide-react-native';
+import { BarChart3, BookOpen, Heart, Lock, Tv, UserX, Users, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import { MemberActions } from '@/components/member/member-actions';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { RouterBackButton } from '@/components/back-button';
 import { mediaId, type FavoriteType, type IFavorite, type IListEntry, type IListStats, type IMedia, type IMemberProfile, type MediaKind } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import type { ListStatusFilter } from '@/lib/list-filter';
@@ -267,12 +268,7 @@ export function MemberScreen({ username, initialTab = 'profil' }: Readonly<{ use
     [favorites.data],
   );
 
-  const back = (
-    <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} style={styles.back}>
-      <ArrowLeft size={16} color={Tw.color.foreground} />
-      <Txt size="sm">Retour</Txt>
-    </Pressable>
-  );
+  const back = <RouterBackButton fallback="/" />;
 
   if (profile.isPending) {
     return (
@@ -492,16 +488,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { textAlign: 'center' },
   topBack: { paddingHorizontal: ScreenGutter, paddingTop: 8, paddingBottom: 8 },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: Tw.radius.md,
-    backgroundColor: Tw.color.muted,
-  },
   missing: { alignItems: 'center', gap: 12, padding: ScreenGutter, paddingTop: 48 },
   themeRoot: { flex: 1 },
   hero: { width: '100%', overflow: 'hidden', justifyContent: 'flex-end' },

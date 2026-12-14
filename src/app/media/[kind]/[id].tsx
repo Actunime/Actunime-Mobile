@@ -6,7 +6,6 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   Activity,
-  ArrowLeft,
   BarChart3,
   BookOpen,
   Building2,
@@ -55,6 +54,7 @@ import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { RouterBackButton } from '@/components/back-button';
 import { api, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
 import { lastReadKey } from '@/lib/browsing';
 import { missingFields, missingSentence } from '@/lib/media-missing';
@@ -193,12 +193,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const named = (ids?: (string | number)[]) =>
     (ids ?? []).map((metaId) => ({ id: String(metaId), name: nameOf(metaId) })).filter((m): m is { id: string; name: string } => !!m.name);
 
-  const back = (
-    <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/search'))} style={styles.back}>
-      <ArrowLeft size={16} color={Tw.color.foreground} />
-      <Txt size="sm">Retour</Txt>
-    </Pressable>
-  );
+  const back = <RouterBackButton fallback="/search" />;
 
   if (media.isPending || media.isError) {
     return (
@@ -874,7 +869,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   topBack: { padding: 12, paddingTop: 48 },
   statusVeil: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: alpha(Tw.color.background, 0.9) },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: Tw.radius.md, backgroundColor: Tw.color.muted },
   hero: { overflow: 'hidden', backgroundColor: Tw.color.muted, borderTopLeftRadius: Tw.radius.lg, borderTopRightRadius: Tw.radius.lg },
   heroBack: { position: 'absolute', top: 44, left: 12, zIndex: 2 },
   heroBody: { paddingHorizontal: ScreenGutter, paddingTop: 96, paddingBottom: 12, gap: 16 },
@@ -939,7 +933,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   emptyTracks: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Tw.color.border, padding: 12 },
-  tabList: { paddingHorizontal: 16, paddingBottom: 24, gap: 4 },
+  tabList: { paddingBottom: 24, gap: 4 },
   tabItem: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.lg, paddingHorizontal: 16, paddingVertical: 14 },
 });
 

@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, type ErrorBoundaryProps } from 'expo-router';
-import { ArrowLeft, TriangleAlert } from 'lucide-react-native';
+import { TriangleAlert } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw } from '@/constants/theme';
+import { BackButton } from '@/components/back-button';
 
 /**
  * Garde d'erreur de chaque écran (export `ErrorBoundary` d'Expo Router) : une erreur imprévue reste dans l'écran,
@@ -23,10 +24,7 @@ export function RouteError({ retry }: Readonly<ErrorBoundaryProps>) {
     <Screen>
       {router.canGoBack() ? (
         <View style={styles.top}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
-            <ArrowLeft size={16} color={Tw.color.foreground} />
-            <Txt size="sm">Retour</Txt>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
       ) : null}
       <View style={styles.center}>
@@ -45,16 +43,6 @@ export function RouteError({ retry }: Readonly<ErrorBoundaryProps>) {
 
 const styles = StyleSheet.create({
   top: { paddingHorizontal: ScreenGutter, paddingTop: 8 },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: Tw.radius.md,
-    backgroundColor: Tw.color.card,
-  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
   text: { textAlign: 'center' },
 });
