@@ -1,4 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
+import { House, RotateCcw, UserX, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -12,8 +13,15 @@ import { Tw } from '@/constants/theme';
 import { setAudienceConsent, setAudienceObjection, useAudienceChoices } from '@/lib/analytics';
 import { WEB_URL } from '@/lib/config';
 
+/** Forme choisie par le PO le 2026-12-16 : pourquoi on demande, puis trois garanties, l'anonymat en premier. */
+const GUARANTEES: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: UserX, title: 'C’est anonyme', text: 'Rien n’est relié à votre compte, et votre adresse IP n’est pas enregistrée.' },
+  { icon: House, title: 'Ça reste chez Actunime', text: 'Ces statistiques ne sont ni vendues, ni transmises, ni utilisées pour de la publicité.' },
+  { icon: RotateCcw, title: 'Vous pouvez changer d’avis', text: 'À tout moment, dans Paramètres, Confidentialité.' },
+];
+
 /**
- * « Ta vie privée », comme le bandeau du site : refuser et accepter au même rang, « Personnaliser » déplie les choix
+ * Demande de statistiques, comme le bandeau du site : refuser et accepter au même rang, « Choisir en détail » déplie les choix
  * sur place. Réservée au membre connecté (l'app l'est aussi), après les conditions générales s'il doit les accepter.
  */
 export function PrivacyPrompt() {
@@ -23,20 +31,33 @@ export function PrivacyPrompt() {
   const [customizing, setCustomizing] = useState(false);
   const open = termsSettled && ready && consent === null && !dismissed;
   return (
-    <BottomSheet open={open} onClose={() => setDismissed(true)} title={customizing ? 'Ta vie privée : tes choix' : 'Ta vie privée'}>
+    <BottomSheet open={open} onClose={() => setDismissed(true)} title={customizing ? 'Vos choix' : 'Aidez-nous à améliorer Actunime'}>
       {customizing ? (
         <AudienceChoices initialAnonymous={!objection} />
       ) : (
         <View style={styles.body}>
           <Txt size="sm" color={Tw.color.mutedForeground}>
-            Actunime est en bêta : accepter les statistiques d’usage nous aide à l’améliorer. Nous mesurons les écrans ouverts, les fonctions utilisées et ton parcours dans l’application, sans lien avec ton compte et sans publicité.
+            Actunime est en bêta. Savoir quels écrans et quelles fonctions servent, et dans quel ordre, nous montre quoi améliorer.
           </Txt>
+          {GUARANTEES.map(({ icon: Icon, title, text }) => (
+            <View key={title} style={styles.guarantee}>
+              <Icon size={22} color={Tw.color.primary} />
+              <View style={styles.guaranteeText}>
+                <Txt size="sm" weight="semibold">
+                  {title}
+                </Txt>
+                <Txt size="sm" color={Tw.color.mutedForeground}>
+                  {text}
+                </Txt>
+              </View>
+            </View>
+          ))}
           <View style={styles.actions}>
             <Button label="Refuser" variant="outline" style={styles.action} onPress={() => setAudienceConsent(false)} />
             <Button label="Accepter" variant="outline" style={styles.action} onPress={() => setAudienceConsent(true)} />
           </View>
           <View style={styles.links}>
-            <PromptLink label="Personnaliser" role="button" onPress={() => setCustomizing(true)} />
+            <PromptLink label="Choisir en détail" role="button" onPress={() => setCustomizing(true)} />
             <PromptLink
               label="En savoir plus"
               role="link"
@@ -80,6 +101,8 @@ function PromptLink({ label, role, onPress }: Readonly<{ label: string; role: 'b
 
 const styles = StyleSheet.create({
   body: { gap: 12, paddingBottom: 8 },
+  guarantee: { flexDirection: 'row', gap: 12 },
+  guaranteeText: { flex: 1 },
   choices: { flexShrink: 1, gap: 12, paddingBottom: 16 },
   scroll: { flexShrink: 1 },
   switches: { gap: 12 },

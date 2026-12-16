@@ -45,7 +45,7 @@ export function TermsGate() {
             Les conditions ont changé
           </Txt>
           <Txt size="sm" color={Tw.color.mutedForeground}>
-            Nous avons mis à jour les conditions générales d’utilisation d’Actunime. Pour continuer à utiliser ton compte, lis-les puis accepte-les.
+            Nous avons mis à jour les conditions générales d’utilisation d’Actunime. Pour continuer à utiliser votre compte, lisez-les puis acceptez-les.
           </Txt>
           {(data?.termsChanges ?? []).length > 0 ? (
             <View style={styles.changes}>
@@ -66,7 +66,7 @@ export function TermsGate() {
           </Pressable>
           {accept.isError ? (
             <Txt size="xs" color={Tw.color.destructive}>
-              Impossible d’enregistrer ton accord, réessaie dans un instant.
+              Impossible d’enregistrer votre accord, réessayez dans un instant.
             </Txt>
           ) : null}
           <View style={styles.actions}>

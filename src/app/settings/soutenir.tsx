@@ -85,7 +85,7 @@ export default function SupportScreen() {
   const line = supportStatusLine(status.data, formatLongDate);
   const sub = status.data.subscription;
   const askCancel = () =>
-    Alert.alert('Résilier l’abonnement ?', 'Tes avantages restent actifs jusqu’à la fin de la période déjà payée.', [{ text: 'Garder', style: 'cancel' }, { text: 'Résilier', style: 'destructive', onPress: () => change.mutate('cancel') }]);
+    Alert.alert('Résilier l’abonnement ?', 'Vos avantages restent actifs jusqu’à la fin de la période déjà payée.', [{ text: 'Garder', style: 'cancel' }, { text: 'Résilier', style: 'destructive', onPress: () => change.mutate('cancel') }]);
 
   return (
     <SettingsPage title="Soutenir Actunime" description="Actunime reste gratuit. Le Soutien finance le site et débloque la personnalisation.">
@@ -145,7 +145,7 @@ export default function SupportScreen() {
                 <Offer key={offer.plan} offer={offer} busy={checkout.isPending} onChoose={(o) => checkout.mutate(o.plan)} />
               ))}
               <Txt size="xs" color={Tw.color.mutedForeground}>
-                Le paiement se fait sur la page sécurisée de Stripe, dans ton navigateur : l’application ne voit jamais ta carte. Résiliation en ligne à tout moment.
+                Le paiement se fait sur la page sécurisée de Stripe, dans votre navigateur : l’application ne voit jamais votre carte. Résiliation en ligne à tout moment.
               </Txt>
             </>
           ) : null}
