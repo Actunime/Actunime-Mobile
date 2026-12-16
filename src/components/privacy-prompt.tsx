@@ -6,7 +6,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AudienceSwitches } from '@/components/audience-switches';
 import { Button } from '@/components/button';
 import { Pressable } from '@/components/tap';
-import { useTermsSettled } from '@/components/terms-gate';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw } from '@/constants/theme';
@@ -24,14 +23,11 @@ const GUARANTEES: { icon: LucideIcon; title: string; text: string }[] = [
  * Demande de statistiques, comme le bandeau du site : refuser et accepter au même rang, « Choisir en détail » déplie les choix
  * sur place. Réservée au membre connecté (l'app l'est aussi), après les conditions générales s'il doit les accepter.
  */
-export function PrivacyPrompt() {
-  const { consent, objection, ready } = useAudienceChoices();
-  const termsSettled = useTermsSettled();
-  const [dismissed, setDismissed] = useState(false);
+export function PrivacyPrompt({ open, onDismiss }: Readonly<{ open: boolean; onDismiss: () => void }>) {
+  const { objection } = useAudienceChoices();
   const [customizing, setCustomizing] = useState(false);
-  const open = termsSettled && ready && consent === null && !dismissed;
   return (
-    <BottomSheet open={open} onClose={() => setDismissed(true)} title={customizing ? 'Vos choix' : 'Aidez-nous à améliorer Actunime'}>
+    <BottomSheet open={open} onClose={onDismiss} title={customizing ? 'Vos choix' : 'Aidez-nous à améliorer Actunime'}>
       {customizing ? (
         <AudienceChoices initialAnonymous={!objection} />
       ) : (

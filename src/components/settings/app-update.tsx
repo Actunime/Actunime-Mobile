@@ -1,6 +1,7 @@
 import { Switch, View, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ReleaseNotes } from '@/components/release-notes';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, Floating, Spacing } from '@/constants/theme';
@@ -78,21 +79,19 @@ export function AppUpdate() {
       </ThemedText>
       {(update.status === 'available' || update.status === 'downloading' || update.status === 'ready') && update.info.notes ? (
         <View style={styles.notes}>
-          <ThemedText type="smallBold">Nouveautés de la version {update.info.version}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {update.info.notes}
-          </ThemedText>
+          <ThemedText type="smallBold">Ce qui change</ThemedText>
+          <ReleaseNotes notes={update.info.notes} />
         </View>
       ) : null}
       {update.status === 'available' ? (
         <>
           <Button label="Télécharger la mise à jour" onPress={() => void downloadUpdate(update.info)} />
-          <Button label="Ou la télécharger sur GitHub" variant="outline" onPress={() => void openUpdatePage(update.info)} />
+          <Button label="Télécharger avec le navigateur" variant="outline" onPress={() => void openUpdatePage(update.info)} />
         </>
       ) : update.status === 'ready' ? (
         <>
           <Button label="Installer la mise à jour" onPress={() => void installUpdate(update.info, update.path)} />
-          <Button label="Ou la télécharger sur GitHub" variant="outline" onPress={() => void openUpdatePage(update.info)} />
+          <Button label="Télécharger avec le navigateur" variant="outline" onPress={() => void openUpdatePage(update.info)} />
         </>
       ) : (
         <Button

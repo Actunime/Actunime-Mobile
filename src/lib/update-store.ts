@@ -22,6 +22,7 @@ export type UpdateState =
 
 let state: UpdateState = { status: 'idle' };
 let auto = true;
+let launchUpdate: { info: IReleaseInfo; path: string } | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 const set = (next: UpdateState) => {
@@ -38,6 +39,8 @@ const subscribe = (listener: () => void) => {
 
 /** État de la mise à jour (recherche, téléchargement, installation), partagé entre le lancement et l'écran Profil. */
 export const useUpdateState = (): UpdateState => useSyncExternalStore(subscribe, () => state);
+/** Mise à jour téléchargée au lancement et pas encore écartée : ouvre la fenêtre « Mise à jour prête ». */
+export const useLaunchUpdate = () => useSyncExternalStore(subscribe, () => launchUpdate);
 export const useAutoUpdate = (): boolean => useSyncExternalStore(subscribe, () => auto);
 
 void AsyncStorage.getItem(AUTO_KEY)
@@ -51,6 +54,11 @@ export function setAutoUpdate(next: boolean): void {
   auto = next;
   emit();
   void AsyncStorage.setItem(AUTO_KEY, String(next)).catch(() => undefined);
+}
+
+export function dismissLaunchUpdate(): void {
+  launchUpdate = null;
+  emit();
 }
 
 export const installedVersion = () => Updater.getInstalled();
@@ -119,6 +127,7 @@ export async function installUpdate(info: IReleaseInfo, path: string): Promise<v
     );
     return;
   }
+  dismissLaunchUpdate();
   set({ status: 'installing', info });
   try {
     await Updater.install(path);
@@ -150,9 +159,6 @@ export async function runLaunchCheck(): Promise<void> {
   if (!info) return;
   const path = await downloadUpdate(info);
   if (!path) return;
-  Alert.alert('Mise à jour prête', `La version ${info.version} est téléchargée.${info.notes ? `\n\n${info.notes}` : ''}`, [
-    { text: 'Plus tard', style: 'cancel' },
-    { text: 'Page GitHub', onPress: () => void openUpdatePage(info) },
-    { text: 'Installer', onPress: () => void installUpdate(info, path) },
-  ]);
+  launchUpdate = { info, path };
+  emit();
 }
