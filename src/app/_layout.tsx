@@ -116,7 +116,7 @@ export default function RootLayout() {
         </Stack>
         <MobileNav />
         <UndoBar />
-        <PrivacyPrompt enabled />
+        <PrivacyPrompt />
         <TermsGate />
         </OwnThemeProvider>
       </ThemeProvider>

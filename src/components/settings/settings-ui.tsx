@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { useLayout } from '@/hooks/use-layout';
 import { Pressable } from '@/components/tap';
 import { usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
-import { ScreenGutter, Tw, alpha } from '@/constants/theme';
+import { Colors, ScreenGutter, Tw, alpha } from '@/constants/theme';
 import { cardOverride } from '@/lib/palette';
 import { RouterBackButton } from '@/components/back-button';
 
@@ -61,6 +61,27 @@ export function SettingsLink({ icon: Icon, label, hint, onPress }: Readonly<{ ic
         ) : null}
       </View>
       <ChevronRight size={20} color={Tw.color.mutedForeground} />
+    </Pressable>
+  );
+}
+
+/** Réglage à deux états : toute la ligne bascule l'interrupteur (règle E3), annoncée une seule fois au lecteur d'écran. */
+export function SettingsSwitch({ label, hint, value, onChange }: Readonly<{ label: string; hint?: string; value: boolean; onChange: (next: boolean) => void }>) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={styles.link}>
+      <View style={styles.flex}>
+        <Txt size="sm" weight="semibold">
+          {label}
+        </Txt>
+        {hint ? (
+          <Txt size="xs" color={Tw.color.mutedForeground}>
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <Switch value={value} trackColor={{ false: Colors.backgroundSelected, true: Colors.primary }} thumbColor={Colors.text} />
+      </View>
     </Pressable>
   );
 }

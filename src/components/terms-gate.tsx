@@ -12,20 +12,30 @@ import { WEB_URL } from '@/lib/config';
 
 const TERMS_QUERY_KEY = ['auth', 'terms'] as const;
 
-export function TermsGate() {
+function useTermsStatus() {
   const { auth } = useAuth();
-  const queryClient = useQueryClient();
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: TERMS_QUERY_KEY,
     queryFn: () => api.getTermsStatus(),
     enabled: auth !== null,
     staleTime: 5 * 60 * 1000,
   });
+  return { data, open: auth !== null && data?.termsRequired === true, settled: auth !== null && !isPending };
+}
+
+/** Membre connecté et conditions acceptées : une autre demande peut s'afficher sans se superposer à celle-ci. */
+export function useTermsSettled(): boolean {
+  const { open, settled } = useTermsStatus();
+  return settled && !open;
+}
+
+export function TermsGate() {
+  const queryClient = useQueryClient();
+  const { data, open } = useTermsStatus();
   const accept = useMutation({
     mutationFn: () => api.acceptTerms(data?.termsVersion ?? 1),
     onSuccess: () => queryClient.setQueryData(TERMS_QUERY_KEY, { ...data, termsRequired: false }),
   });
-  const open = auth !== null && data?.termsRequired === true;
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => undefined} statusBarTranslucent navigationBarTranslucent>
@@ -35,7 +45,7 @@ export function TermsGate() {
             Les conditions ont changé
           </Txt>
           <Txt size="sm" color={Tw.color.mutedForeground}>
-            Nous avons mis à jour les conditions générales d’utilisation d’Actunime. Pour continuer à utiliser ton compte, lis-les puis accepte-les. Sans compte, tu peux toujours consulter l’app.
+            Nous avons mis à jour les conditions générales d’utilisation d’Actunime. Pour continuer à utiliser ton compte, lis-les puis accepte-les.
           </Txt>
           {(data?.termsChanges ?? []).length > 0 ? (
             <View style={styles.changes}>
