@@ -103,6 +103,17 @@ describe('analytics (app)', () => {
     expect(analytics.isAudienceMeasured()).toBe(false);
   });
 
+  it('n’envoie jamais le pseudo d’un membre, ni dans l’écran ni dans un événement', async () => {
+    const analytics = await load();
+    analytics.setAudienceConsent(true);
+    analytics.trackScreen('/member/maud?tab=animes');
+    await flush();
+    analytics.trackEvent('suivre', { sens: 'ajout' });
+    await flush();
+    expect(sent().map((call) => call.body.payload.url)).toEqual(['/member/[membre]?tab=animes', '/member/[membre]?tab=animes']);
+    expect(JSON.stringify(sent())).not.toContain('maud');
+  });
+
   it('compte le premier écran ouvert, l’accueil compris, une seule fois', async () => {
     const analytics = await load();
     analytics.trackScreen('/');

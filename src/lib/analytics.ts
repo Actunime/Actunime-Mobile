@@ -20,6 +20,8 @@ const CONSENT_KEY = 'actunime_audience_consent';
 export const CONSENT_VERSION = 1;
 const CONSENT_DURATION_MS = 6 * 30 * 24 * 60 * 60 * 1000;
 const HOSTNAME = 'app.actunime.fr';
+/** Un pseudo désigne une personne : l'écran « profil » est compté, jamais le membre dont on regarde le profil. */
+const MEMBER_PATH = /^(\/member\/)[^/?#]+/;
 const SENSITIVE_PARAM = /([?&](?:token|code|state|password|email|key|secret)=)[^&#]*/gi;
 
 const websiteId = process.env.EXPO_PUBLIC_UMAMI_WEBSITE_ID?.trim() ?? '';
@@ -105,7 +107,7 @@ export function setAudienceObjection(next: boolean): void {
 }
 
 export function scrubPath(path: string): string {
-  return path.replace(SENSITIVE_PARAM, '$1[Filtered]');
+  return path.replace(SENSITIVE_PARAM, '$1[Filtered]').replace(MEMBER_PATH, '$1[membre]');
 }
 
 export function pageSource(path: string = currentPath): string {
