@@ -39,8 +39,8 @@ export const SEARCH_SORT_LABELS: Record<string, string> = {
   format: 'Format',
   verified: 'Vérifié',
 };
-/** Tri d'une recherche sans tri choisi : les dernières fiches ajoutées (le « Trier 1 » du site). */
-export const DEFAULT_SEARCH_SORT: IListSort = { createdAt: 'desc' };
+/** Aucun tri choisi : l'API range par popularité auprès des membres, comme sur le site (E140). */
+export const DEFAULT_SEARCH_SORT: IListSort = {};
 
 /** Un appui sur un champ de tri : décroissant, puis croissant, puis retiré (`SortPopover.cycleSortField`). */
 export function cycleSort(sort: IListSort, field: string): IListSort {
