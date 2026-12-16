@@ -29,7 +29,7 @@ let objection = false;
 let consent: boolean | null = null;
 let ready = false;
 let cacheToken: string | undefined;
-let currentPath = '/';
+let currentPath = '';
 let device: IAnalyticsDevice | undefined;
 let markReady: () => void = () => undefined;
 const listeners = new Set<() => void>();
@@ -104,8 +104,6 @@ export function setAudienceObjection(next: boolean): void {
   void device?.storage.setItem(OBJECTION_KEY, next ? '1' : '0').catch(() => undefined);
 }
 
-
-
 export function scrubPath(path: string): string {
   return path.replace(SENSITIVE_PARAM, '$1[Filtered]');
 }
@@ -165,7 +163,7 @@ async function send(payload: Record<string, unknown>): Promise<void> {
           hostname: HOSTNAME,
           language: language(),
           screen: complete ? device.screen() : roundedScreen(device.screen()),
-          url: scrubPath(currentPath),
+          url: scrubPath(currentPath || '/'),
           ...payload,
           ...(complete ? {} : { salt: randomSalt() }),
         },

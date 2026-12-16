@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { EntryCard } from '@/components/cards/entry-card';
 import { Button } from '@/components/button';
 import type { IListEntry, MediaKind } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 import type { ILastRead } from '@/lib/browsing';
 
 /**
@@ -16,7 +17,10 @@ export function EntrySlide({ kind, entry, note, read, width }: Readonly<{ kind: 
     <View style={[styles.slide, { width }]}>
       <EntryCard kind={kind} entry={entry} note={note} />
       {read ? (
-        <Button label={`Continuer · ${unit} ${read.number}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: read.url, t: String(Date.now()) } })} />
+        <Button label={`Continuer · ${unit} ${read.number}`} onPress={() => {
+          trackEvent('lecture-reprise');
+          router.navigate({ pathname: '/reading', params: { url: read.url, t: String(Date.now()) } });
+        }} />
       ) : null}
     </View>
   );

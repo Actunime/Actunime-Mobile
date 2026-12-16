@@ -103,6 +103,14 @@ describe('analytics (app)', () => {
     expect(analytics.isAudienceMeasured()).toBe(false);
   });
 
+  it('compte le premier écran ouvert, l’accueil compris, une seule fois', async () => {
+    const analytics = await load();
+    analytics.trackScreen('/');
+    analytics.trackScreen('/');
+    await flush();
+    expect(sent().map((call) => call.body.payload.url)).toEqual(['/']);
+  });
+
   it('n’envoie rien sans identifiant de site', async () => {
     const analytics = await load('');
     analytics.trackEvent('recherche');
