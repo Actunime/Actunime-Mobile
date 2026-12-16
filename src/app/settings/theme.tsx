@@ -267,13 +267,13 @@ export default function ThemeSettings() {
   const setEffect = (patch: Partial<IMemberAppearanceBody['effects']>) => update('effects', { ...draft.effects, ...patch });
 
   return (
-    <SettingsPage title="Thème & signature" description="Ton pseudo, tes couleurs et ton aura, dans toute l’app et sur ton profil.">
+    <SettingsPage title="Thème & signature" description="Ton pseudo, tes couleurs et ton aura, dans toute l’application et sur ton profil.">
       <Preview draft={draft} tier={data.tier} />
 
       <SettingsCard>
-        <Toggle label="Appliquer mon thème à toute l’app" hint="Désactivé, tu gardes les couleurs d’Actunime partout ; ton thème reste visible sur ton profil." value={applyOwnTheme} onChange={(value) => setThemePref({ applyOwnTheme: value })} />
+        <Toggle label="Appliquer mon thème à toute l’application" hint="Désactivé, tu gardes les couleurs d’Actunime partout ; ton thème reste visible sur ton profil." value={applyOwnTheme} onChange={(value) => setThemePref({ applyOwnTheme: value })} />
         <Toggle label="Voir les thèmes des profils" hint="Désactivé, les profils des autres s’affichent aux couleurs d’Actunime." value={showProfileThemes} onChange={(value) => setThemePref({ showProfileThemes: value })} />
-        <Toggle label="Aperçu en direct" hint="Tes changements non enregistrés s’appliquent à toute l’app pour voir le vrai rendu." value={livePreview} onChange={setLivePreview} />
+        <Toggle label="Aperçu en direct" hint="Tes changements non enregistrés s’appliquent à toute l’application pour voir le vrai rendu." value={livePreview} onChange={setLivePreview} />
       </SettingsCard>
 
       <Section title="Thème de départ" hint="Un appui applique un thème complet, que tu peux ensuite ajuster." perk="signature" unlocked={!!perks?.signature}>
@@ -292,7 +292,7 @@ export default function ThemeSettings() {
         <ColorPicker label="Couleur d’accent" value={draft.accentColor} onChange={(value) => update('accentColor', value)} error={issues.accentColor} />
       </Section>
 
-      <Section title="Couleurs de l’app" hint="Chaque couleur pour toi, et de ton profil pour ses visiteurs." perk="theme" unlocked={!!perks?.theme}>
+      <Section title="Couleurs de l’application" hint="Chaque couleur pour toi, et de ton profil pour ses visiteurs." perk="theme" unlocked={!!perks?.theme}>
         {draft.colors ? (
           <>
             {COLOR_FIELDS.map((field) => (
@@ -337,7 +337,7 @@ export default function ThemeSettings() {
         <Toggle label="Apparition en fondu" value={draft.effects.entryTransition} onChange={(value) => setEffect({ entryTransition: value })} />
       </Section>
 
-      <Section title="Image de fond" hint={`Derrière toute l’app, avec un voile pour garder le texte lisible. WebP, PNG ou JPEG, 10 Mo maximum.${perks?.themeAdvanced ? '' : ' Essai local : l’image reste sur ton téléphone et n’est pas envoyée.'}`} perk="themeAdvanced" unlocked={!!perks?.themeAdvanced}>
+      <Section title="Image de fond" hint={`Derrière toute l’application, avec un voile pour garder le texte lisible. WebP, PNG ou JPEG, 10 Mo maximum.${perks?.themeAdvanced ? '' : ' Essai local : l’image reste sur ton téléphone et n’est pas envoyée.'}`} perk="themeAdvanced" unlocked={!!perks?.themeAdvanced}>
         {draft.background ? <Image source={{ uri: draft.background.imageUrl }} style={styles.bgPreview} contentFit="cover" blurRadius={draft.background.blur} /> : null}
         <Button label={bgBusy ? 'Envoi…' : draft.background ? 'Changer l’image' : 'Choisir une image'} variant="outline" disabled={bgBusy} onPress={() => void chooseBackground()} />
         {bgError ? <StatusNote tone="error">{bgError}</StatusNote> : null}
@@ -357,7 +357,7 @@ export default function ThemeSettings() {
             <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
               Où l’afficher
             </Txt>
-            <Choice value={draft.background.scope} options={[{ value: 'profile', label: 'Mon profil' }, { value: 'page', label: 'Toute l’app' }]} onChange={(value) => update('background', { ...draft.background!, scope: value })} />
+            <Choice value={draft.background.scope} options={[{ value: 'profile', label: 'Mon profil' }, { value: 'page', label: 'Toute l’application' }]} onChange={(value) => update('background', { ...draft.background!, scope: value })} />
             <Button label="Retirer l’image de fond" variant="outline" onPress={() => update('background', null)} />
           </>
         ) : null}

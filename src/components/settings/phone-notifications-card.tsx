@@ -58,7 +58,7 @@ export function PhoneNotificationsCard() {
             Vérifier régulièrement
           </Txt>
           <Txt size="xs" color={Tw.color.mutedForeground}>
-            L’app interroge Actunime environ toutes les 15 minutes, même fermée. Discret pour la batterie, mais pas instantané.
+            L’application interroge Actunime environ toutes les 15 minutes, même fermée. Discret pour la batterie, mais pas instantané.
           </Txt>
         </View>
         <Switch value={status.polling} onValueChange={(value) => { PhoneNotifications.setPolling(value); refresh(); }} />

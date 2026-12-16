@@ -13,7 +13,7 @@ export function AudienceSwitches({ usage, anonymous, onUsageChange, onAnonymousC
     <>
       <SettingsSwitch
         label="Statistiques d’usage"
-        hint="Écrans ouverts, fonctions utilisées et parcours dans l’app, avec notre outil Umami hébergé par Actunime. Rien n’est relié à ton compte ni transmis à un tiers ; aucun texte que tu tapes n’est envoyé. Actunime est en bêta : ça nous aide à l’améliorer."
+        hint="Écrans ouverts, fonctions utilisées et parcours dans l’application, avec notre outil Umami hébergé par Actunime. Rien n’est relié à ton compte ni transmis à un tiers ; aucun texte que tu tapes n’est envoyé. Actunime est en bêta : ça nous aide à l’améliorer."
         value={usage}
         onChange={onUsageChange}
       />

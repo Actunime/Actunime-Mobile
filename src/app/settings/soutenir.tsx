@@ -145,7 +145,7 @@ export default function SupportScreen() {
                 <Offer key={offer.plan} offer={offer} busy={checkout.isPending} onChoose={(o) => checkout.mutate(o.plan)} />
               ))}
               <Txt size="xs" color={Tw.color.mutedForeground}>
-                Le paiement se fait sur la page sécurisée de Stripe, dans ton navigateur : l’app ne voit jamais ta carte. Résiliation en ligne à tout moment.
+                Le paiement se fait sur la page sécurisée de Stripe, dans ton navigateur : l’application ne voit jamais ta carte. Résiliation en ligne à tout moment.
               </Txt>
             </>
           ) : null}

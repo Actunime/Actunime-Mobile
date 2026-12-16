@@ -23,7 +23,7 @@ export default function NotificationSettings() {
   });
 
   return (
-    <SettingsPage title="Notifications" description="Où être prévenu pour chaque type : dans l’app ou sur Discord.">
+    <SettingsPage title="Notifications" description="Où être prévenu pour chaque type : dans l’application ou sur Discord.">
       <PhoneNotificationsCard />
       {prefs.isPending ? (
         <Loading />

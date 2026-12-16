@@ -30,7 +30,7 @@ object Notifier {
       description = "Demandes d'ami, sorties d'épisodes, réponses à tes propositions…"
     })
     manager.createNotificationChannel(NotificationChannel(LIVE_CHANNEL, "Connexion en direct", NotificationManager.IMPORTANCE_MIN).apply {
-      description = "Indique que l'app reçoit tes notifications en direct."
+      description = "Indique que l'application reçoit tes notifications en direct."
       setShowBadge(false)
     })
   }

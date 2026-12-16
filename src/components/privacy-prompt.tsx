@@ -29,7 +29,7 @@ export function PrivacyPrompt() {
       ) : (
         <View style={styles.body}>
           <Txt size="sm" color={Tw.color.mutedForeground}>
-            Actunime est en bêta : accepter les statistiques d’usage nous aide à l’améliorer. Nous mesurons les écrans ouverts, les fonctions utilisées et ton parcours dans l’app, sans lien avec ton compte et sans publicité.
+            Actunime est en bêta : accepter les statistiques d’usage nous aide à l’améliorer. Nous mesurons les écrans ouverts, les fonctions utilisées et ton parcours dans l’application, sans lien avec ton compte et sans publicité.
           </Txt>
           <View style={styles.actions}>
             <Button label="Refuser" variant="outline" style={styles.action} onPress={() => setAudienceConsent(false)} />

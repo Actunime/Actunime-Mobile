@@ -33,7 +33,7 @@ export function RouteError({ retry }: Readonly<ErrorBoundaryProps>) {
           Cet écran n’a pas pu s’afficher
         </Txt>
         <Txt size="sm" color={Tw.color.mutedForeground} style={styles.text}>
-          Actunime a renvoyé une réponse inattendue. Le reste de l’app fonctionne.
+          Actunime a renvoyé une réponse inattendue. Le reste de l’application fonctionne.
         </Txt>
         <Button label="Réessayer" onPress={again} />
       </View>
