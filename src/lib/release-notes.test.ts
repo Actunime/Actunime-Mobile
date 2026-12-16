@@ -1,40 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildReleaseNotes, groupSubjects } from '../../scripts/release-notes.mjs';
+import { buildReleaseNotes, noteProblems, notesForRelease, NOTHING, readNotes } from '../../scripts/release-notes.mjs';
+
+const note = (...items: string[]) => `<!-- aide E215 -->\n## Nouveautés\n\n${items.map((item) => `- ${item}`).join('\n')}\n`;
 
 describe('notes de version', () => {
-  const subjects = [
-    'feat(navigateur): mode diagnostic, journal copiable',
-    'fix(suivi): une œuvre à jour n’apparaît plus dans Reprendre',
-    'chore(deps): bump types 1.13.0',
-    'refactor(profil): une seule page profil',
-    'docs: readme',
-    'fix(suivi): une œuvre à jour n’apparaît plus dans Reprendre',
-  ];
-
-  it('garde les nouveautés et les corrections, écarte le reste, sans doublon', () => {
-    expect(groupSubjects(subjects)).toEqual([
-      { title: 'Nouveautés', items: ['Mode diagnostic, journal copiable'] },
-      { title: 'Corrections', items: ['Une œuvre à jour n’apparaît plus dans Reprendre'] },
-    ]);
+  it('la note du dépôt peut être montrée aux membres', () => {
+    expect(noteProblems(readNotes())).toEqual([]);
   });
 
-  it('écrit le markdown de la page GitHub et le texte de l’app', () => {
-    const { markdown, text, count } = buildReleaseNotes(subjects);
-    expect(count).toBe(2);
-    expect(markdown).toBe('### Nouveautés\n- Mode diagnostic, journal copiable\n\n### Corrections\n- Une œuvre à jour n’apparaît plus dans Reprendre');
-    expect(text).toBe('Nouveautés\n• Mode diagnostic, journal copiable\n\nCorrections\n• Une œuvre à jour n’apparaît plus dans Reprendre');
+  it('écrit la page GitHub et le texte de l’application', () => {
+    const { markdown, text } = buildReleaseNotes(`${note('Tes statistiques complètes.')}\n## Corrections\n- Les textes ne sont plus coupés.\n`);
+    expect(markdown).toBe('### Nouveautés\n- Tes statistiques complètes.\n\n### Corrections\n- Les textes ne sont plus coupés.');
+    expect(text).toBe('Nouveautés\n• Tes statistiques complètes.\n\nCorrections\n• Les textes ne sont plus coupés.');
   });
 
-  it('résume le surplus dans le texte de l’app mais le garde sur GitHub', () => {
-    const many = Array.from({ length: 13 }, (_, i) => `feat(x): changement ${i + 1}`);
-    const { markdown, text } = buildReleaseNotes(many, { maxText: 10 });
-    expect(markdown.split('\n').filter((line) => line.startsWith('- '))).toHaveLength(13);
-    expect(text.split('\n').filter((line) => line.startsWith('• '))).toHaveLength(10);
-    expect(text).toContain('… et 3 autres changements');
+  it.each([
+    ['Graphiques des genres et des notes (E216)', 'numéro de tâche'],
+    ['Recherche en deux volets sur tablette (M-9)', 'numéro de tâche'],
+    ['À 320 dp, plus de mot coupé', 'valeur technique'],
+    ['Cartes #030a1d du site', 'valeur technique'],
+    ['Choix exclusifs en segmenté sur l’agenda', 'mot technique'],
+    ['Une erreur ne ferme plus l’app', 'abréviation'],
+  ])('refuse « %s »', (item, reason) => {
+    expect(noteProblems(note(item)).join()).toContain(reason);
   });
 
-  it('dit quelque chose quand rien n’est visible pour un membre', () => {
-    expect(buildReleaseNotes(['chore: ci', 'test: x']).text).toBe('Améliorations internes et petites corrections.');
+  it('refuse deux lignes sur le même sujet, une note trop longue et une section inconnue', () => {
+    expect(noteProblems(note('Les statistiques du profil sont complètes.', 'Des statistiques complètes sur le profil.')).join()).toContain('doublon');
+    expect(noteProblems(note(...'abcdefghi'.split('').map((l) => `${l.repeat(6)} ${l.repeat(7)}`))).join()).toContain('9 lignes');
+    expect(noteProblems('## Divers\n- Un changement.').join()).toContain('section inconnue');
+  });
+
+  it('refuse de publier un changement visible avec la note de la version précédente', () => {
+    const source = note('Tes statistiques complètes.');
+    expect(() => notesForRelease({ source, previousSource: source, subjects: ['feat(profil): x'] })).toThrow('n\'a pas été réécrit');
+    expect(notesForRelease({ source, previousSource: source, subjects: ['ci: x', 'chore(deps): y'] }).text).toBe(NOTHING);
+    expect(notesForRelease({ source, previousSource: undefined, subjects: ['feat: x'] }).text).toContain('Tes statistiques');
   });
 });

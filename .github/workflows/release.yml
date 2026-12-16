@@ -25,8 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # historique et tags complets : les notes de version listent les commits depuis la release précédente
+          # historique et tags complets : la note de version est comparée à celle de la version précédente
           fetch-depth: 0
+
+      - name: Contrôle de la note de version (NOUVEAUTES.md, lue par les membres)
+        run: node scripts/release-notes.mjs --check
 
       - uses: pnpm/action-setup@v6
 
@@ -138,8 +141,8 @@ jobs:
             "$RUNNER_TEMP/aligned.apk"
           rm -f "$RUNNER_TEMP/release.p12"
 
-      - name: Notes de version (commits feat et fix depuis la release précédente)
-        # release-notes.md : page GitHub ; release-notes.txt : montré par l'app quand elle propose la mise à jour.
+      - name: Note de version (NOUVEAUTES.md)
+        # release-notes.md : page GitHub ; release-notes.txt : montré par l'application quand elle propose la mise à jour.
         run: node scripts/release-notes.mjs "$RUNNER_TEMP"
 
       - name: Fiche de version (lue par l'app pour se mettre à jour)
@@ -162,7 +165,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          printf '\n---\nAPK Android signé. Depuis l’app, la mise à jour se propose toute seule ; sinon, télécharge l’APK ci-dessous et installe-le (autoriser les sources inconnues).\n' >> "$RUNNER_TEMP/release-notes.md"
+          printf '\n---\nDans l’application, la mise à jour se propose toute seule. Pour l’installer à la main, télécharge le fichier .apk ci-dessous et autorise son installation quand Android le demande.\n' >> "$RUNNER_TEMP/release-notes.md"
           gh release create "v0.1.0-beta.${{ github.run_number }}" \
             "actunime-mobile-beta-${{ github.run_number }}.apk" \
             latest.json \

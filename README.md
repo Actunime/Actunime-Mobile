@@ -146,6 +146,8 @@ L'application utilise les bibliothèques partagées `@actunime/types`, `validati
 
 Un push sur la branche `beta` lance `.github/workflows/release.yml` : tests, vérification des types, compilation du moteur de filtres, build de l'APK, signature, puis publication d'une release avec une fiche de version (`latest.json` : version, `versionCode`, empreinte SHA-256) que l'application lit pour se mettre à jour.
 
+**Avant chaque push sur `beta` qui change quelque chose de visible, réécrire `NOUVEAUTES.md`** : c'est la note que les membres lisent dans la fenêtre de mise à jour et sur la page de la version. Une phrase simple par sujet, sans numéro de tâche, mot technique ni doublon. `node scripts/release-notes.mjs --check` la contrôle ; la publication s'arrête si elle n'est pas prête ou si elle est restée celle de la version précédente.
+
 ## Code ouvert, sans contributions
 
 Le code est public **pour la transparence** : tu peux lire ce que fait l'application, la compiler toi-même et vérifier
