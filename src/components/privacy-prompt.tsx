@@ -36,22 +36,24 @@ export function PrivacyPrompt() {
         <AudienceChoices initialAnonymous={!objection} />
       ) : (
         <View style={styles.body}>
-          <Txt size="sm" color={Tw.color.mutedForeground}>
-            Actunime est en bêta. Savoir quels écrans et quelles fonctions servent, et dans quel ordre, nous montre quoi améliorer.
-          </Txt>
-          {GUARANTEES.map(({ icon: Icon, title, text }) => (
-            <View key={title} style={styles.guarantee}>
-              <Icon size={22} color={Tw.color.primary} />
-              <View style={styles.guaranteeText}>
-                <Txt size="sm" weight="semibold">
-                  {title}
-                </Txt>
-                <Txt size="sm" color={Tw.color.mutedForeground}>
-                  {text}
-                </Txt>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.switches}>
+            <Txt size="sm" color={Tw.color.mutedForeground}>
+              Actunime est en bêta. Savoir quels écrans et quelles fonctions servent, et dans quel ordre, nous montre quoi améliorer.
+            </Txt>
+            {GUARANTEES.map(({ icon: Icon, title, text }) => (
+              <View key={title} style={styles.guarantee}>
+                <Icon size={22} color={Tw.color.primary} />
+                <View style={styles.guaranteeText}>
+                  <Txt size="sm" weight="semibold">
+                    {title}
+                  </Txt>
+                  <Txt size="sm" color={Tw.color.mutedForeground}>
+                    {text}
+                  </Txt>
+                </View>
               </View>
-            </View>
-          ))}
+            ))}
+          </ScrollView>
           <View style={styles.actions}>
             <Button label="Refuser" variant="outline" style={styles.action} onPress={() => setAudienceConsent(false)} />
             <Button label="Accepter" variant="outline" style={styles.action} onPress={() => setAudienceConsent(true)} />
@@ -100,7 +102,7 @@ function PromptLink({ label, role, onPress }: Readonly<{ label: string; role: 'b
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 12, paddingBottom: 8 },
+  body: { flexShrink: 1, gap: 12, paddingBottom: 8 },
   guarantee: { flexDirection: 'row', gap: 12 },
   guaranteeText: { flex: 1 },
   choices: { flexShrink: 1, gap: 12, paddingBottom: 16 },
