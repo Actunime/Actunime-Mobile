@@ -17,7 +17,7 @@ import { cardOverride } from '@/lib/palette';
 import { signatureNameColor, signatureRing } from '@/lib/signature';
 import { usePalette } from '@/components/theme-context';
 import { MEDIA_STATUS_LABELS } from '@/lib/list-form';
-import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, SOURCE_LABELS, formatReleaseDate, mediaTitle, seasonLabel, totalOf } from '@/lib/media';
+import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, SOURCE_LABELS, formatReleaseDate, formatStartDate, mediaTitle, seasonLabel, totalOf } from '@/lib/media';
 import type { IEntryPatch } from '@/lib/queries';
 import { estimatedAired } from '@/lib/suivi';
 
@@ -441,7 +441,9 @@ export function MediaDetailedCard({
   const status = media.status;
   const sourceLabel = media.source ? SOURCE_LABELS[media.source] : null;
   const releaseDate = anime
-    ? formatReleaseDate(media.date?.start, media.date?.startPrecision)
+    ? media.date?.startPrecision === 'year'
+      ? formatStartDate(media.date.start, 'year')
+      : formatReleaseDate(media.date?.start, media.date?.startPrecision)
     : media.date?.start
       ? String(new Date(media.date.start).getUTCFullYear())
       : null;

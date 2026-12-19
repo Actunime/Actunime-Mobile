@@ -33,6 +33,13 @@ describe('estimatedAired', () => {
     expect(estimatedAired(weekly(-2), NOW)).toBe(0);
   });
 
+  it('vaut 0 tant que le mois ou l’année annoncés ne sont pas finis, et tout le total pour une œuvre ancienne', () => {
+    const dated = (start: string, startPrecision: 'month' | 'year') => weekly(0, { date: { start, startPrecision } } as Partial<IMedia>);
+    expect(estimatedAired(dated('2026-01-01T00:00:00Z', 'year'), NOW)).toBe(0);
+    expect(estimatedAired(dated('2026-10-01T00:00:00Z', 'month'), NOW)).toBe(0);
+    expect(estimatedAired(dated('2013-01-01T00:00:00Z', 'year'), NOW)).toBe(24);
+  });
+
   it('se recale sur le compteur du staff quand la diffusion est en pause', () => {
     expect(estimatedAired(weekly(10, { episodesInfo: { total: 24, airing: 6, broadcastPaused: true } }), NOW)).toBe(6);
   });
@@ -44,6 +51,11 @@ describe('nextBroadcast', () => {
 
     expect(next?.getDay()).toBe(3);
     expect(next?.getHours()).toBe(18);
+  });
+
+  it('ne donne pas le 1er janvier comme prochain rendez-vous d’une œuvre annoncée pour « 2027 »', () => {
+    const media = weekly(0, { date: { start: '2027-01-01T00:00:00Z', startPrecision: 'year' } } as Partial<IMedia>);
+    expect(nextBroadcast(media, NOW)).toBeNull();
   });
 
   it('ne calcule rien pour un film ni pour une diffusion en pause', () => {

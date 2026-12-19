@@ -102,6 +102,27 @@ export function formatReleaseDate(value?: string | null, precision?: 'day' | 'mo
   return `${String(date.getUTCDate()).padStart(2, '0')} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/**
+ * Premier instant où une date est passée à coup sûr (`getMediaDateLimit` du site) : une date au mois vaut tout le
+ * mois, une date à l'année toute l'année.
+ */
+export function dateLimit(value?: string | Date | null, precision?: 'day' | 'month' | 'year' | null): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  if (precision === 'year') return new Date(Date.UTC(date.getUTCFullYear() + 1, 0, 1));
+  if (precision === 'month') return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
+  return date;
+}
+
+/** Date de début d'une fiche : « 9 janvier 2027 · à venir », « 2027, date à préciser » (`formatMediaStart` du site). */
+export function formatStartDate(value?: string | null, precision?: 'day' | 'month' | 'year', from = new Date()): string | null {
+  const label = formatReleaseDate(value, precision)?.replace(/^0/, '') ?? null;
+  const limit = dateLimit(value, precision);
+  if (!label || !limit || limit.getTime() <= from.getTime()) return label;
+  return precision === 'year' ? `${label}, date à préciser` : `${label} · à venir`;
+}
+
 /** Source de l'adaptation (`MediaSourceObj`). */
 export const SOURCE_LABELS: Record<string, string> = {
   ORIGINAL: 'Original',

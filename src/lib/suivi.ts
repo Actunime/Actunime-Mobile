@@ -1,4 +1,5 @@
 import type { IListEntry, IMedia, ListStatus } from './api';
+import { dateLimit } from './media';
 
 /**
  * Calculs de « Mon suivi », repris de `getEstimatedAired` / `getNextBroadcast` / `useMyListInsights` du site
@@ -8,7 +9,10 @@ import type { IListEntry, IMedia, ListStatus } from './api';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Épisodes estimés diffusés : semaines écoulées depuis la première, recalées sur le compteur `airing` du staff. */
+/**
+ * Épisodes estimés diffusés : semaines écoulées depuis la première, recalées sur le compteur `airing` du staff. Une
+ * première au mois ou à l'année ne compte qu'une fois sa période finie.
+ */
 export function estimatedAired(media: IMedia, from = new Date()): number {
   const m = media;
   const info = m.episodesInfo;
@@ -25,8 +29,8 @@ export function estimatedAired(media: IMedia, from = new Date()): number {
     if (paused) return clamp(info.airing);
   }
 
-  const start = m.date?.start ? new Date(m.date.start) : null;
-  if (!start || Number.isNaN(start.getTime()) || start.getTime() > from.getTime()) return 0;
+  const start = dateLimit(m.date?.start, m.date?.startPrecision);
+  if (!start || start.getTime() > from.getTime()) return 0;
   return clamp(Math.floor((from.getTime() - start.getTime()) / WEEK_MS) + 1);
 }
 
@@ -49,8 +53,8 @@ export function nextBroadcast(media: IMedia, from = new Date()): Date | null {
   const precision = resume ? 'day' : m.date?.startPrecision;
   const anchor = resume ?? (m.date?.start ? new Date(m.date.start) : null);
   if (!anchor || Number.isNaN(anchor.getTime())) return null;
-  if (anchor.getTime() >= from.getTime()) return anchor;
   if (precision && precision !== 'day') return null;
+  if (anchor.getTime() >= from.getTime()) return anchor;
 
   const next = new Date(from);
   next.setHours(anchor.getHours(), anchor.getMinutes(), 0, 0);

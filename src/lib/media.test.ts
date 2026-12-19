@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatLabel, formatLongDate, formatYear, linkLabel, newsCover, youtubeId, statusTone, mediaTitle, progressLabel, totalOf } from './media';
+import { formatLabel, formatLongDate, formatStartDate, formatYear, linkLabel, newsCover, youtubeId, statusTone, mediaTitle, progressLabel, totalOf } from './media';
 
 describe('media', () => {
   it('affiche le titre original puis le titre normal', () => {
@@ -25,6 +25,17 @@ describe('media', () => {
   it('extrait l’année de début', () => {
     expect(formatYear(({ date: { start: '2026-01-16T00:00:00.000Z' } } as never))).toBe('2026');
     expect(formatYear(({} as never))).toBeNull();
+  });
+
+  it('dit ce qu’on sait de la date de début', () => {
+    const before = new Date('2026-12-19T12:00:00Z');
+    const during = new Date('2027-01-10T12:00:00Z');
+    expect(formatStartDate('2027-01-01T00:00:00Z', 'year', during)).toBe('2027, date à préciser');
+    expect(formatStartDate('2027-01-01T00:00:00Z', 'month', during)).toBe('janvier 2027 · à venir');
+    expect(formatStartDate('2027-01-09T00:00:00Z', undefined, before)).toBe('9 janvier 2027 · à venir');
+    expect(formatStartDate('2027-01-09T00:00:00Z', 'day', during)).toBe('9 janvier 2027');
+    expect(formatStartDate('2013-01-01T00:00:00Z', 'year', before)).toBe('2013');
+    expect(formatStartDate(null)).toBeNull();
   });
 
   it('rend le format lisible', () => {

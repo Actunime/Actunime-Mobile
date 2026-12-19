@@ -64,7 +64,7 @@ import { WEB_URL } from '@/lib/config';
 import { MEDIA_STATUS_LABELS, STATUS_LABELS } from '@/lib/list-form';
 import { LIST_STATUS_BAR } from '@/lib/list-status';
 import { voiceLine } from '@/lib/entity';
-import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, RELATION_LABELS, SOURCE_LABELS, formatLongDate, formatReleaseDate, linkLabel, mediaTitle, seasonLabel } from '@/lib/media';
+import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, RELATION_LABELS, SOURCE_LABELS, formatLongDate, formatStartDate, linkLabel, mediaTitle, seasonLabel } from '@/lib/media';
 import {
   useIsFavorite,
   useMedia,
@@ -299,12 +299,12 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
     data.date?.start
       ? {
           label: 'Date de début',
-          value: `${formatReleaseDate(data.date.start, data.date.startPrecision)?.replace(/^0/, '') ?? '-'}${start && start.getTime() > Date.now() ? ' · à venir' : ''}`,
+          value: formatStartDate(data.date.start, data.date.startPrecision) ?? '-',
         }
       : null,
     data.date?.end ? { label: 'Date de fin', value: formatLongDate(data.date.end) ?? '-' } : null,
     anime ? { label: 'Épisodes', value: data.episodesInfo?.total ? String(data.episodesInfo.total) : 'Inconnu' } : null,
-    anime && airing && start ? { label: 'Diffusion', value: `le ${WEEKDAYS[start.getDay()]}` } : null,
+    anime && airing && start && (!data.date?.startPrecision || data.date.startPrecision === 'day') ? { label: 'Diffusion', value: `le ${WEEKDAYS[start.getDay()]}` } : null,
     !anime && data.chaptersInfo?.total ? { label: 'Chapitres', value: `${data.chaptersInfo.airing ?? 0} / ${data.chaptersInfo.total}` } : null,
     !anime && data.volumesInfo?.total ? { label: 'Volumes', value: `${data.volumesInfo.airing ?? 0} / ${data.volumesInfo.total}` } : null,
     data.vf ? { label: 'VF', value: 'Oui' } : null,
