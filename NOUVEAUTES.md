@@ -5,7 +5,7 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 - Sections possibles : Nouveautés, Améliorations, Corrections. 8 lignes au plus en tout.
 -->
 
-## Nouveautés
+## Corrections
 
-- Statistiques anonymes pour améliorer Actunime : un choix demandé à l’ouverture, modifiable dans Paramètres, Confidentialité.
-- Conditions d’utilisation : l’application prévient quand elles changent et demande un nouvel accord.
+- Un anime dont on ne connaît que l’année affiche « 2027, date à préciser » sur sa fiche, au lieu d’une date inventée.
+- Le compteur d’épisodes sortis ne démarre plus avant la vraie date de sortie.
