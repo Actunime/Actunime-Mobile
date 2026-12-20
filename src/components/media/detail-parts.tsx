@@ -1,5 +1,6 @@
 import { initialsOf } from '@/lib/entity';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { ExternalLink, Play, type LucideIcon } from 'lucide-react-native';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -220,14 +221,20 @@ export function CardCarousel({
   );
 }
 
-/** Actualités d'une fiche (`NewsSection` du site) : visuel, type et date, titre, note, trailer et sources citées. */
+/** Actualités d'une fiche (`NewsSection` du site) : visuel, type et date, titre, note, trailer et sources citées. Toucher l'actu ouvre sa page. */
 export function NewsList({ articles, onOpen }: Readonly<{ articles: INewsArticle[]; onOpen: (url: string) => void }>) {
   return (
     <View style={styles.newsList}>
       {articles.map((article) => {
         const cover = newsCover(article);
         return (
-          <View key={article.id ?? article.title} style={styles.newsRow}>
+          <Pressable
+            key={article.id}
+            accessibilityRole="link"
+            accessibilityLabel={article.title}
+            onPress={() => router.push({ pathname: '/news/[id]', params: { id: article.id } })}
+            style={styles.newsRow}
+          >
             {cover ? <Image source={{ uri: cover }} style={styles.newsCover} contentFit="cover" transition={150} /> : null}
             <View style={styles.newsBody}>
               <View style={styles.newsMeta}>
@@ -265,7 +272,7 @@ export function NewsList({ articles, onOpen }: Readonly<{ articles: INewsArticle
                 ))}
               </View>
             </View>
-          </View>
+          </Pressable>
         );
       })}
     </View>
