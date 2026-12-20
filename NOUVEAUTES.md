@@ -5,7 +5,11 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 - Sections possibles : Nouveautés, Améliorations, Corrections. 8 lignes au plus en tout.
 -->
 
-## Corrections
+## Nouveautés
 
-- Un anime dont on ne connaît que l’année affiche « 2027, date à préciser » sur sa fiche, au lieu d’une date inventée.
-- Le compteur d’épisodes sortis ne démarre plus avant la vraie date de sortie.
+- Les actualités de Mon suivi défilent toutes seules, une par une. Un bouton les met en pause, et ton choix est gardé.
+
+## Améliorations
+
+- Une actualité récente sur une œuvre de ta liste passe en premier pendant 7 jours, puis laisse la place aux nouvelles.
+- Sur la fiche d’un anime ou d’un manga, toucher une actualité ouvre sa page.
