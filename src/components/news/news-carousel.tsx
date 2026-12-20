@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { ChevronLeft, ChevronRight, Newspaper, Pause, Play, type LucideIcon } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Animated, AppState, Easing, ScrollView, StyleSheet, View } from 'react-native';
 
 import { NewsTile } from '@/components/news/news-tile';
 import { Pressable } from '@/components/tap';
@@ -11,6 +11,7 @@ import { Txt } from '@/components/tw';
 import { Tw, alpha } from '@/constants/theme';
 import { useCarouselAutoplay } from '@/hooks/use-carousel-autoplay';
 import { useLayout } from '@/hooks/use-layout';
+import { useMostlyVisible } from '@/hooks/use-mostly-visible';
 import { api } from '@/lib/api';
 import { rankNews, type IRankedNews } from '@/lib/news';
 import { useMyEntries } from '@/lib/queries';
@@ -27,8 +28,9 @@ const DOT_CURRENT = 14;
 /**
  * Actualités de Mon suivi (E221, « Image pleine » choisie par le PO) : une actu à la fois, qui défile toute seule et
  * se met en pause, comme sur le site. On glisse du doigt ou par les flèches ; toucher la carte ouvre l'actu.
+ * Cachée à moitié ou plus dans la page (`viewport`), elle attend : rien ne défile hors de l'écran.
  */
-export function NewsCarousel() {
+export function NewsCarousel({ viewport }: Readonly<{ viewport: RefObject<ScrollView | null> }>) {
   const news = useQuery({ queryKey: ['news', 'latest', NEWS_LIMIT], queryFn: () => api.getLatestNews(NEWS_LIMIT), staleTime: 5 * 60_000 });
   const animes = useMyEntries('Anime');
   const mangas = useMyEntries('Manga');
@@ -37,11 +39,10 @@ export function NewsCarousel() {
   // L'ordre dépend de ma liste : on l'attend, pour ne pas changer d'actu sous les yeux du membre.
   if (news.isLoading || animes.isLoading || mangas.isLoading) return <View style={styles.placeholder} />;
   if (items.length === 0) return null;
-  return <NewsSlides items={items} />;
+  return <NewsSlides items={items} viewport={viewport} />;
 }
 
-function NewsSlides({ items }: Readonly<{ items: IRankedNews[] }>) {
-  const { height: windowHeight } = useWindowDimensions();
+function NewsSlides({ items, viewport }: Readonly<{ items: IRankedNews[]; viewport: RefObject<ScrollView | null> }>) {
   const { tablet } = useLayout();
   const { stopped, toggle } = useCarouselAutoplay();
   const focused = useIsFocused();
@@ -56,7 +57,9 @@ function NewsSlides({ items }: Readonly<{ items: IRankedNews[] }>) {
 
   const count = items.length;
   const current = Math.min(index, count - 1);
-  const running = count > 1 && width > 0 && !stopped && !touching && playing === null && focused && active;
+  const ready = count > 1 && width > 0 && !stopped && !touching && playing === null && focused && active;
+  const visible = useMostlyVisible(frame, viewport, ready);
+  const running = ready && visible;
 
   // Trop étroit pour tous les points : le compteur suffit, plutôt que des points coupés.
   const dotsFit = width - CONTROLS_WIDTH >= count * (DOT + DOT_GAP) + DOT_CURRENT;
@@ -83,7 +86,7 @@ function NewsSlides({ items }: Readonly<{ items: IRankedNews[] }>) {
   // La bande-annonce se coupe quand on quitte l'écran : rien ne continue à parler ailleurs dans l'application.
   useFocusEffect(useCallback(() => () => setPlaying(null), []));
 
-  // Le temps restant repart d'où la pause l'a laissé. Carte hors de l'écran au bout du temps : on recommence sans changer d'actu.
+  // Le temps restant repart d'où la pause l'a laissé, y compris quand le carrousel revient à l'écran.
   const advance = useRef<() => void>(() => undefined);
   useEffect(() => {
     advance.current = () => goTo(current + 1);
@@ -91,26 +94,19 @@ function NewsSlides({ items }: Readonly<{ items: IRankedNews[] }>) {
   useEffect(() => {
     if (!running) return;
     let cancelled = false;
-    const run = (from: number) => {
-      Animated.timing(progress, { toValue: 1, duration: SLIDE_MS * (1 - from), easing: Easing.linear, useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
-        if (!finished || cancelled) return;
-        frame.current?.measureInWindow((_x, y, _w, height) => {
-          if (cancelled) return;
-          const shown = Math.min(y + height, windowHeight) - Math.max(y, 0);
-          if (height > 0 && shown >= height / 2) return advance.current();
-          progress.setValue(0);
-          run(0);
-        });
-      });
-    };
     progress.stopAnimation((value) => {
-      if (!cancelled) run(value < 1 ? value : 0);
+      if (cancelled) return;
+      const from = value < 1 ? value : 0;
+      progress.setValue(from);
+      Animated.timing(progress, { toValue: 1, duration: SLIDE_MS * (1 - from), easing: Easing.linear, useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
+        if (finished && !cancelled) advance.current();
+      });
     });
     return () => {
       cancelled = true;
       progress.stopAnimation();
     };
-  }, [running, current, progress, windowHeight]);
+  }, [running, current, progress]);
 
   // Rotation ou liste plus courte : la page affichée se recale sur la nouvelle largeur.
   useEffect(() => {

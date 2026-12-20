@@ -399,7 +399,7 @@ export default function SuiviScreen() {
               </View>
 
               <View style={styles.section}>
-                <NewsCarousel />
+                <NewsCarousel viewport={scroll} />
                 <ReceivedRecommendations />
                 {tagInvitations.data && tagInvitations.data.items.length > 0 ? (
                   <Section title="Aide à décrire tes œuvres" hint="Tu les as terminées : propose leurs tags">
