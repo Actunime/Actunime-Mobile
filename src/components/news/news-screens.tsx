@@ -12,7 +12,7 @@ import { CardListButton, MediaRowCard } from '@/components/cards/media-cards';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
 import { Pill, PRIMARY_PILL } from '@/components/media/detail-parts';
-import { NewsTile } from '@/components/news/news-rail';
+import { NewsTile } from '@/components/news/news-tile';
 import { NewsByline, NewsReactions } from '@/components/news/news-reactions';
 import { Screen } from '@/components/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
@@ -25,7 +25,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { api, mediaId as idOf, type IListEntry, type IMedia, type INewsArticle } from '@/lib/api';
 import { WEB_URL } from '@/lib/config';
 import { NEWS_TYPE_LABELS, formatLongDate, kindOf, newsCover, youtubeId } from '@/lib/media';
-import { rankNews } from '@/lib/news';
+import { markNews } from '@/lib/news';
 import { useMyEntries } from '@/lib/queries';
 
 const openLink = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
@@ -59,7 +59,7 @@ export function NewsArticleScreen({ id }: Readonly<{ id: string }>) {
   }
 
   const data = article.data;
-  const [{ inMyList }] = rankNews([data], entries);
+  const [{ inMyList }] = markNews([data], entries);
   const visual = data.bannerUrl ?? newsCover(data);
   const videoId = youtubeId(data.trailerUrl);
   const published = formatLongDate(data.publishedAt);
@@ -198,7 +198,7 @@ export function NewsListScreen() {
     getNextPageParam: (last) => (last.hasNextPage ? last.page + 1 : undefined),
   });
   const items = useMemo(
-    () => (pages.data?.pages ?? []).flatMap((page) => page.results).map((article) => rankNews([article], entries)[0]),
+    () => markNews((pages.data?.pages ?? []).flatMap((page) => page.results), entries),
     [pages.data, entries],
   );
   const columns = tablet ? 2 : 1;
