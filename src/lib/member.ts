@@ -56,6 +56,7 @@ const FAVORITE_KINDS: Record<FavoriteType, MediaKind | EntityKind> = {
   Character: 'character',
   Person: 'person',
   Company: 'company',
+  Track: 'track',
 };
 
 /** Cible d'un favori : de quoi l'afficher et l'ouvrir ; `null` si la cible a disparu. */
