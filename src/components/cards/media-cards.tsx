@@ -48,6 +48,16 @@ export function CardImage({
   );
 }
 
+/**
+ * Badge de public d'une carte, comme `AudienceCardBadge` du site (E110, E228) : « Public averti » sombre, « Zone rouge »
+ * rouge à sa place, rien pour les autres publics.
+ */
+export function AudienceBadge({ audience }: Readonly<{ audience?: string | null }>) {
+  if (audience === 'RED_ZONE') return <Badge label="Zone rouge" background={Tw.color.red600} />;
+  if (audience === 'MATURE') return <Badge label="Public averti" background={alpha('#18181b', 0.85)} />;
+  return null;
+}
+
 /** Petit badge rectangulaire (`text-[10px] font-semibold px-1.5 py-0.5 rounded`). */
 export function Badge({ label, background, color = '#ffffff', size = '10' }: Readonly<{ label: string; background: string; color?: string; size?: '10' | '11' }>) {
   return (
@@ -293,6 +303,7 @@ export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense 
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.gridImage} />
         <View style={[styles.badgeZone, styles.badgeLeft]}>
+          <AudienceBadge audience={media.audience} />
           {status && MEDIA_STATUS_LABELS[status] ? <Badge label={MEDIA_STATUS_LABELS[status]} background={MEDIA_STATUS_BG[status] ?? Tw.color.gray600} /> : null}
         </View>
         <View style={[styles.badgeZone, styles.badgeRight]}>
@@ -457,6 +468,9 @@ export function MediaDetailedCard({
     <View style={styles.detailed}>
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.detailedImage} />
+        <View style={[styles.badgeZone, styles.badgeLeft, styles.badgeZoneWide]}>
+          <AudienceBadge audience={media.audience} />
+        </View>
       </View>
       <View style={styles.detailedBody}>
         <View style={styles.titleRow}>
@@ -611,6 +625,8 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: Tw.radius.sm },
   badgeZone: { position: 'absolute', top: 4, maxWidth: '60%', gap: 2 },
   badgeLeft: { left: 4, alignItems: 'flex-start' },
+  // Petite affiche (recherche, liste) : le badge de public prend toute la largeur pour ne pas être coupé.
+  badgeZoneWide: { maxWidth: '95%' },
   badgeRight: { right: 4, alignItems: 'flex-end' },
   scoreLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 },
   // Grille

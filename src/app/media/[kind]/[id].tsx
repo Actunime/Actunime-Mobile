@@ -53,6 +53,7 @@ import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { AudienceValue, AudienceWarning, useAudienceAck, warnedAudience } from '@/components/media/audience';
 import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { RouterBackButton } from '@/components/back-button';
 import { api, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
@@ -82,7 +83,6 @@ import { AuraAvatar } from '@/components/member/aura-avatar';
 import { nextBroadcast } from '@/lib/suivi';
 
 const COUNTRY_LABELS: Record<string, string> = { JAPAN: 'Japon', KOREA: 'Corée du Sud', CHINA: 'Chine', OTHER: 'Autre' };
-const AUDIENCE_LABELS: Record<string, string> = { ALL: 'Tout public', TEEN: 'Adolescents', MATURE: 'Public averti' };
 const ROLE_LABELS: Record<string, string> = { PRINCIPAL: 'Principal', SECONDAIRE: 'Secondaire', FIGURANT: 'Figurant', ANTAGONISTE: 'Antagoniste', SOUTIEN: 'Soutien' };
 const TRACK_LABELS: Record<string, string> = { OPENING: 'Opening', ENDING: 'Ending', BGM: 'BGM', INSERT: 'INSERT' };
 const COMPANY_LABELS: Record<string, string> = { STUDIO: 'Studio', PRODUCER: 'Producteur', PUBLISHER: 'Editeur', LABEL: 'Label' };
@@ -176,6 +176,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   // voile sous la barre d'état dès que le contenu défile dessous (sinon l'heure et les icônes se mêlent au texte)
   const [scrolled, setScrolled] = useState(false);
   const offsets = useRef<Record<string, number>>({});
+  const audienceAck = useAudienceAck(`${mediaType}:${id}`);
 
   const loaded = media.data;
   const metaIds = useMemo(
@@ -205,6 +206,10 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   }
 
   const data = media.data;
+  const warned = warnedAudience(data.audience);
+  if (warned && !audienceAck.accepted) {
+    return <Page>{audienceAck.ready ? <AudienceWarning level={warned} title={mediaTitle(data)} onContinue={audienceAck.accept} onBack={() => router.back()} /> : null}</Page>;
+  }
   const anime = kind === 'anime';
   const sitePath = `/${anime ? 'animes' : 'mangas'}/${id}`;
   const missing = missingFields(data, isSequel(data));
@@ -308,7 +313,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
     !anime && data.chaptersInfo?.total ? { label: 'Chapitres', value: `${data.chaptersInfo.airing ?? 0} / ${data.chaptersInfo.total}` } : null,
     !anime && data.volumesInfo?.total ? { label: 'Volumes', value: `${data.volumesInfo.airing ?? 0} / ${data.volumesInfo.total}` } : null,
     data.vf ? { label: 'VF', value: 'Oui' } : null,
-    data.audience ? { label: 'Public', value: AUDIENCE_LABELS[data.audience] ?? data.audience } : null,
+    data.audience ? { label: 'Public', value: <AudienceValue audience={data.audience} /> } : null,
     demographics.length ? { label: 'Démographie', value: demographics.map((g) => <Pill key={g.id} label={g.name} {...PRIMARY_PILL} />) } : null,
     themes.length ? { label: 'Thèmes', value: themes.map((g) => <Pill key={g.id} label={g.name} {...PRIMARY_PILL} />) } : null,
   ] as (IRow | null)[]).filter((row): row is IRow => !!row);
