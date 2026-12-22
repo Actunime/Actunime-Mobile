@@ -1,3 +1,4 @@
+import { isRedZoneNews } from '@actunime/types';
 import type {
   IAnime,
   ICharacter,
@@ -208,7 +209,8 @@ export const api = {
   /** Dernières actualités publiées, toutes œuvres confondues (carte « Actualités » de Mon suivi, comme le site). */
   async getLatestNews(limit = 12): Promise<INewsArticle[]> {
     const res = await client().news.paginatePublished({ page: 1, limit, strict: false, onlyVerified: false, sort: { publishedAt: 'desc' } } as never);
-    return (body(res) as IPage<INewsArticle>).results ?? [];
+    // Une œuvre en Zone rouge ne se met pas en avant (E228) : ses actualités restent sur la page Actualités et sur la fiche.
+    return ((body(res) as IPage<INewsArticle>).results ?? []).filter((news) => !isRedZoneNews(news));
   },
 
   /** Une actualité publiée (page `/actualites/<id>` du site). */
