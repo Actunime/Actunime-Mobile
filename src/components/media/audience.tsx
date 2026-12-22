@@ -139,7 +139,7 @@ export function AudienceScaleSheet({
         <View style={styles.notes}>
           {AudienceScaleNotes.map((note) => (
             <Txt key={note} size="xs" color={Tw.color.mutedForeground}>
-              • {note}
+              {note}
             </Txt>
           ))}
           <Pressable
