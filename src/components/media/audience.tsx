@@ -118,7 +118,6 @@ export function AudienceScaleSheet({
                       </Txt>
                       <Txt size="xs" color={Tw.color.mutedForeground} style={styles.sourceValue}>
                         {criterion.text}
-                        {criterion.example ? <Txt size="xs">{` — ex. ${criterion.example}`}</Txt> : null}
                       </Txt>
                     </View>
                   ))}
