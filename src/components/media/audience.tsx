@@ -107,8 +107,23 @@ export function AudienceScaleSheet({
                 ) : null}
               </View>
               <Txt size="xs" color={Tw.color.mutedForeground}>
-                {row.description}
+                {row.summary ?? row.description}
               </Txt>
+              {row.criteria ? (
+                <View style={styles.criteria}>
+                  {row.criteria.map((criterion) => (
+                    <View key={criterion.name} style={styles.source}>
+                      <Txt size="xs" weight="medium" style={styles.criterionName}>
+                        {criterion.name}
+                      </Txt>
+                      <Txt size="xs" color={Tw.color.mutedForeground} style={styles.sourceValue}>
+                        {criterion.text}
+                        {criterion.example ? <Txt size="xs">{` — ex. ${criterion.example}`}</Txt> : null}
+                      </Txt>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {AudienceScaleSources.map(({ key, label }) => (
                 <View key={key} style={styles.source}>
                   <Txt size="xs" color={Tw.color.mutedForeground} style={styles.sourceLabel}>
@@ -244,6 +259,8 @@ const styles = StyleSheet.create({
   // Colonne des classifications alignée, comme la grille du site (`grid-cols-[auto_1fr]`).
   sourceLabel: { minWidth: 100 },
   sourceValue: { flex: 1 },
+  criteria: { gap: 2, paddingVertical: 2 },
+  criterionName: { minWidth: 64 },
   notes: { gap: 4, paddingTop: 4 },
   link: { textDecorationLine: 'underline' },
   value: { flexDirection: 'row', alignItems: 'center', gap: 6 },
