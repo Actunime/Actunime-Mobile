@@ -13,7 +13,7 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 ## Améliorations
 
 - Dans la recherche, les animes et les mangas les plus suivis par les membres passent en premier.
-- Un badge signale les œuvres « Public averti » et « Zone rouge » sur leur affiche.
+- Sur les affiches, un badge indique les œuvres réservées à un public prévenu.
 - Les actualités qui mènent à une œuvre en Zone rouge ne sont plus mises en avant dans Mon suivi.
 
 ## Corrections
