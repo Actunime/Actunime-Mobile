@@ -7,9 +7,15 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 
 ## Nouveautés
 
-- Les actualités de Mon suivi défilent toutes seules, une par une. Un bouton les met en pause, et ton choix est gardé.
+- Un avertissement s’affiche avant la fiche d’une œuvre « Public averti » ou « Zone rouge ». Ton accord est gardé pour chaque œuvre.
+- Sur une fiche, touche la ligne « Public » pour voir comment Actunime classe les œuvres.
 
 ## Améliorations
 
-- Une actualité récente sur une œuvre de ta liste passe en premier pendant 7 jours, puis laisse la place aux nouvelles.
-- Sur la fiche d’un anime ou d’un manga, toucher une actualité ouvre sa page.
+- Dans la recherche, les animes et les mangas les plus suivis par les membres passent en premier.
+- Un badge signale les œuvres « Public averti » et « Zone rouge » sur leur affiche.
+- Les actualités qui mènent à une œuvre en Zone rouge ne sont plus mises en avant dans Mon suivi.
+
+## Corrections
+
+- Les actualités de Mon suivi ne défilent plus quand elles sont hors de l’écran.
