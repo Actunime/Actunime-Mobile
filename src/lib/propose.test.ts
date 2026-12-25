@@ -21,6 +21,14 @@ describe('buildMediaUpdate', () => {
   it('le statut change seul', () => {
     expect(buildMediaUpdate('anime', base, { ...base, status: 'ENDED' })).toEqual({ status: 'ENDED' });
   });
+  it('un champ vidé est proposé comme effacé (B145)', () => {
+    expect(buildMediaUpdate('anime', base, { ...base, total: undefined, status: undefined, start: null, synopsis: '' })).toEqual({
+      synopsis: '',
+      episodesInfo: { total: null },
+      status: null,
+      date: { start: null },
+    });
+  });
 });
 
 describe('buildRelationAdd', () => {

@@ -23,7 +23,7 @@ export default function ProposeScreen() {
   const original = useMemo(() => (media.data ? draftOf(media.data, kind) : null), [media.data, kind]);
   const [draft, setDraft] = useState<IMediaDraft | null>(null);
   useEffect(() => {
-    if (original) setDraft(original);
+    if (original) setDraft((current) => current ?? original);
   }, [original]);
 
   const changes = original && draft ? buildMediaUpdate(kind, original, draft) : {};
@@ -53,7 +53,7 @@ export default function ProposeScreen() {
               {statuses.map((status) => {
                 const selected = draft.status === status.value;
                 return (
-                  <Pressable key={status.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setDraft({ ...draft, status: status.value })} style={[styles.chip, selected && styles.chipSelected]}>
+                  <Pressable key={status.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setDraft({ ...draft, status: selected ? undefined : status.value })} style={[styles.chip, selected && styles.chipSelected]}>
                     <Txt size="sm" weight="semibold" color={selected ? Selected.color : Tw.color.mutedForeground}>
                       {status.label}
                     </Txt>

@@ -28,14 +28,15 @@ const sameDay = (a: string | null, b: string | null) => (a ?? '').slice(0, 10) =
 export function buildMediaUpdate(kind: MediaKind, original: IMediaDraft, draft: IMediaDraft): Record<string, unknown> {
   const update: Record<string, unknown> = {};
   if (draft.synopsis.trim() !== original.synopsis.trim()) update.synopsis = draft.synopsis.trim();
-  if (draft.total !== undefined && draft.total !== original.total) {
-    update[kind === 'manga' ? 'chaptersInfo' : 'episodesInfo'] = { total: draft.total };
+  // Vidé = `null`, que l'API comprend comme « à effacer » (B145).
+  if ((draft.total ?? null) !== (original.total ?? null)) {
+    update[kind === 'manga' ? 'chaptersInfo' : 'episodesInfo'] = { total: draft.total ?? null };
   }
-  if (draft.status && draft.status !== original.status) update.status = draft.status;
-  const date: Record<string, string> = {};
+  if ((draft.status ?? null) !== (original.status ?? null)) update.status = draft.status ?? null;
+  const date: Record<string, string | null> = {};
   // L'API attend des jours (AAAA-MM-JJ), pas des horodatages.
-  if (draft.start && !sameDay(draft.start, original.start)) date.start = draft.start.slice(0, 10);
-  if (draft.end && !sameDay(draft.end, original.end)) date.end = draft.end.slice(0, 10);
+  if (!sameDay(draft.start, original.start)) date.start = draft.start?.slice(0, 10) || null;
+  if (!sameDay(draft.end, original.end)) date.end = draft.end?.slice(0, 10) || null;
   if (Object.keys(date).length > 0) update.date = date;
   return update;
 }
