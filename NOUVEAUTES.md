@@ -5,17 +5,11 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 - Sections possibles : Nouveautés, Améliorations, Corrections. 8 lignes au plus en tout.
 -->
 
-## Nouveautés
-
-- Un avertissement s’affiche avant la fiche d’une œuvre « Public averti » ou « Zone rouge ». Ton accord est gardé pour chaque œuvre.
-- Sur une fiche, touche la ligne « Public » pour voir comment Actunime classe les œuvres.
-
 ## Améliorations
 
-- Dans la recherche, les animes et les mangas les plus suivis par les membres passent en premier.
-- Sur les affiches, un badge indique les œuvres réservées à un public prévenu.
-- Les actualités qui mènent à une œuvre en Zone rouge ne sont plus mises en avant dans Mon suivi.
+- Quand tu proposes une modification, vider un champ propose bien de l’effacer.
+- La section des épisodes Crunchyroll n’apparaît plus sur les fiches.
 
 ## Corrections
 
-- Les actualités de Mon suivi ne défilent plus quand elles sont hors de l’écran.
+- Ce que tu écris dans une proposition n’est plus perdu si la fiche se recharge.
