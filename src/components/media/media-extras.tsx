@@ -1,13 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { Activity, BarChart3, PlayCircle } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { Activity, BarChart3 } from 'lucide-react-native';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SectionCard } from '@/components/media/detail-parts';
 import { ErrorState, Loading } from '@/components/states';
-import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
@@ -136,45 +135,6 @@ export function MediaActivitiesSection({ kind, id, onLayout }: Readonly<ISection
           {activities.hasNextPage ? (
             <Button label={activities.isFetchingNextPage ? 'Chargement…' : 'Voir plus'} variant="outline" disabled={activities.isFetchingNextPage} onPress={() => void activities.fetchNextPage()} />
           ) : null}
-        </View>
-      )}
-    </SectionCard>
-  );
-}
-
-const openExternal = (url: string) => router.navigate({ pathname: '/reading', params: { url, t: String(Date.now()) } });
-
-/** Épisodes d'un anime diffusés sur Crunchyroll ; un appui ouvre l'épisode dans le navigateur de l'app (suivi automatique). */
-export function MediaEpisodesSection({ id, onLayout }: Readonly<Omit<ISectionProps, 'kind'>>) {
-  const episodes = useQuery({ queryKey: ['anime-episodes', id], queryFn: () => api.getAnimeEpisodes(id), staleTime: 5 * 60_000 });
-  const [all, setAll] = useState(false);
-  const sorted = useMemo(() => [...(episodes.data ?? [])].sort((a, b) => b.episodeNumber - a.episodeNumber), [episodes.data]);
-  const shown = all ? sorted : sorted.slice(0, 8);
-  if (episodes.isSuccess && sorted.length === 0) return null;
-  return (
-    <SectionCard title="Épisodes" icon={PlayCircle} count={sorted.length || undefined} onLayout={onLayout}>
-      {episodes.isPending ? (
-        <Loading />
-      ) : episodes.isError ? (
-        <ErrorState error={episodes.error} onRetry={() => void episodes.refetch()} />
-      ) : sorted.length === 0 ? (
-        <Txt size="sm" color={Tw.color.mutedForeground}>
-          Aucun épisode référencé pour cet anime.
-        </Txt>
-      ) : (
-        <View style={styles.stack}>
-          {shown.map((episode) => (
-            <Pressable key={episode.id} accessibilityRole="button" onPress={() => openExternal(episode.link)} style={styles.item}>
-              <Txt size="sm" weight="medium">
-                Épisode {episode.episodeNumber}
-                {episode.episodeTitle ? ` · ${episode.episodeTitle}` : ''}
-              </Txt>
-              <Txt size="xs" color={Tw.color.mutedForeground}>
-                {new Date(episode.pubDate).toLocaleDateString('fr-FR')} · {episode.publisher}
-              </Txt>
-            </Pressable>
-          ))}
-          {sorted.length > 8 ? <Button label={all ? 'Réduire' : `Voir les ${sorted.length} épisodes`} variant="outline" onPress={() => setAll((v) => !v)} /> : null}
         </View>
       )}
     </SectionCard>

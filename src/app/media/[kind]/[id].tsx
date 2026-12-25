@@ -21,7 +21,6 @@ import {
   Newspaper,
   Pencil,
   Play,
-  PlayCircle,
   Plus,
   Send, Share2,
   Star,
@@ -44,7 +43,7 @@ import { openMember } from '@/components/member/open-member';
 import { SOON_OPACITY, showSoon } from '@/lib/soon';
 import { RecommendSheet } from '@/components/recommendations/recommend-sheet';
 import { ReportSheet } from '@/components/report/report-sheet';
-import { MediaActivitiesSection, MediaEpisodesSection, MediaStatsSection } from '@/components/media/media-extras';
+import { MediaActivitiesSection, MediaStatsSection } from '@/components/media/media-extras';
 import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, STATUS_PILL, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { TagVotes } from '@/components/media/tag-votes';
@@ -285,7 +284,6 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
     ...(anime ? [{ id: 'musiques', label: 'Musiques', icon: Music, section: 'tracks' }] : []),
     { id: 'activites', label: 'Activités', icon: Activity, section: 'activities' },
     { id: 'statistiques', label: 'Statistiques', icon: BarChart3, section: 'stats' },
-    ...(anime ? [{ id: 'episodes', label: 'Épisodes', icon: PlayCircle, section: 'episodes' }] : []),
   ];
   const goTab = (tab: (typeof tabs)[number]) => {
     setTabsOpen(false);
@@ -817,7 +815,6 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
             </SectionCard>
           ) : null}
 
-          {anime ? <MediaEpisodesSection id={id} onLayout={at('episodes')} /> : null}
           <MediaStatsSection kind={kind} id={id} onLayout={at('stats')} />
           <MediaActivitiesSection kind={kind} id={id} onLayout={at('activities')} />
 

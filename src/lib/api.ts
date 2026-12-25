@@ -684,11 +684,6 @@ export const api = {
     return body(await client().profile.update({ options: { weeklyGoal } } as never));
   },
 
-  /** Épisodes diffusés sur Crunchyroll pour un anime. */
-  async getAnimeEpisodes(id: string) {
-    return body(await client().crunchyroll.getAnimeEpisodes(id)) ?? [];
-  },
-
   /** Une page de personnages, personnes, musiques ou sociétés, filtrée par un texte (annuaire « Découvrir »). */
   async searchEntities(kind: EntityKind, search: string, page = 1, limit = 20) {
     const c = client();
