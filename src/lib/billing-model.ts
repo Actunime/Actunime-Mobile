@@ -2,7 +2,7 @@ import type { IMemberPerks } from '@actunime/types';
 import type { IMemberAppearanceBody } from '@actunime/validations';
 
 /**
- * Offre Soutien (E132) : les routes `/billing/*` ne sont pas encore dans `@actunime/client` ; l'app passe par son
+ * Offre Ultinime (E132) : les routes `/billing/*` ne sont pas encore dans `@actunime/client` ; l'app passe par son
  * axios authentifié (jeton renouvelable), comme `lib/billing.ts` du site passe par `fetch`. Le paiement se fait sur la
  * page hébergée de Stripe : l'app ne voit jamais de donnée de carte.
  */

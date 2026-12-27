@@ -9,7 +9,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Couleur `#rrggbb` valide, sinon rien : la signature a déjà passé le contraste côté API, on ne se fie qu'à sa forme. */
 const safe = (color: string | undefined | null) => (color && HEX.test(color) ? color : undefined);
 
-/** Couleur du pseudo d'un membre Soutien (E132), `undefined` pour tout autre membre : le texte garde alors sa couleur d'origine. */
+/** Couleur du pseudo choisie par un membre (E132), `undefined` pour tout autre membre : le texte garde alors sa couleur d'origine. */
 export function signatureNameColor(signature: ISignature): string | undefined {
   return safe(signature?.nameColor);
 }

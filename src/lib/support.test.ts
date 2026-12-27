@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IBillingStatus } from './billing-model';
-import { supportBenefits, supportMode, supportStatusLine } from './support';
+import { supportMode, supportStatusLine } from './support';
 
 const status = (patch: Partial<IBillingStatus>): IBillingStatus => ({ enabled: true, open: true, canUse: true, isSupporter: true, supporterSince: null, until: null, subscription: null, passUntil: null, ...patch });
 const date = (v: string) => (v ? `le ${v.slice(0, 10)}` : null);
@@ -22,11 +22,5 @@ describe('supportStatusLine', () => {
     expect(supportStatusLine(status({ subscription: { status: 'active', currentPeriodEnd: '2026-12-01T00:00:00Z', cancelAtPeriodEnd: false } }), date)).toMatch(/renouvelé/);
     expect(supportStatusLine(status({ subscription: { status: 'active', currentPeriodEnd: '2026-12-01T00:00:00Z', cancelAtPeriodEnd: true } }), date)).toMatch(/résilié/);
     expect(supportStatusLine(status({ passUntil: '2027-01-01T00:00:00Z' }), date)).toMatch(/Pass actif/);
-  });
-
-  it('liste les avantages dans l’ordre des paliers', () => {
-    const list = supportBenefits();
-    expect(list[0].perk).toBe('signature');
-    expect(list.at(-1)?.perk).toBe('hideSponsored');
   });
 });

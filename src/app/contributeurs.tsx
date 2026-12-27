@@ -1,9 +1,11 @@
-import { ContributionTiers } from '@actunime/types';
+import { ContributionTiers, TIER_PERKS } from '@actunime/types';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { openMember } from '@/components/member/open-member';
 import { SectionGrid } from '@/components/media/detail-parts';
 import { Segmented } from '@/components/segmented';
@@ -11,6 +13,7 @@ import { SettingsCard, SettingsPage } from '@/components/settings/settings-ui';
 import { useLayout } from '@/hooks/use-layout';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
+import { TierEmblem } from '@/components/tier-emblem';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -76,19 +79,34 @@ export default function ContributorsScreen() {
         <Txt size="base" weight="medium">
           Les paliers
         </Txt>
-        {ContributionTiers.map((tier) => (
-          <View key={tier.name} style={styles.tier}>
-            <View style={[styles.dot, { backgroundColor: tier.color }]} />
-            <View style={styles.flex}>
-              <Txt size="sm" weight="semibold" color={tier.color}>
-                {tier.label}
-              </Txt>
-              <Txt size="xs" color={Tw.color.mutedForeground}>
-                {tier.description}
-              </Txt>
+        <Txt size="sm" color={Tw.color.mutedForeground}>
+          Chaque palier ajoute un avantage, gardé pour toujours.
+        </Txt>
+        {ContributionTiers.map((tier, index) => {
+          const level = (index + 1) as keyof typeof TIER_PERKS;
+          return (
+            <View key={tier.name} style={[styles.tier, index > 0 && styles.line]}>
+              <TierEmblem tier={level} size={44} />
+              <View style={styles.flex}>
+                <View style={styles.tierHead}>
+                  <Txt size="sm" weight="semibold" color={tier.color} style={styles.flex}>
+                    {tier.label}
+                  </Txt>
+                  <Txt size="xs" color={Tw.color.mutedForeground}>
+                    {tier.min.toLocaleString('fr-FR')} contribution{tier.min > 1 ? 's' : ''}
+                  </Txt>
+                </View>
+                <Txt size="sm" weight="medium">
+                  {TIER_PERKS[level].title}
+                </Txt>
+                <Txt size="xs" color={Tw.color.mutedForeground}>
+                  {TIER_PERKS[level].text}
+                </Txt>
+              </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
+        <Button label="Essayer dans Thème & signature" variant="outline" onPress={() => router.push('/settings/theme')} />
       </SettingsCard>
       </SectionGrid>
     </SettingsPage>
@@ -103,8 +121,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, padding: 8, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border, backgroundColor: Tw.color.card },
   rank: { width: 24, textAlign: 'center' },
   avatar: { width: 40, height: 40, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
-  tier: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  tier: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  tierHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  line: { borderTopWidth: 1, borderTopColor: Tw.color.border },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */

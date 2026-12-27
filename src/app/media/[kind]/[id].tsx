@@ -781,7 +781,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
               <MediaRail kind={kind} items={similar.data.items.slice(0, 12)} />
               {similar.data.personalization === 'locked' ? (
                 <Txt size="xs" color={Tw.color.mutedForeground}>
-                  Les soutiens d’Actunime bénéficient de recommandations personnalisées d’après leurs goûts.
+                  Avec Ultinime, les recommandations suivent tes goûts.
                 </Txt>
               ) : null}
             </SectionCard>

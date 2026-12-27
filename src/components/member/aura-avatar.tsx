@@ -10,7 +10,7 @@ import { signatureRing } from '@/lib/signature';
 
 /**
  * Avatar d'un membre dans une liste : photo ou initiale, liseré de sa signature et aura réduite (palier de
- * contribution ou style de Soutien) — la même vie que sur son profil, sans déborder sur la ligne voisine.
+ * contribution ou style Ultinime) — la même vie que sur son profil, sans déborder sur la ligne voisine.
  */
 export function AuraAvatar({
   uri,

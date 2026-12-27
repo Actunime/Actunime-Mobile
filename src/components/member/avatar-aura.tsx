@@ -104,7 +104,7 @@ export interface IAvatarAuraProps {
 }
 
 /**
- * Photo de profil d'un membre de palier Pilier ou plus, ou Soutien avec une aura choisie : les effets des emblèmes de
+ * Photo de profil d'un membre de palier Pilier ou plus, ou Ultinime avec une aura choisie : les effets des emblèmes de
  * la vitrine des paliers (anneau qui respire, éclat d'entrée, lumières en orbite, étoiles, braises et pétales),
  * posés autour de la photo et jamais dessus. Sans mouvement quand le système les réduit : un simple anneau.
  */
