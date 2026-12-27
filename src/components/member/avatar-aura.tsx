@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { alpha } from '@/constants/theme';
 import type { IAuraSpec } from '@/lib/aura';
@@ -72,15 +73,36 @@ function Rays({ box, radius, color }: Readonly<{ box: number; radius: number; co
   return <Animated.View style={[styles.center, { width: box, height: box, borderRadius: radius, borderWidth: 2, borderStyle: 'dashed', borderColor: alpha(color, 0.55) }, style]} />;
 }
 
-/** Lueur d'aurore : le disque passe doucement d'une couleur à sa version claire. */
-function Aurora({ box, radius, color }: Readonly<{ box: number; radius: number; color: string }>) {
+/** Lueur ronde qui s'éteint vers le bord : Android ne sait pas flouter un disque de couleur. */
+function Glow({ box, color, strength }: Readonly<{ box: number; color: string; strength: number }>) {
+  const id = `lueur${useId().replace(/\W/g, '')}`;
+  return (
+    <Svg width={box} height={box}>
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0.45" stopColor={color} stopOpacity={strength} />
+          <Stop offset="0.75" stopColor={color} stopOpacity={strength * 0.4} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={box / 2} cy={box / 2} r={box / 2} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** Lueur d'aurore : elle respire doucement autour de la photo. */
+function Aurora({ box, color }: Readonly<{ box: number; color: string }>) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = withRepeat(withSequence(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 3200, easing: Easing.inOut(Easing.sin) })), -1, false);
     return () => cancelAnimation(t);
   }, [t]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.18 + t.value * 0.22, transform: [{ scale: 1.05 + t.value * 0.1 }, { rotate: `${t.value * 25}deg` }] }));
-  return <Animated.View style={[styles.center, { width: box, height: box, borderRadius: radius, backgroundColor: color }, style]} />;
+  const style = useAnimatedStyle(() => ({ opacity: 0.6 + t.value * 0.4, transform: [{ scale: 1 + t.value * 0.08 }] }));
+  return (
+    <Animated.View style={[styles.center, style]}>
+      <Glow box={box} color={color} strength={0.8} />
+    </Animated.View>
+  );
 }
 
 const TWINKLE_SPOTS: readonly (readonly [number, number])[] = [
@@ -124,8 +146,12 @@ export function AvatarAura({ size, radius, aura, compact, children }: Readonly<I
           <View style={[styles.center, { width: box, height: box, borderRadius: boxRadius, borderWidth: 2, borderColor: alpha(aura.color, 0.7) }]} />
         ) : (
           <>
-            {aura.disc ? <View style={[styles.center, { width: size * 1.5, height: size * 1.5, borderRadius: size, backgroundColor: alpha(aura.color, 0.14) }]} /> : null}
-            {aura.aurora ? <Aurora box={size * 1.45} radius={size * 0.75} color={aura.color} /> : null}
+            {aura.disc ? (
+              <View style={styles.center}>
+                <Glow box={size * 1.7} color={aura.color} strength={0.45} />
+              </View>
+            ) : null}
+            {aura.aurora ? <Aurora box={size * 1.7} color={aura.color} /> : null}
             <Ring box={box} radius={boxRadius} color={aura.color} min={0.25} max={0.7} period={3600} />
             {aura.halo ? <Ring box={size + 26} radius={radius + 13} color={aura.color} min={0.1} max={0.45} period={3600} thickness={1.5} delay={900} /> : null}
             {aura.frame ? <View style={[styles.center, { width: size + 18, height: size + 18, borderRadius: radius + 9, borderWidth: 1.5, borderColor: alpha(aura.color, 0.85) }]} /> : null}

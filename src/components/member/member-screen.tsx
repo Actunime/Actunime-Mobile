@@ -13,7 +13,7 @@ import { AvatarAura } from '@/components/member/avatar-aura';
 import { BioContent } from '@/components/member/bio-content';
 import { ProfileSocial } from '@/components/member/profile-social';
 import { PaletteProvider, ThemeBackdrop, bumpRemapGeneration, setVisitedPalette, useOwnAppearance, useOwnColorTable, usePalette } from '@/components/theme-context';
-import { CardCarousel, InfoRow, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, InfoRow, PRIMARY_PILL, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { useLayout } from '@/hooks/use-layout';
@@ -41,6 +41,7 @@ import {
   type MemberTab,
 } from '@/lib/member';
 import { progressLabel } from '@/lib/media';
+import { ProfileBadges } from '@/components/member/profile-badges';
 import { resolveAura, tierOfBadges } from '@/lib/aura';
 import { installColorRemap, remapTable } from '@/lib/color-remap';
 import { paletteFromAppearance } from '@/lib/palette';
@@ -88,7 +89,6 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
   const insets = useSafeAreaInsets();
   const palette = usePalette();
   const since = memberSince(member.createdAt);
-  const badges = (member.badges ?? []).filter((entry) => entry.badge?.label);
   const hasBanner = !!member.bannerUrl;
   // Sur une bannière, texte clair sur voile sombre ; sans bannière, le fond de la page et ses couleurs habituelles.
   const nameColor = signatureNameColor(member.signature) ?? (hasBanner ? '#ffffff' : undefined);
@@ -138,15 +138,7 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
         <Counter value={member.followersCount} label="abonnés" />
         <Counter value={member.followingCount} label="abonnements" />
       </View>
-      {badges.length > 0 ? (
-        <View style={styles.badges}>
-          {badges.map((entry) => {
-            const color = entry.badge?.color ?? Tw.color.primary;
-            // Fond sombre sous la teinte : la pastille reste lisible sur une bannière ou une image de thème chargée (L1).
-            return <Pill key={entry.id ?? entry.badge?.id} label={entry.badge!.label} color={color} background={alpha('#000000', 0.6)} border={alpha(color, 0.6)} />;
-          })}
-        </View>
-      ) : null}
+      <ProfileBadges badges={member.badges} />
     </View>
     </View>
   );
@@ -475,7 +467,6 @@ const styles = StyleSheet.create({
   avatar: { overflow: 'hidden', backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center' },
   counters: { flexDirection: 'row', gap: 24 },
   counter: { alignItems: 'flex-start' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: ScreenGutter, paddingVertical: 12, gap: 8 },
   tab: {
     flexDirection: 'row',
