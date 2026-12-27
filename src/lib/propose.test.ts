@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMediaUpdate, buildRelationAdd, buildRelationCreate, newTempId, type IMediaDraft } from './propose';
+import { buildMediaUpdate, buildRelationAdd, buildRelationCreate, mediaChanges, newTempId, type IMediaDraft } from './propose';
 
 const base: IMediaDraft = { synopsis: 'Un synopsis.', total: 12, status: 'AIRING', start: '2026-01-05T12:00:00.000Z', end: null };
 
@@ -81,5 +81,16 @@ describe('buildRelationCreate', () => {
   });
   it("l'identifiant provisoire commence par temp_", () => {
     expect(newTempId()).toMatch(/^temp_[a-z0-9]+$/);
+  });
+});
+
+describe('mediaChanges', () => {
+  it('rien à envoyer sans changement', () => {
+    expect(mediaChanges('anime', base, { ...base }, { poster: null, banner: null })).toEqual([]);
+  });
+  it('réunit les champs, l’affiche et la bannière', () => {
+    const changes = mediaChanges('anime', base, { ...base, total: 24 }, { poster: 'data:image/jpeg;base64,AAAA', banner: 'data:image/jpeg;base64,BBBB' });
+    expect(changes.map((change) => change.key)).toEqual(['fields', 'poster', 'banner']);
+    expect(changes[1]?.relation?.images).toEqual([{ id: 'temp_image_poster', label: 'POSTER' }]);
   });
 });

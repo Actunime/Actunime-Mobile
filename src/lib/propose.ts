@@ -1,3 +1,5 @@
+import { buildQuickImage, type IQuickChange } from '@actunime/validations';
+
 import type { IMedia, MediaKind } from './api';
 
 /** Ce que le membre peut corriger depuis l'app sur une fiche existante. */
@@ -96,4 +98,14 @@ export function buildRelationCreate(what: RelationKind, input: IRelationCreate, 
 
 export function newTempId(): string {
   return `temp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Tout ce que le membre a changé sur un anime ou un manga, en une seule proposition ; vide : rien à envoyer. */
+export function mediaChanges(kind: MediaKind, original: IMediaDraft, draft: IMediaDraft, images: { poster: string | null; banner: string | null }): IQuickChange[] {
+  const main = buildMediaUpdate(kind, original, draft);
+  return [
+    ...(Object.keys(main).length > 0 ? [{ key: 'fields', label: 'Informations', main }] : []),
+    ...(images.poster ? [{ key: 'poster', label: 'Affiche', relation: buildQuickImage('POSTER', images.poster) }] : []),
+    ...(images.banner ? [{ key: 'banner', label: 'Bannière', relation: buildQuickImage('BANNER', images.banner) }] : []),
+  ];
 }

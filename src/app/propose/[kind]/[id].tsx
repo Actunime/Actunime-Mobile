@@ -7,6 +7,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Button } from '@/components/button';
 import { EntityPropose } from '@/components/entity/entity-propose';
 import { DateField, Field, NumberField } from '@/components/form-fields';
+import { ImageField } from '@/components/image-field';
 import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/settings-ui';
 import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
@@ -15,9 +16,9 @@ import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme'
 import { api, type MediaKind } from '@/lib/api';
 import { isEntityKind } from '@/lib/entity';
 import { mediaTitle } from '@/lib/media';
-import { buildMediaUpdate, draftOf, type IMediaDraft } from '@/lib/propose';
+import { draftOf, mediaChanges, type IMediaDraft } from '@/lib/propose';
 
-/** Proposer une modification (`/contribute/<type>` du site, en version courte) : synopsis, total, statut et dates ; la modération vérifie. */
+/** Proposer une modification (`/contribute/<type>` du site, en version courte) : synopsis, total, statut, dates, affiche et bannière ; la modération vérifie. */
 export default function ProposeScreen() {
   const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>();
   return isEntityKind(kind) ? <EntityPropose kind={kind} id={id} /> : <MediaPropose rawKind={kind} id={id} />;
@@ -32,8 +33,10 @@ function MediaPropose({ rawKind, id }: Readonly<{ rawKind: string; id: string }>
     if (original) setDraft((current) => current ?? original);
   }, [original]);
 
-  const changes = original && draft ? buildMediaUpdate(kind, original, draft) : {};
-  const changed = Object.keys(changes).length > 0;
+  const [poster, setPoster] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
+  const changes = original && draft ? mediaChanges(kind, original, draft, { poster, banner }) : [];
+  const changed = changes.length > 0;
   const send = useMutation({ mutationFn: () => api.proposeMediaUpdate(kind, id, changes) });
   const statuses = Object.values(MediaStatusObj);
   const unit = kind === 'manga' ? 'chapitres' : 'épisodes';
@@ -74,13 +77,10 @@ function MediaPropose({ rawKind, id }: Readonly<{ rawKind: string; id: string }>
           <Field label="Date de fin">
             <DateField allowFuture value={draft.end} onChange={(end) => setDraft({ ...draft, end })} />
           </Field>
+          <ImageField label="Affiche" replaceLabel="Remplacer l’affiche" addLabel="Choisir une affiche" pick="POSTER" shape="poster" current={media.data?.posterUrl} value={poster} onChange={setPoster} />
+          <ImageField label="Bannière" replaceLabel="Remplacer la bannière" addLabel="Choisir une bannière" pick="BANNER" shape="banner" current={media.data?.bannerUrl} value={banner} onChange={setBanner} />
           {send.isError ? <StatusNote tone="error">{errorMessage(send.error)}</StatusNote> : null}
-          <Button label={send.isPending ? 'Envoi…' : 'Envoyer la proposition'} disabled={!changed || send.isPending} reason={!changed ? 'Modifie au moins un champ pour proposer une correction.' : undefined} onPress={() => send.mutate()} />
-          {!changed ? (
-            <Txt size="xs" color={Tw.color.mutedForeground}>
-              Modifie au moins un champ pour pouvoir envoyer.
-            </Txt>
-          ) : null}
+          <Button label={send.isPending ? 'Envoi…' : 'Envoyer la proposition'} disabled={!changed || send.isPending} reason={!changed ? 'Modifie au moins un champ pour pouvoir envoyer.' : undefined} onPress={() => send.mutate()} />
         </SettingsCard>
       )}
     </SettingsPage>

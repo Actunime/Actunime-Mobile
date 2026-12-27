@@ -1,8 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 
-import { IMAGE_ASPECT, imageProblem, toDataUrl, type IProfileImageType } from './image-data';
+import { IMAGE_ASPECT, imageProblem, toDataUrl, type IPickKind } from './image-data';
 
-export type IPickKind = IProfileImageType | 'BACKGROUND';
+export type { IPickKind } from './image-data';
 
 /**
  * Ouvre le sélecteur de photos du téléphone (sélecteur système : aucune autorisation d'accès à la galerie) et rend

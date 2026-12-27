@@ -1,7 +1,6 @@
 import { CharacterGenderObj, CharacterSpeciesObj, CompanyTypeObj, TrackTypeObj } from '@actunime/types';
 import { entityDraftOf, type IEntityDraft, type IQuickEntitySource } from '@actunime/validations';
 import { useMutation } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
@@ -9,12 +8,12 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { FormChips } from '@/components/form-chips';
 import { DateField, Field, NumberField } from '@/components/form-fields';
+import { ImageField } from '@/components/image-field';
 import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/settings-ui';
 import { ErrorState, Loading, errorMessage } from '@/components/states';
 import { Colors, Fonts, Radius, Spacing, Tw } from '@/constants/theme';
 import { api, type EntityKind, type IEntity } from '@/lib/api';
 import { ADDABLE_RELATION, entityImage, entityName } from '@/lib/entity';
-import { pickImage } from '@/lib/image-picker';
 import { cleanEntityDraft, entityChanges, entityDraftProblem, isAutoLink } from '@/lib/propose-entity';
 import { useEntity } from '@/lib/queries';
 import { openEntityComplete } from './open-entity';
@@ -40,23 +39,14 @@ function EntityForm({ kind, id, entity }: Readonly<{ kind: EntityKind; id: strin
   const [original] = useState<IEntityDraft>(() => entityDraftOf(entity as IQuickEntitySource, kind));
   const [draft, setDraft] = useState<IEntityDraft>(original);
   const [image, setImage] = useState<string | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
   const set = (patch: Partial<IEntityDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
   const changes = useMemo(() => entityChanges(kind, original, draft, image), [kind, original, draft, image]);
   const problem = entityDraftProblem(cleanEntityDraft(draft));
   const send = useMutation({ mutationFn: () => api.proposeEntity(kind, id, changes) });
-  const shownImage = image ?? entityImage(entity);
   const types = TYPES[kind];
   const addable = ADDABLE_RELATION[kind];
   const toggle = (current: string | undefined, value: string) => (current === value ? undefined : value);
-
-  const choose = () => {
-    setImageError(null);
-    pickImage('AVATAR')
-      .then((file) => file && setImage(file))
-      .catch((error: unknown) => setImageError(errorMessage(error)));
-  };
 
   if (send.isSuccess) {
     return (
@@ -125,14 +115,17 @@ function EntityForm({ kind, id, entity }: Readonly<{ kind: EntityKind; id: strin
           </>
         ) : null}
 
-        <Field label="Image">
-          <View style={styles.row}>
-            {shownImage ? <Image source={{ uri: shownImage }} style={styles.image} contentFit={kind === 'company' ? 'contain' : 'cover'} /> : null}
-            <Chip label={shownImage ? 'Remplacer l’image' : 'Choisir une image'} onPress={choose} />
-            {image ? <Chip label="Annuler" onPress={() => setImage(null)} /> : null}
-          </View>
-          {imageError ? <StatusNote tone="error">{imageError}</StatusNote> : null}
-        </Field>
+        <ImageField
+          label="Image"
+          replaceLabel="Remplacer l’image"
+          addLabel="Choisir une image"
+          pick="AVATAR"
+          shape="square"
+          contain={kind === 'company'}
+          current={entityImage(entity)}
+          value={image}
+          onChange={setImage}
+        />
 
         {kind === 'character' ? null : (
           <Field label="Liens">
@@ -189,5 +182,4 @@ const styles = StyleSheet.create({
   link: { gap: 8 },
   input: { minHeight: 48, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.medium, backgroundColor: Tw.color.input, color: Colors.text, fontFamily: Fonts.medium, fontSize: 14 },
   multiline: { minHeight: 140, textAlignVertical: 'top' },
-  image: { width: 72, height: 72, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.muted },
 });
