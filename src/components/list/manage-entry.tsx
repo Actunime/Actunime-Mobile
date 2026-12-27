@@ -5,6 +5,7 @@ import { ListEntrySheet } from '@/components/list/list-entry-sheet';
 import { openMedia } from '@/components/media-row';
 import { mediaId, type IListEntry, type IMedia, type ListStatus, type MediaKind } from '@/lib/api';
 import { MEDIA_STATUS_LABELS } from '@/lib/list-form';
+import { formatDisplay } from '@/lib/list-status';
 import { mediaTitle, totalOf } from '@/lib/media';
 import { isAlreadyInList } from '@/lib/recommendations';
 import { useIsFavorite, usePatchEntry, useRemoveEntry, useSaveEntry, useToggleFavorite } from '@/lib/queries';
@@ -71,7 +72,7 @@ export function ManageEntry({ kind, media, entry, open, onClose, genres, hideVie
       posterUrl={media?.posterUrl}
       subtitle={total ? `${total} ${kind === 'anime' ? 'épisodes' : 'chapitres'}` : undefined}
       infoBadges={[
-        media?.format,
+        media ? formatDisplay(kind, media.format).label : undefined,
         media?.status ? MEDIA_STATUS_LABELS[media.status] : undefined,
         media?.episodesInfo?.durationMinutes ? `${media.episodesInfo.durationMinutes} min` : undefined,
         ...(genres ?? []).slice(0, 3),

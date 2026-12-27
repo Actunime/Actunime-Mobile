@@ -217,6 +217,7 @@ export default function MyListScreen() {
           kind={kind}
           media={media}
           entry={entry}
+          pill
           onPress={selecting ? longPress : open}
           onLongPress={longPress}
           action={manageable ? <CardActionButton icon="edit" label="Gérer dans ma liste" onPress={edit} /> : undefined}

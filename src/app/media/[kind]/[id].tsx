@@ -44,7 +44,7 @@ import { SOON_OPACITY, showSoon } from '@/lib/soon';
 import { RecommendSheet } from '@/components/recommendations/recommend-sheet';
 import { ReportSheet } from '@/components/report/report-sheet';
 import { MediaActivitiesSection, MediaStatsSection } from '@/components/media/media-extras';
-import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, STATUS_PILL, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { TagVotes } from '@/components/media/tag-votes';
 import { openMedia } from '@/components/media-row';
@@ -55,14 +55,16 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { AudienceValue, AudienceWarning, useAudienceAck, warnedAudience } from '@/components/media/audience';
 import { ScreenGutter, Selected, Tw, alpha } from '@/constants/theme';
 import { RouterBackButton } from '@/components/back-button';
-import { api, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
+import { api, type IMedia, type IMediaFollowerEntry, type MediaKind } from '@/lib/api';
 import { lastReadKey } from '@/lib/browsing';
 import { missingFields, missingSentence } from '@/lib/media-missing';
 import { useLastReads } from '@/lib/use-last-reads';
 import { displaySynopsis, isSequel } from '@/lib/sequel-synopsis';
 import { WEB_URL } from '@/lib/config';
 import { MEDIA_STATUS_LABELS, STATUS_LABELS } from '@/lib/list-form';
-import { LIST_STATUS_BAR } from '@/lib/list-status';
+import { ListStatusBadge } from '@/components/cards/poster-badges';
+import { ActIcon } from '@/components/act-icon';
+import { LIST_STATUS_BAR, MEDIA_STATUS_COLOR, formatDisplay } from '@/lib/list-status';
 import { voiceLine } from '@/lib/entity';
 import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, RELATION_LABELS, SOURCE_LABELS, formatLongDate, formatStartDate, linkLabel, mediaTitle, seasonLabel } from '@/lib/media';
 import {
@@ -238,7 +240,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
     return name ? [{ id: Number(t.id), name, count: t.count ?? 0, spoiler: t.spoiler }] : [];
   });
   const formatLabel = data.format ? (anime ? ANIME_FORMAT_LABELS : MANGA_FORMAT_LABELS)[data.format] : undefined;
-  const statusPill = STATUS_PILL[data.status ?? 'UNKNOWN'] ?? STATUS_PILL.UNKNOWN!;
+  const format = formatDisplay(kind, data.format);
   const airing = anime && data.status === 'AIRING' && data.format !== 'FILM';
   const start = data.date?.start ? new Date(data.date.start) : null;
   const next = airing ? nextBroadcast(data) : null;
@@ -261,7 +263,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
       id: rel.id,
       title: mediaTitle(rel.target),
       imageUrl: rel.target?.posterUrl,
-      overlay: label,
+      related: { kind: rel.targetType === 'Manga' ? 'manga' : 'anime', media: rel.target as IMedia, relation: label },
       onPress: () => openMedia(rel.targetType === 'Manga' ? 'manga' : 'anime', rel.targetId),
     }));
   const community = followers.data;
@@ -393,8 +395,10 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
                 ) : null}
               </View>
               <View style={styles.pills}>
-                {data.status && MEDIA_STATUS_LABELS[data.status] ? <Pill icon={Play} label={MEDIA_STATUS_LABELS[data.status]!} {...statusPill} /> : null}
-                {formatLabel ? <Pill icon={anime ? Tv : BookOpen} label={formatLabel} /> : null}
+                {data.status && MEDIA_STATUS_LABELS[data.status] ? (
+                  <Pill label={<IconLabel icon={<View style={[styles.dot, { backgroundColor: MEDIA_STATUS_COLOR[data.status] }]} />} label={MEDIA_STATUS_LABELS[data.status]!} />} />
+                ) : null}
+                {formatLabel ? <Pill label={<IconLabel icon={<ActIcon name={format.icon} color={format.color} />} label={formatLabel} />} /> : null}
                 {data.communityScore?.count ? (
                   data.communityScore.average !== undefined ? (
                     <Pill
@@ -418,7 +422,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
                 {!anime && data.chaptersInfo?.total ? <Pill icon={BookOpen} color={Tw.color.mutedForeground} label={`${data.chaptersInfo.total} chapitres`} /> : null}
                 {anime && data.episodesInfo?.durationMinutes ? <Pill icon={Clock} color={Tw.color.mutedForeground} label={`${data.episodesInfo.durationMinutes} min`} /> : null}
                 {broadcastLabel ? (
-                  <Pill icon={Calendar} label={broadcastLabel} color={Tw.color.purple400} background={alpha(Tw.color.purple500, 0.15)} border={alpha(Tw.color.purple500, 0.3)} />
+                  <Pill icon={Calendar} label={broadcastLabel} />
                 ) : null}
                 {genres.map((g) => (
                   <Pill key={g.id} label={g.name} {...PRIMARY_PILL} />
@@ -712,11 +716,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
                       {e.member.displayName ?? e.member.username}
                     </Txt>
                   </Pressable>
-                  <View style={[styles.statusPill, { backgroundColor: LIST_STATUS_BAR[e.status] }]}>
-                    <Txt size="11" color="#fff">
-                      {STATUS_LABELS[e.status]}
-                    </Txt>
-                  </View>
+                  <ListStatusBadge status={e.status} />
                 </View>
               ))}
           </SectionCard>
@@ -858,6 +858,18 @@ function IconButton({ icon: Icon, label, onPress, soon }: Readonly<{ icon: Lucid
   );
 }
 
+/** Mot d'une pastille précédé de son repère coloré : la couleur est sur l'icône, jamais sur le fond. */
+function IconLabel({ icon, label }: Readonly<{ icon: React.ReactNode; label: string }>) {
+  return (
+    <View style={styles.inline}>
+      {icon}
+      <Txt size="xs" weight="medium">
+        {label}
+      </Txt>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   italic: { fontStyle: 'italic' },
@@ -929,7 +941,6 @@ const styles = StyleSheet.create({
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0, 0, 0, 0.7)', alignItems: 'center', justifyContent: 'center' },
   friendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   friendWho: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   communityBody: { gap: 16 },
   bar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: Tw.color.muted },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },

@@ -1,8 +1,9 @@
-import { ProposalModeObj, ProposalStatusObj } from '@actunime/types';
+import { ProposalModeObj } from '@actunime/types';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { StateBadge } from '@/components/cards/poster-badges';
 import { Button } from '@/components/button';
 import { Segmented } from '@/components/segmented';
 import { SettingsPage } from '@/components/settings/settings-ui';
@@ -11,16 +12,16 @@ import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api, type IProposalData } from '@/lib/api';
+import { PROPOSAL_STATES } from '@/lib/state-tone';
 import { timeAgo } from '@/lib/notifications';
 
 const FILTERS = [
   { value: '', label: 'Toutes' },
   { value: 'PENDING', label: 'En attente' },
   { value: 'APPROVED', label: 'Approuvées' },
-  { value: 'REJECTED', label: 'Rejetées' },
+  { value: 'REJECTED', label: 'Refusées' },
 ];
 
-const STATUS_TONE: Record<string, string> = { PENDING: '#f59e0b', IN_REVIEW: '#3b82f6', APPROVED: '#10b981', REJECTED: '#ef4444', CORRECTION_REQUESTED: '#f59e0b', LINKED: '#8b5cf6' };
 
 /** Propositions (`/propositions` du site) : ce que les membres ont proposé et où ça en est. Lecture seule dans l'app pour l'instant. */
 export default function ProposalsScreen() {
@@ -51,7 +52,6 @@ export default function ProposalsScreen() {
             const data = proposal.mainDependency as IProposalData | undefined;
             const original = (proposal as { originalData?: IProposalData }).originalData;
             const title = data?.title?.original ?? data?.name?.original ?? original?.title?.original ?? original?.name?.original ?? 'Sans titre';
-            const tone = STATUS_TONE[proposal.status] ?? Tw.color.mutedForeground;
             return (
               <View key={proposal.id} style={[styles.item, tablet && styles.half]}>
                 <Txt size="sm" weight="semibold" numberOfLines={2}>
@@ -60,9 +60,7 @@ export default function ProposalsScreen() {
                 <Txt size="xs" color={Tw.color.mutedForeground}>
                   {proposal.entityType} · {ProposalModeObj[proposal.mode] ?? proposal.mode} · {proposal.author?.displayName ?? proposal.author?.username ?? 'Membre'} · {timeAgo(proposal.createdAt)}
                 </Txt>
-                <Txt size="xs" weight="bold" color={tone}>
-                  {ProposalStatusObj[proposal.status as keyof typeof ProposalStatusObj] ?? proposal.status}
-                </Txt>
+                <StateBadge state={PROPOSAL_STATES[proposal.status] ?? { tone: 'idle', icon: 'proposal', label: proposal.status }} />
               </View>
             );
           })}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@/components/button';
+import { StateBadge } from '@/components/cards/poster-badges';
 import { CardAction } from '@/components/cards/card-action';
 import { Chip } from '@/components/chip';
 import { Fold } from '@/components/fold';
@@ -141,8 +142,8 @@ function ScheduleRow({ item, now }: Readonly<{ item: IScheduleItem; now: Date }>
   const countdown = countdownLabel(item.at, now);
   const subtitle = [item.episode ? `Ép. ${item.episode}` : null, timeLabel(item.at), countdown].filter(Boolean).join(' · ');
   let right: React.ReactNode = null;
-  if (planned) right = <Pill label="Prévu" />;
-  else if (watched) right = <Pill label="Vu ✓" tone={Tw.color.success} />;
+  if (planned) right = <StateBadge state={{ tone: 'planned', icon: 'planifie', label: 'Planifié' }} />;
+  else if (watched) right = <StateBadge state={{ tone: 'done', icon: 'check', label: 'Vu' }} />;
   else if (released && entry && item.episode && (entry.episodesWatched ?? 0) === item.episode - 1) {
     right = (
       <CardAction
@@ -154,16 +155,6 @@ function ScheduleRow({ item, now }: Readonly<{ item: IScheduleItem; now: Date }>
     );
   }
   return <MediaRow kind="anime" media={item.media} subtitle={subtitle} right={right} />;
-}
-
-function Pill({ label, tone = Tw.color.mutedForeground }: Readonly<{ label: string; tone?: string }>) {
-  return (
-    <View style={[styles.pill, { borderColor: tone }]}>
-      <Txt size="xs" weight="semibold" color={tone}>
-        {label}
-      </Txt>
-    </View>
-  );
 }
 
 function WeeklyGoal({ done, goal }: Readonly<{ done: number; goal: number }>) {
@@ -489,7 +480,6 @@ const styles = StyleSheet.create({
   daySelectedLabel: { color: Selected.color, fontWeight: '600' },
   daySelectedText: { color: Selected.color },
   daySelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
   invite: { ...Floating, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.medium },
   online: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   onlineItem: { width: 56, alignItems: 'center', gap: 4 },

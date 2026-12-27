@@ -102,7 +102,7 @@ export function isCaughtUp(entry: IListEntry, from = new Date()): boolean {
 export interface IScheduleItem {
   media: IMedia;
   at: Date;
-  /** L'entrée de ma liste : statut (« Prévu ») et progression (« Vu »). */
+  /** L'entrée de ma liste : statut (« Planifié ») et progression (« Vu »). */
   entry?: IListEntry;
   /** Numéro de l'épisode qui sort à `at`, s'il se calcule. */
   episode?: number;
@@ -172,7 +172,7 @@ export function listBreakdown(byStatus: { status: ListStatus; count: number }[])
   return [
     { label: 'En cours', value: count('WATCHING', 'READING'), color: 'primary' as const },
     { label: 'Terminés', value: count('COMPLETED'), color: 'success' as const },
-    { label: 'Prévus', value: count('PLAN_TO_WATCH', 'PLAN_TO_READ'), color: 'info' as const },
+    { label: 'Planifiés', value: count('PLAN_TO_WATCH', 'PLAN_TO_READ'), color: 'info' as const },
     { label: 'En pause / abandonnés', value: count('ON_HOLD', 'DROPPED'), color: 'muted' as const },
   ].filter((segment) => segment.value > 0);
 }

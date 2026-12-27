@@ -9,12 +9,12 @@ import { Tw, alpha } from '@/constants/theme';
  * Rendu d'un bouton d'action de carte (E214) :
  * - `default` : le bleu sourd des actions répétées sur les cartes (fond `input`, texte et icône `foreground`, 44 dp de
  *   haut, `radius-lg`). Un « +1 » bleu plein par carte prenait toute la hiérarchie ;
- * - `secondary` : un bouton déjà discret (fond et bordure `input`) ;
- * - `quiet` : un état déjà renseigné (fond et bordure teintés de la couleur principale), comme « dans ma liste ».
+ * - `secondary` : un bouton déjà discret (fond et bordure `input`), ou un état déjà renseigné (« dans ma liste ») dont
+ *   seule l'icône porte la couleur (`leading`).
  *
  * Le bleu plein (`Tw.color.primary`) reste à l'action principale unique d'un écran ou d'un tiroir.
  */
-type CardActionVariant = 'default' | 'secondary' | 'quiet';
+type CardActionVariant = 'default' | 'secondary';
 
 interface ICardActionProps {
   /** Libellé affiché (« Ajouter », « Reprendre »…). Sans libellé, le bouton ne porte qu'une icône. */
@@ -23,6 +23,8 @@ interface ICardActionProps {
   detail?: string;
   /** Icône à gauche du libellé. */
   icon?: LucideIcon;
+  /** Icône déjà dessinée, à la place de `icon` : celle d'un statut garde sa couleur. */
+  leading?: React.ReactNode;
   /** Icône pleine (▶ de « Reprendre »). */
   iconFill?: boolean;
   onPress: () => void;
@@ -44,6 +46,7 @@ export function CardAction({
   label,
   detail,
   icon: Icon,
+  leading,
   iconFill = false,
   onPress,
   accessibilityLabel,
@@ -53,11 +56,10 @@ export function CardAction({
   numberOfLines,
   style,
 }: Readonly<ICardActionProps>) {
-  const quiet = variant === 'quiet';
   const outlined = variant !== 'default';
-  const background = quiet ? alpha(Tw.color.primary, 0.12) : variant === 'default' ? Tw.color.input : alpha(Tw.color.input, 0.3);
-  const border = quiet ? alpha(Tw.color.primary, 0.5) : Tw.color.input;
-  const tint = quiet ? Tw.color.primary : Tw.color.foreground;
+  const background = variant === 'default' ? Tw.color.input : alpha(Tw.color.input, 0.3);
+  const border = Tw.color.input;
+  const tint = Tw.color.foreground;
   // L'icône est un peu plus grande quand elle est seule dans le bouton.
   const iconSize = size === 'small' ? 14 : label ? 16 : 18;
 
@@ -89,6 +91,7 @@ export function CardAction({
         </>
       ) : (
         <>
+          {leading}
           {Icon ? <Icon size={iconSize} color={tint} fill={iconFill ? tint : 'transparent'} /> : null}
           {label ? (
             <Txt size={size === 'small' ? 'xs' : 'sm'} weight="semibold" color={tint} numberOfLines={numberOfLines}>

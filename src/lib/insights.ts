@@ -1,4 +1,5 @@
 import { AnimeFormatObj, MangaFormatObj, MediaSourceObj, type IListStatus } from '@actunime/types';
+import { STATE_COLOR } from './state-tone';
 
 export const WEEKDAY_FULL = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
 
@@ -34,13 +35,13 @@ export function labelFor(kind: 'format-anime' | 'format-manga' | 'source' | 'dec
 }
 
 export const STATUS_META: Record<IListStatus, { label: string; color: string }> = {
-  WATCHING: { label: 'En cours', color: '#3b82f6' },
-  READING: { label: 'En lecture', color: '#3b82f6' },
-  COMPLETED: { label: 'Terminé', color: '#10b981' },
-  ON_HOLD: { label: 'En pause', color: '#f59e0b' },
-  DROPPED: { label: 'Abandonné', color: '#ef4444' },
-  PLAN_TO_WATCH: { label: 'Prévu', color: '#8b5cf6' },
-  PLAN_TO_READ: { label: 'Prévu', color: '#8b5cf6' },
+  WATCHING: { label: 'En cours', color: STATE_COLOR.progress },
+  READING: { label: 'En lecture', color: STATE_COLOR.progress },
+  COMPLETED: { label: 'Terminé', color: STATE_COLOR.done },
+  ON_HOLD: { label: 'En pause', color: STATE_COLOR.waiting },
+  DROPPED: { label: 'Abandonné', color: STATE_COLOR.stopped },
+  PLAN_TO_WATCH: { label: 'Planifié', color: STATE_COLOR.planned },
+  PLAN_TO_READ: { label: 'Planifié', color: STATE_COLOR.planned },
 };
 
 export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;

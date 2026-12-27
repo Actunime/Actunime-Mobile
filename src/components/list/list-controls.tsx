@@ -7,6 +7,7 @@ import { Selected, Tw } from '@/constants/theme';
 import type { ListStatus } from '@/lib/api';
 import type { ListStatusFilter } from '@/lib/list-filter';
 import { STATUS_LABELS } from '@/lib/list-form';
+import { ActIcon } from '@/components/act-icon';
 import { ALL_STATUS_META, LIST_STATUS_META } from '@/lib/list-status';
 
 export type ViewMode = 'grid' | 'dense' | 'list' | 'rows';
@@ -65,18 +66,18 @@ export function ListStatusStrip({
   onChange: (value: ListStatusFilter) => void;
 }>) {
   const items = [
-    { key: 'ALL' as ListStatusFilter, label: 'Tous', Icon: ALL_STATUS_META.icon, color: ALL_STATUS_META.color },
+    { key: 'ALL' as ListStatusFilter, label: 'Tous', icon: ALL_STATUS_META.icon, color: ALL_STATUS_META.color },
     ...statuses.map((status) => ({
       key: status as ListStatusFilter,
       label: STATUS_LABELS[status],
-      Icon: LIST_STATUS_META[status].icon,
+      icon: LIST_STATUS_META[status].icon,
       color: LIST_STATUS_META[status].color,
     })),
   ];
 
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Catégorie de la liste" style={styles.strip}>
-      {items.map(({ key, label, Icon, color }) => {
+      {items.map(({ key, label, icon, color }) => {
         const selected = value === key;
         return (
           <Pressable
@@ -87,7 +88,7 @@ export function ListStatusStrip({
             onPress={() => onChange(key)}
             style={[styles.stripItem, selected && styles.stripItemActive]}
           >
-            <Icon size={14} color={selected ? color : Tw.color.mutedForeground} />
+            <ActIcon name={icon} size={15} color={color} />
             <Txt size="xs" weight="semibold" color={selected ? Selected.color : Tw.color.foreground}>
               {label}
             </Txt>
