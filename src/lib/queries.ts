@@ -1,8 +1,9 @@
 import type { IInsightRange } from '@actunime/types';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   api,
+  type IFriendsOfMedia,
   type IListEntry,
   type IListEntryFields,
   type EntityKind,
@@ -166,6 +167,34 @@ export function useToggleFavorite(targetId: string | undefined, targetType: 'Ani
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 }
+
+const BATCH = 100;
+const batches = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / BATCH) }, (_, i) => ids.slice(i * BATCH, (i + 1) * BATCH));
+
+/** Amis qui ont chaque œuvre, page de résultats par page : une page déjà lue n'est pas redemandée. */
+export const useFriendsByMedia = (pages: string[][]) =>
+  useQueries({
+    queries: pages.flatMap(batches).map((mediaIds) => ({
+      queryKey: ['media-friends', mediaIds],
+      queryFn: () => api.friendsByMedia(mediaIds),
+      staleTime: FIVE_MINUTES,
+      retry: false,
+    })),
+    combine: (results): Record<string, IFriendsOfMedia> => Object.assign({}, ...results.map((result) => result.data ?? {})),
+  });
+
+/** Nom des studios, par identifiant de société. */
+export const useStudioNames = (pages: string[][]) =>
+  useQueries({
+    queries: pages.flatMap(batches).map((ids) => ({
+      queryKey: ['company-names', ids],
+      queryFn: () => api.companyNames(ids),
+      staleTime: FIVE_MINUTES,
+      retry: false,
+    })),
+    combine: (results): Record<string, string> =>
+      Object.fromEntries(results.flatMap((result) => result.data ?? []).filter((company) => company.type === 'STUDIO').map((company) => [company.id, company.name])),
+  });
 
 /** Toute ma liste d'un type (comme `useMyList` du site) : filtres, tri et sections se font sur l'appareil. */
 export const useMyEntries = (mediaType: 'Anime' | 'Manga') =>

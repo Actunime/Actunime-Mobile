@@ -12,7 +12,7 @@ import { ListEntryBand } from '@/components/cards/list-entry-band';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw, alpha, Floating } from '@/constants/theme';
-import type { IFriendEntry, IListEntry, IMedia, MediaKind } from '@/lib/api';
+import type { IFriendEntry, IFriendsOfMedia, IListEntry, IMedia, MediaKind } from '@/lib/api';
 import { entryShortLabel } from '@/lib/list-form';
 import { LIST_STATUS_BAR, LIST_STATUS_META, formatDisplay } from '@/lib/list-status';
 import { cardOverride } from '@/lib/palette';
@@ -109,21 +109,27 @@ function FriendAvatar({ friend, size }: Readonly<{ friend: IFriendEntry; size: n
 }
 
 /**
- * Pastille d'amis d'une carte de ma liste (`FriendsPill`) : avatars et moyenne ; un appui ouvre, à la place du
+ * Pastille d'amis d'une carte (`FriendsPill`) : avatars et moyenne, avatars seuls en `compact` (affiche, ligne) ; un appui ouvre, à la place du
  * menu du site, un tiroir avec le statut et la note de chacun comparés aux miens.
  */
-export function FriendsPill({ entry, kind }: Readonly<{ entry: IListEntry; kind: MediaKind }>) {
+export function FriendsPill({
+  entry,
+  social,
+  kind,
+  compact,
+  max = 3,
+}: Readonly<{ entry?: IListEntry | null; /** Amis qui ont l'œuvre quand elle n'est pas dans ma liste. */ social?: IFriendsOfMedia; kind: MediaKind; compact?: boolean; max?: number }>) {
   const [open, setOpen] = useState(false);
-  const friends = entry.friends;
+  const friends = entry?.friends ?? social?.friends;
   if (!friends?.length) return null;
-  const summary = entry.friendsSummary;
+  const summary = entry?.friends ? entry.friendsSummary : social?.summary;
   const scores = friends.map((f) => f.score).filter((s): s is number => !!s);
   const total = Math.max(summary?.count ?? 0, friends.length);
   const average = summary ? summary.average : scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : undefined;
   const completed = summary?.completed ?? friends.filter((f) => f.status === 'COMPLETED').length;
-  const shown = friends.slice(0, 3);
+  const shown = friends.slice(0, max);
   const extra = total - shown.length;
-  const mine = entry.score && entry.score > 0 ? entry.score : undefined;
+  const mine = entry?.score && entry.score > 0 ? entry.score : undefined;
 
   return (
     <>
@@ -137,18 +143,18 @@ export function FriendsPill({ entry, kind }: Readonly<{ entry: IListEntry; kind:
         <View style={styles.avatars}>
           {shown.map((friend, index) => (
             <View key={friend.memberId} style={index > 0 && styles.avatarOverlap}>
-              <FriendAvatar friend={friend} size={24} />
+              <FriendAvatar friend={friend} size={compact ? 18 : 24} />
             </View>
           ))}
           {extra > 0 ? (
-            <View style={[styles.avatarOverlap, styles.extra]}>
+            <View style={[styles.avatarOverlap, styles.extra, compact && styles.extraCompact]}>
               <Txt size="10" weight="medium" color={Tw.color.mutedForeground}>
                 +{extra}
               </Txt>
             </View>
           ) : null}
         </View>
-        {average !== undefined ? (
+        {average !== undefined && !compact ? (
           <View style={styles.inline}>
             <Star size={12} color={Tw.color.amber400} fill={Tw.color.amber400} />
             <Txt size="xs" weight="medium" tabular color={alpha(Tw.color.foreground, 0.8)}>
@@ -162,20 +168,22 @@ export function FriendsPill({ entry, kind }: Readonly<{ entry: IListEntry; kind:
           <Txt size="11" weight="medium" upper tracking={0.5} color={Tw.color.mutedForeground}>
             Amis · {total}
           </Txt>
-          <View style={styles.meRow}>
-            <View style={styles.meBadge}>
-              <Txt size="10" weight="semibold" color={Tw.color.primaryForeground}>
-                Moi
+          {entry ? (
+            <View style={styles.meRow}>
+              <View style={styles.meBadge}>
+                <Txt size="10" weight="semibold" color={Tw.color.primaryForeground}>
+                  Moi
+                </Txt>
+              </View>
+              <Txt size="sm" weight="medium" style={styles.flex}>
+                Ma liste
+              </Txt>
+              <ListStatusBadge status={entry.status} />
+              <Txt size="sm" weight="semibold" tabular style={styles.friendScore}>
+                {mine ? `★ ${mine}` : '–'}
               </Txt>
             </View>
-            <Txt size="sm" weight="medium" style={styles.flex}>
-              Ma liste
-            </Txt>
-            <ListStatusBadge status={entry.status} />
-            <Txt size="sm" weight="semibold" tabular style={styles.friendScore}>
-              {mine ? `★ ${mine}` : '–'}
-            </Txt>
-          </View>
+          ) : null}
           {friends.map((friend) => {
             const done = kind === 'anime' ? friend.episodesWatched : friend.chaptersRead;
             const progress =
@@ -250,6 +258,8 @@ interface ICardBaseProps {
   media: IMedia;
   /** Mon entrée pour cette œuvre, s'il y en a une. */
   entry?: IListEntry | null;
+  /** Amis qui ont l'œuvre (résultat de recherche) ; à défaut, ceux joints à mon entrée. */
+  social?: IFriendsOfMedia;
   onPress?: () => void;
   /** Appui long : entre dans la sélection de Ma liste (E207). */
   onLongPress?: () => void;
@@ -259,7 +269,7 @@ interface ICardBaseProps {
  * Carte en grille (`AnimeCard` / `MangaCard` par défaut) : affiche 3:4 avec format et public en haut, ma progression en
  * bas, puis le titre et le statut de diffusion.
  */
-export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense }: Readonly<ICardBaseProps & { dense?: boolean }>) {
+export function MediaGridCard({ kind, media, entry, social, onPress, onLongPress, dense }: Readonly<ICardBaseProps & { dense?: boolean }>) {
   const palette = usePalette();
   const year = media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null;
   return (
@@ -267,7 +277,10 @@ export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense 
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.gridImage} />
         <PosterBadges kind={kind} media={media} />
-        {entry ? <ListPill entry={entry} kind={kind} total={totalOf(kind, media)} onPoster /> : null}
+        {entry ? <ListPill entry={entry} kind={kind} total={totalOf(kind, media)} onPoster foldWord={dense && !!(entry.friends ?? social?.friends)?.length} /> : null}
+        <View style={styles.friendsOnPoster}>
+          <FriendsPill entry={entry} social={social} kind={kind} compact max={dense && entry ? 1 : 2} />
+        </View>
       </View>
       <View style={dense ? styles.gridBodyDense : styles.gridBody}>
         <Txt size={dense ? 'xs' : 'sm'} weight="semibold" numberOfLines={2}>
@@ -284,6 +297,7 @@ export function MediaRowCard({
   kind,
   media,
   entry,
+  social,
   onPress,
   onLongPress,
   action,
@@ -310,7 +324,10 @@ export function MediaRowCard({
         <StatusLine media={media} extra={year} />
         {entry && pill ? <ListPill entry={entry} kind={kind} total={totalOf(kind, media)} /> : null}
       </View>
-      {action ? <View style={styles.rowAction}>{action}</View> : null}
+      <View style={styles.rowAction}>
+        {action}
+        <FriendsPill entry={entry} social={social} kind={kind} compact max={2} />
+      </View>
     </Pressable>
   );
 }
@@ -356,6 +373,8 @@ interface IDetailedCardProps extends ICardBaseProps {
   hideStatus?: boolean;
   /** Résultat de recherche : une ligne « Série · 12 ép. · 2026 », les genres sur une ligne et l'action (E208). */
   result?: boolean;
+  /** Résultat de recherche : nom du studio. */
+  studio?: string;
   /** Genres déjà résolus (noms). */
   genres?: { id: string | number; name: string }[];
   /** Ma liste : la carte entière ouvre le tiroir et ne garde que la gestion (titre, format, progression, statut). */
@@ -378,6 +397,8 @@ export function MediaDetailedCard({
   kind,
   media,
   entry,
+  social,
+  studio,
   onPress,
   onLongPress,
   genres,
@@ -421,12 +442,12 @@ export function MediaDetailedCard({
           <Txt size="base" weight="semibold" numberOfLines={2} leading={1.375} style={styles.flex}>
             {mediaTitle(media)}
           </Txt>
-          {entry ? <FriendsPill entry={entry} kind={kind} /> : null}
+          <FriendsPill entry={entry} social={social} kind={kind} />
         </View>
         {result ? (
           <>
             <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
-              {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null].filter(Boolean).join(' · ')}
+              {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null, studio].filter(Boolean).join(' · ')}
             </Txt>
             <StatusLine media={media} extra={media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null} />
             {(genres ?? []).length > 0 ? (
@@ -567,7 +588,8 @@ const styles = StyleSheet.create({
   rowImage: { width: 48, height: 64, borderRadius: Tw.radius.lg },
   rowBody: { flex: 1, minWidth: 0, gap: 2 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowAction: { justifyContent: 'center' },
+  rowAction: { justifyContent: 'center', alignItems: 'flex-end', gap: 10 },
+  friendsOnPoster: { position: 'absolute', right: 4, bottom: 4 },
   // Détaillée
   detailedCard: { ...Floating, overflow: 'hidden' },
   detailed: { flexDirection: 'row', gap: 12, padding: 12 },
@@ -588,6 +610,7 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: Tw.color.input, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarDot: { position: 'absolute', right: 0, bottom: 0, width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: Tw.color.card },
   extra: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.muted, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Tw.color.card },
+  extraCompact: { width: 22, height: 22, borderRadius: 11 },
   listButton: { alignSelf: 'flex-start' },
   friendsSheet: { paddingTop: 8, paddingBottom: 16, gap: 4 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.md, backgroundColor: alpha(Tw.color.accent, 0.4), paddingHorizontal: 4, paddingVertical: 6 },

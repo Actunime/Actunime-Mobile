@@ -12,6 +12,7 @@ import type {
   IListEntryVisibility,
   IListStatisticsResponse,
   IListStatus,
+  IFriendsByMedia,
   IListEntryFriend,
   IManga,
   IMediaFollowerEntry as ILibMediaFollowerEntry,
@@ -101,6 +102,7 @@ export type ISearchMedia = IMedia;
 export type IGenre = ILibMetadata;
 export type IPendingProposal = IProposal;
 export type IFriendEntry = IListEntryFriend;
+export type IFriendsOfMedia = IFriendsByMedia[string];
 export type IMediaFollowerEntry = ILibMediaFollowerEntry;
 export type IMemberProfile = ILibMemberPublicProfile['member'];
 export type IListStats = ILibMemberDetailStats['animeListStats'];
@@ -743,6 +745,16 @@ export const api = {
 
   async sendReport(request: IReportCreateBody) {
     return body(await client().reports.create(request));
+  },
+
+  /** Ce que mes amis ont mis sur ces œuvres, dans ma liste ou non (100 au plus). */
+  async friendsByMedia(mediaIds: string[]) {
+    return body(await client().lists.friendsByMedia({ mediaIds }));
+  },
+
+  /** Noms et types de plusieurs sociétés (100 au plus). */
+  async companyNames(ids: string[]) {
+    return body(await client().companies.names({ ids }));
   },
 
   /** Où en est l'amitié entre moi et un membre (aucune, demande reçue ou envoyée, amis, bloqué). */

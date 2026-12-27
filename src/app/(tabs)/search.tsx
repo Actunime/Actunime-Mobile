@@ -23,7 +23,7 @@ import { useViewMode } from '@/hooks/use-view-mode';
 import { mediaId, type IListEntry, type IMedia, type MediaKind } from '@/lib/api';
 import { SEARCH_TYPES, isSearchType, type SearchType } from '@/lib/search-types';
 import { DEFAULT_SEARCH_SORT, SEARCH_SORT_FIELDS, SEARCH_SORT_LABELS, type IListQuery, type IListSort } from '@/lib/list-filter';
-import { useCatalogSearch, useMetadataNames, useMyEntries, useSeasonAnimes, useTrending } from '@/lib/queries';
+import { useCatalogSearch, useFriendsByMedia, useStudioNames, useMetadataNames, useMyEntries, useSeasonAnimes, useTrending } from '@/lib/queries';
 import { MediaDetail } from '../media/[kind]/[id]';
 
 /**
@@ -94,6 +94,12 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
     return (media: IMedia) => byMedia.get(mediaId(media)) ?? null;
   }, [mine.data]);
 
+  const pages = useMemo(() => (trending ? [trend.data ?? []] : (search.data?.pages.map((page) => page.results) ?? [])), [trending, trend.data, search.data]);
+  const friends = useFriendsByMedia(useMemo(() => pages.map((page) => page.map(mediaId)), [pages]));
+  const studios = useStudioNames(
+    useMemo(() => (kind === 'anime' && viewMode === 'list' ? pages.map((page) => [...new Set(page.flatMap((m) => (m.companies ?? []).map((c) => c.id)))]) : []), [kind, viewMode, pages]),
+  );
+
   const genreIds = useMemo(() => results.flatMap((m) => m.genres ?? []), [results]);
   const genres = useMetadataNames(genreIds);
   const genresOf = (media?: IMedia | null) =>
@@ -117,18 +123,21 @@ function MediaSearch({ kind }: Readonly<{ kind: MediaKind }>) {
   const renderCard = (media: IMedia) => {
     const id = mediaId(media);
     const entry = entryOf(media);
+    const social = friends[id];
     const open = () => (twoPane ? setSelectedId(id) : openMedia(kind, id));
     const manage = () => setManageId(id);
     const action = <CardListButton entry={entry} onPress={manage} />;
     if (viewMode === 'grid' || viewMode === 'dense') {
-      return <MediaGridCard kind={kind} media={media} entry={entry} onPress={open} dense={viewMode === 'dense'} />;
+      return <MediaGridCard kind={kind} media={media} entry={entry} social={social} onPress={open} dense={viewMode === 'dense'} />;
     }
-    if (viewMode === 'rows') return <MediaRowCard kind={kind} media={media} entry={entry} onPress={open} action={action} />;
+    if (viewMode === 'rows') return <MediaRowCard kind={kind} media={media} entry={entry} social={social} onPress={open} action={action} />;
     return (
       <MediaDetailedCard
         kind={kind}
         media={media}
         entry={entry}
+        social={social}
+        studio={(media.companies ?? []).map((company) => studios[company.id]).find(Boolean)}
         onPress={open}
         genres={genresOf(media)}
         result
