@@ -290,7 +290,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const goSection = (section?: string) => {
     const y = section ? offsets.current[section] : 0;
     if (y === undefined) return;
-    scroll.current?.scrollTo({ y: section ? Math.max(0, (offsets.current.grid ?? 0) + y - 8) : 0, animated: true });
+    scroll.current?.scrollTo({ y: section ? Math.max(0, (offsets.current.grid ?? 0) + y - insets.top - 8) : 0, animated: true });
   };
   const at = (key: string) => (y: number) => {
     offsets.current[key] = y;
