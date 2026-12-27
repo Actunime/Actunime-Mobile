@@ -7,4 +7,5 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 
 ## Améliorations
 
-- Sur les fiches, la bande-annonce est maintenant juste sous le synopsis.
+- Dans « Amis », on voit enfin ce qui s'est passé : « Anime terminé », « Chapitres 17 et 18 lus », avec une barre de progression.
+- Un bouton « Ajouter » met directement dans ta liste ce que regardent tes amis.
