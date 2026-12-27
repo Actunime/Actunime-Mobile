@@ -1,18 +1,15 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
 import { Activity, BarChart3 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ActivityCard } from '@/components/activity/activity-card';
 import { Button } from '@/components/button';
 import { SectionCard } from '@/components/media/detail-parts';
 import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
-import { parseDescribe } from '@/lib/activity-describe';
-import { timeAgo } from '@/lib/notifications';
-import { signatureNameColor } from '@/lib/signature';
 import { STATE_COLOR } from '@/lib/state-tone';
 
 interface ISectionProps {
@@ -114,24 +111,7 @@ export function MediaActivitiesSection({ kind, id, onLayout }: Readonly<ISection
       ) : (
         <View style={styles.stack}>
           {items.map((activity) => (
-            <View key={activity.id} style={styles.item}>
-              <Txt size="sm">
-                {parseDescribe(activity.describe || activity.action).map((segment, index) =>
-                  segment.route ? (
-                    <Txt key={index} size="sm" weight="semibold" color={Tw.color.primary} accessibilityRole="link" onPress={() => router.push(segment.route as Href)}>
-                      {segment.text}
-                    </Txt>
-                  ) : (
-                    segment.text
-                  ),
-                )}
-              </Txt>
-              <Txt size="xs" color={Tw.color.mutedForeground}>
-                {activity.author?.displayName ? <Txt size="xs" weight="semibold" color={signatureNameColor(activity.author.signature) ?? Tw.color.mutedForeground}>{activity.author.displayName}</Txt> : null}
-                {activity.author?.displayName ? ' · ' : ''}
-                {timeAgo(activity.createdAt)}
-              </Txt>
-            </View>
+            <ActivityCard key={activity.id} activity={activity} onOwnPage />
           ))}
           {activities.hasNextPage ? (
             <Button label={activities.isFetchingNextPage ? 'Chargement…' : 'Voir plus'} variant="outline" disabled={activities.isFetchingNextPage} onPress={() => void activities.fetchNextPage()} />
@@ -151,5 +131,4 @@ const styles = StyleSheet.create({
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: Tw.color.muted, overflow: 'hidden' },
   barFill: { height: 8, borderRadius: 4 },
   barCount: { width: 32, textAlign: 'right' },
-  item: { gap: 3, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Tw.color.border },
 });

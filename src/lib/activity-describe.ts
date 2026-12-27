@@ -15,6 +15,9 @@ const ROUTES: Record<string, (id: string) => string> = {
   Track: (id) => `/track/${id}`,
 };
 
+/** Écran de l'app d'un objet cité, s'il en a un. */
+export const entityRoute = (type: string, id: string): string | undefined => ROUTES[type]?.(id);
+
 /** Découpe le format `[nom](Type:id)` de l'API, comme le site (`ui/src/lib/activity-describe.ts`), pour tous les types. */
 export function parseDescribe(text: string): IDescribeSegment[] {
   const segments: IDescribeSegment[] = [];

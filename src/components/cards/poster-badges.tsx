@@ -65,11 +65,16 @@ export function PosterBadges({ kind, media, relation }: Readonly<{ kind: MediaKi
 }
 
 /** Pastille de ma progression, en bas à gauche de l'affiche ou dans une ligne. */
-export function ListPill({ entry, kind, total, onPoster, foldWord }: Readonly<{ entry: IListEntry; kind: MediaKind; total?: number; onPoster?: boolean; /** Place comptée : un statut sans chiffre se replie en icône. */ foldWord?: boolean }>) {
+export function ListPill({ entry, kind, total, onPoster, foldWord, markMine }: Readonly<{ entry: IListEntry; kind: MediaKind; total?: number; onPoster?: boolean; /** Place comptée : un statut sans chiffre se replie en icône. */ foldWord?: boolean; /** À côté de la progression d'un autre membre : « Toi » devant la mienne. */ markMine?: boolean }>) {
   const meta = LIST_STATUS_META[entry.status];
   const text = pillText(entry, kind, total);
   return (
     <View style={[styles.pill, onPoster && styles.pillOnPoster]} accessible accessibilityLabel={`Ma liste : ${meta.short}, ${text}`}>
+      {markMine ? (
+        <Txt size="11" weight="semibold" color="#fff">
+          Toi
+        </Txt>
+      ) : null}
       <ActIcon name={meta.icon} size={15} color={meta.color} />
       {foldWord && text === meta.short ? null : (
         <Txt size="11" weight="semibold" tabular color="#fff" numberOfLines={1}>

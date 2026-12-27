@@ -4,6 +4,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { ActivityFeed } from '@/components/activity/activity-feed';
 import { Button } from '@/components/button';
 import { StateBadge } from '@/components/cards/poster-badges';
 import { CardAction } from '@/components/cards/card-action';
@@ -25,7 +26,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Txt } from '@/components/tw';
 import { Colors, Floating, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { parseDescribe } from '@/lib/activity-describe';
 import { api, mediaId, type IListEntry } from '@/lib/api';
 import { isDisplayableEntry } from '@/lib/entry-media';
 import { kindOf, mediaTitle } from '@/lib/media';
@@ -217,6 +217,7 @@ export default function SuiviScreen() {
   const reading = useAllMyList('Manga', 'READING');
   const animeList = useMyEntries('Anime');
   const mangaList = useMyEntries('Manga');
+  const myEntries = useMemo(() => [...(animeList.data ?? []), ...(mangaList.data ?? [])], [animeList.data, mangaList.data]);
   const totals = useMemo(() => listTotals([...(animeList.data ?? []), ...(mangaList.data ?? [])]), [animeList.data, mangaList.data]);
 
   const now = useMemo(() => new Date(), [watching.dataUpdatedAt, reading.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -422,25 +423,7 @@ export default function SuiviScreen() {
                         ))}
                       </View>
                     ) : null}
-                    {(feed.data?.results ?? []).slice(0, 5).map((activity) => (
-                      <View key={activity.id} style={styles.activity}>
-                        <Txt size="sm">
-                          {activity.author?.displayName ? <Txt size="sm" weight="semibold">{activity.author.displayName} </Txt> : null}
-                          {parseDescribe(activity.describe || activity.action).map((segment, index) =>
-                            segment.route ? (
-                              <Txt key={index} size="sm" weight="semibold" color={Colors.primary} accessibilityRole="link" onPress={() => router.push(segment.route as Href)}>
-                                {segment.text}
-                              </Txt>
-                            ) : (
-                              segment.text
-                            ),
-                          )}
-                        </Txt>
-                        <Txt size="xs" color={Tw.color.mutedForeground}>
-                          {timeAgo(activity.createdAt)}
-                        </Txt>
-                      </View>
-                    ))}
+                    <ActivityFeed activities={(feed.data?.results ?? []).slice(0, 5)} entries={myEntries} />
                   </Section>
                 ) : null}
               </View>
@@ -483,7 +466,6 @@ const styles = StyleSheet.create({
   invite: { ...Floating, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.medium },
   online: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   onlineItem: { width: 56, alignItems: 'center', gap: 4 },
-  activity: { gap: 2, paddingVertical: Spacing.one },
   carousel: { gap: Spacing.three, paddingHorizontal: Spacing.three },
 });
 
