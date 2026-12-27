@@ -64,8 +64,8 @@ const styles = StyleSheet.create({
   destructive: { backgroundColor: Colors.destructive },
   withReason: { gap: Spacing.one },
   reason: { textAlign: 'center' },
-  /** Sans `flexShrink`, Android mesurait parfois le libellé trop étroit (« Se » pour « Se déconnecter »). */
-  label: { flexShrink: 1, textAlign: 'center' },
+  /** Toute la largeur du bouton : mesuré au plus juste, Android coupait parfois le libellé (« Ajouter un » pour « Ajouter un doubleur »). */
+  label: { alignSelf: 'stretch', textAlign: 'center' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.8 },
 });
