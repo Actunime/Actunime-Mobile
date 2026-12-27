@@ -3,10 +3,11 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ChevronDown, Play, Star } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { ActIcon } from '@/components/act-icon';
 import { CardAction } from '@/components/cards/card-action';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
-import { Tw, alpha, lighten } from '@/constants/theme';
+import { Tw, alpha } from '@/constants/theme';
 import type { IListEntry, MediaKind } from '@/lib/api';
 import { bandState, bumpProgress } from '@/lib/list-filter';
 import { LIST_STATUS_BAR, LIST_STATUS_META } from '@/lib/list-status';
@@ -37,7 +38,6 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
   const state = bandState(entry, kind, total, available);
   const unit = kind === 'anime' ? 'Ép.' : 'Ch.';
   const meta = LIST_STATUS_META[entry.status];
-  const StatusIcon = meta.icon;
   const activeStatus = kind === 'anime' ? 'WATCHING' : 'READING';
   const tone =
     state.availableTone === 'warning' ? Tw.color.warning : state.availableTone === 'success' ? Tw.color.success : Tw.color.mutedForeground;
@@ -100,10 +100,10 @@ export function ListEntryBand({ entry, kind, total, available, onChange, onEdit,
             </Chip>
           ) : null}
           {/* Pastille de statut à fond neutre (E214) : « bleu sur bleu » pour « En cours ». Seule l'icône garde la
-              couleur du statut, éclaircie pour rester lisible sur le fond de la pastille de note. */}
+              couleur du statut. */}
           {hideStatus ? null : (
           <Chip {...chipProps} accessibilityLabel={`Statut : ${meta.short}`} style={styles.chip}>
-            <StatusIcon size={14} color={lighten(meta.color, 0.35)} />
+            <ActIcon name={meta.icon} size={15} color={meta.color} />
             <Txt size="xs" weight="semibold" color={Tw.color.foreground}>
               {meta.short}
             </Txt>

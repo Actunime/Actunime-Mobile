@@ -11,6 +11,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Fonts, Selected, Tw, alpha } from '@/constants/theme';
 import type { IListEntry, ListVisibility, MediaKind } from '@/lib/api';
 import { ANIME_STATUSES, MANGA_STATUSES, VISIBILITY_LABELS, formatFrenchDate } from '@/lib/list-form';
+import { ActIcon } from '@/components/act-icon';
 import { LIST_STATUS_META } from '@/lib/list-status';
 import type { IEntryPatch } from '@/lib/queries';
 
@@ -201,7 +202,6 @@ export function ListEntrySheet({
             <View style={styles.statusGrid}>
               {statuses.map((value) => {
                 const meta = LIST_STATUS_META[value];
-                const Icon = meta.icon;
                 const active = entry.status === value;
                 return (
                   // Statut choisi : actif neutre `Selected`, seule l'icône garde la couleur du statut (PO, 2026-12-14).
@@ -212,7 +212,7 @@ export function ListEntrySheet({
                     onPress={() => onChange({ status: value })}
                     style={[styles.statusCell, active && { borderColor: Selected.borderColor, backgroundColor: Selected.backgroundColor }]}
                   >
-                    <Icon size={18} color={active ? meta.color : Tw.color.mutedForeground} />
+                    <ActIcon name={meta.icon} size={20} color={active ? meta.color : Tw.color.mutedForeground} />
                     <Txt size="11" weight={active ? 'semibold' : 'normal'} color={active ? Selected.color : Tw.color.mutedForeground} style={{ fontSize: 11.5 }}>
                       {meta.short}
                     </Txt>
@@ -410,10 +410,9 @@ export function ListEntrySheet({
             <View style={styles.statusGrid}>
               {statuses.map((value) => {
                 const meta = LIST_STATUS_META[value];
-                const Icon = meta.icon;
                 return (
                   <Pressable key={value} accessibilityRole="button" accessibilityLabel={`Ajouter à ma liste : ${meta.short}`} onPress={() => onChange({ status: value })} style={styles.statusCell}>
-                    <Icon size={18} color={Tw.color.mutedForeground} />
+                    <ActIcon name={meta.icon} size={20} color={Tw.color.mutedForeground} />
                     <Txt size="11" color={Tw.color.mutedForeground} style={{ fontSize: 11.5 }}>
                       {meta.short}
                     </Txt>

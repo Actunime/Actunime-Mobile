@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatLabel, formatLongDate, formatStartDate, formatYear, linkLabel, newsCover, youtubeId, statusTone, mediaTitle, progressLabel, totalOf } from './media';
+import { formatLabel, formatLongDate, formatStartDate, formatYear, linkLabel, newsCover, youtubeId, mediaTitle, progressLabel, totalOf } from './media';
 
 describe('media', () => {
   it('affiche le titre original puis le titre normal', () => {
@@ -49,12 +49,6 @@ describe('media', () => {
     expect(linkLabel({ url: 'https://x.com/a', name: 'Twitter' })).toBe('X (Twitter)');
     expect(linkLabel({ url: 'https://www.crunchyroll.com/x', name: 'Crunchyroll' })).toBe('Crunchyroll');
     expect(linkLabel({ url: 'https://www.exemple.fr/page' })).toBe('exemple.fr');
-  });
-
-  it('teinte le statut de l’œuvre', () => {
-    expect(statusTone('AIRING')).toBe('success');
-    expect(statusTone('SOON')).toBe('warning');
-    expect(statusTone('ENDED')).toBe('neutral');
   });
 
   it('formate une date longue en français', () => {

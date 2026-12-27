@@ -69,14 +69,6 @@ export function linkLabel(link: { url: string; name?: string }): string {
   return LINK_LABELS[name.toLowerCase()] ?? name;
 }
 
-/** Couleur de la pastille de statut de l'œuvre : en cours en vert, bientôt en orange, terminé neutre. */
-export function statusTone(status?: string): 'success' | 'warning' | 'destructive' | 'neutral' {
-  if (status === 'AIRING') return 'success';
-  if (status === 'SOON' || status === 'PAUSED' || status === 'POSTONED') return 'warning';
-  if (status === 'STOPPED') return 'destructive';
-  return 'neutral';
-}
-
 /** Date longue en français (« 16 janvier 2026 »), ou `null` si absente ou invalide. */
 /** Les dates de l'API arrivent en texte ISO ; les types partagés admettent aussi `Date`. */
 export function formatLongDate(value?: string | Date | null): string | null {

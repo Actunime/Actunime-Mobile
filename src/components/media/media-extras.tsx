@@ -13,6 +13,7 @@ import { api, type MediaKind } from '@/lib/api';
 import { parseDescribe } from '@/lib/activity-describe';
 import { timeAgo } from '@/lib/notifications';
 import { signatureNameColor } from '@/lib/signature';
+import { STATE_COLOR } from '@/lib/state-tone';
 
 interface ISectionProps {
   kind: MediaKind;
@@ -21,11 +22,11 @@ interface ISectionProps {
 }
 
 const LIST_ROWS = [
-  { key: 'watching', label: 'En cours', color: '#3b82f6' },
-  { key: 'completed', label: 'Terminé', color: '#10b981' },
-  { key: 'onHold', label: 'En pause', color: '#f59e0b' },
-  { key: 'dropped', label: 'Abandonné', color: '#ef4444' },
-  { key: 'planToWatch', label: 'Prévu', color: '#8b5cf6' },
+  { key: 'watching', label: 'En cours', color: STATE_COLOR.progress },
+  { key: 'completed', label: 'Terminé', color: STATE_COLOR.done },
+  { key: 'onHold', label: 'En pause', color: STATE_COLOR.waiting },
+  { key: 'dropped', label: 'Abandonné', color: STATE_COLOR.stopped },
+  { key: 'planToWatch', label: 'Planifié', color: STATE_COLOR.planned },
 ] as const;
 
 /** Statistiques de la fiche : combien de membres l'ont, répartition par statut, note moyenne, favoris. */

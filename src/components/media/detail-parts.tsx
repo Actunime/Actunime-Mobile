@@ -6,12 +6,13 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Pressable } from '@/components/tap';
+import { PosterBadges, StatusLine } from '@/components/cards/poster-badges';
 import { CardImage } from '@/components/cards/media-cards';
 import { usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
 import { Tw, alpha, Floating } from '@/constants/theme';
-import type { INewsArticle, MediaKind } from '@/lib/api';
-import { NEWS_TYPE_LABELS, newsCover } from '@/lib/media';
+import type { IMedia, INewsArticle, MediaKind } from '@/lib/api';
+import { NEWS_TYPE_LABELS, formatYear, newsCover } from '@/lib/media';
 import { cardOverride } from '@/lib/palette';
 
 /** Bloc de section de la fiche (`SectionCard` : `Card` `bg-card py-4`, en-tête `px-4` avec icône et compteur). */
@@ -147,17 +148,6 @@ export function Pill({
 /** Pastilles de genres, thèmes, démographies (`bg-primary/10 border-primary/30 text-primary`). */
 export const PRIMARY_PILL = { color: Tw.color.primary, background: alpha(Tw.color.primary, 0.1), border: alpha(Tw.color.primary, 0.3) };
 
-/** Couleurs de la pastille de diffusion de l'en-tête de fiche (`statusColor` de la route du site). */
-export const STATUS_PILL: Record<string, { color: string; background: string; border: string }> = {
-  AIRING: { color: Tw.color.green400, background: alpha(Tw.color.green500, 0.15), border: alpha(Tw.color.green500, 0.3) },
-  ENDED: { color: Tw.color.gray400, background: alpha(Tw.color.gray500, 0.15), border: alpha(Tw.color.gray500, 0.3) },
-  SOON: { color: Tw.color.primary, background: alpha(Tw.color.primary, 0.15), border: alpha(Tw.color.primary, 0.3) },
-  PAUSED: { color: Tw.color.yellow400, background: alpha(Tw.color.yellow500, 0.15), border: alpha(Tw.color.yellow500, 0.3) },
-  STOPPED: { color: Tw.color.red400, background: alpha(Tw.color.red500, 0.15), border: alpha(Tw.color.red500, 0.3) },
-  POSTONED: { color: Tw.color.orange400, background: alpha(Tw.color.orange500, 0.15), border: alpha(Tw.color.orange500, 0.3) },
-  UNKNOWN: { color: Tw.color.gray400, background: alpha(Tw.color.gray500, 0.15), border: alpha(Tw.color.gray500, 0.3) },
-};
-
 export interface ICarouselItem {
   id: string;
   title: string;
@@ -165,6 +155,8 @@ export interface ICarouselItem {
   imageUrl?: string | null;
   /** Bandeau sur l'image (`bottomLabel` des cartes de relations : « Suite », « Saison 2 · Préquelle »). */
   overlay?: string;
+  /** Œuvre liée : badge « Suite » en haut de l'affiche, statut et année sous le titre, comme sur le site. */
+  related?: { kind: MediaKind; media: IMedia; relation: string };
   onPress?: () => void;
 }
 
@@ -197,6 +189,7 @@ export function CardCarousel({
             ) : (
               <CardImage kind={kind} icon={placeholder} style={imageStyle} />
             )}
+            {item.related ? <PosterBadges {...item.related} /> : null}
             {item.overlay ? (
               <View style={styles.overlay}>
                 <Txt size="11" weight="medium" color="#fff" numberOfLines={1} style={styles.center}>
@@ -209,6 +202,7 @@ export function CardCarousel({
             <Txt size="sm" weight="semibold" numberOfLines={2}>
               {item.title}
             </Txt>
+            {item.related ? <StatusLine small media={item.related.media} extra={formatYear(item.related.media)} /> : null}
             {item.subtitle ? (
               <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
                 {item.subtitle}

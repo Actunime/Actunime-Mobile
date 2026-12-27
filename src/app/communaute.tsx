@@ -5,6 +5,7 @@ import { router, type Href } from 'expo-router';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ActIcon } from '@/components/act-icon';
 import { CardAction } from '@/components/cards/card-action';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { openMedia } from '@/components/media-row';
@@ -19,6 +20,7 @@ import { Tw } from '@/constants/theme';
 import { api, type IListEntry } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { entryShortLabel } from '@/lib/list-form';
+import { LIST_STATUS_META } from '@/lib/list-status';
 import { useMedia } from '@/lib/queries';
 
 type Period = '7d' | '30d' | 'season';
@@ -45,9 +47,12 @@ function AddOrStatus({ item, onAdd }: Readonly<{ item: IMediaLine; onAdd: (item:
   const entry = mine.get(item.mediaId);
   if (entry) {
     return (
-      <Txt size="xs" weight="medium" color={Tw.color.primary} numberOfLines={1} style={styles.status}>
-        {entryShortLabel(entry)}
-      </Txt>
+      <View style={styles.status}>
+        <ActIcon name={LIST_STATUS_META[entry.status].icon} color={LIST_STATUS_META[entry.status].color} />
+        <Txt size="xs" weight="medium" numberOfLines={1}>
+          {entryShortLabel(entry)}
+        </Txt>
+      </View>
     );
   }
   return (
@@ -200,7 +205,7 @@ const styles = StyleSheet.create({
   // Un filet entre deux lignes : chaque œuvre se distingue de la suivante.
   lineSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Tw.color.border },
   right: { alignItems: 'flex-end', maxWidth: 130 },
-  status: { textAlign: 'right' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rank: { width: 20, textAlign: 'center' },
   thumb: { width: 36, height: 50, borderRadius: Tw.radius.md, overflow: 'hidden', backgroundColor: Tw.color.muted },
 });

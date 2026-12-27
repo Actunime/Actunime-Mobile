@@ -1,6 +1,7 @@
+import { ActIcon } from '@/components/act-icon';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { Sparkles, Users } from 'lucide-react-native';
+import { Users } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { openMedia } from '@/components/media-row';
@@ -13,7 +14,7 @@ import { Tw } from '@/constants/theme';
 import { useAffinity, useMemberFriends } from '@/lib/queries';
 
 /**
- * Bloc Social d'un profil (`ProfileSocial` du site) : compatibilité avec moi (score, œuvres en commun) et amis du
+ * Bloc Social d'un profil (`ProfileSocial` du site) : goûts en commun avec moi (score, œuvres en commun) et amis du
  * membre. Rien n'est affiché quand il n'y a ni affinité ni ami à montrer.
  */
 export function ProfileSocial({ memberId, isOwner, signedIn, friendsVisible }: Readonly<{ memberId: string; isOwner: boolean; signedIn: boolean; friendsVisible: boolean }>) {
@@ -30,9 +31,9 @@ export function ProfileSocial({ memberId, isOwner, signedIn, friendsVisible }: R
         {hasAffinity && affinity ? (
           <View style={styles.stack}>
             <View style={styles.row}>
-              <Sparkles size={16} color={Tw.color.primary} />
-              <Txt size="sm" weight="semibold" color={Tw.color.primary}>
-                {affinity.score} % compatible avec toi
+              <ActIcon name="gouts" gradient="tastes" size={18} />
+              <Txt size="sm" weight="semibold">
+                {affinity.score} % de goûts en commun
               </Txt>
             </View>
             <Txt size="xs" color={Tw.color.mutedForeground}>

@@ -5,8 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Segmented } from '@/components/segmented';
+import { StateBadge } from '@/components/cards/poster-badges';
+import { STATE_COLOR } from '@/lib/state-tone';
 import { CardAction } from '@/components/cards/card-action';
-import { CardCarousel, Pill, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
+import { CardCarousel, SectionCard, type ICarouselItem } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
 import { Screen } from '@/components/screen';
 import { SectionGrid } from '@/components/media/detail-parts';
@@ -126,14 +128,14 @@ function OccurrenceRow({ occurrence, entry, now }: Readonly<{ occurrence: IAgend
         </Txt>
         {occurrence.provisional ? (
           <View style={styles.pills}>
-            <Pill label="Prévisionnel" color={Tw.color.yellow400} background={alpha(Tw.color.yellow500, 0.15)} border={alpha(Tw.color.yellow500, 0.3)} />
+            <StateBadge state={{ tone: 'waiting', icon: 'attente', label: 'Prévisionnel' }} />
           </View>
         ) : null}
       </View>
       {watched ? (
-        <Txt size="xs" weight="semibold" color={Tw.color.green400} style={styles.state}>
-          Vu ✓
-        </Txt>
+        <View style={styles.state}>
+          <StateBadge state={{ tone: 'done', icon: 'check', label: 'Vu' }} />
+        </View>
       ) : canPlus ? (
         <CardAction
           accessibilityLabel={`Marquer l'épisode ${occurrence.episode} comme vu`}
@@ -361,7 +363,7 @@ const styles = StyleSheet.create({
   navLabel: { flex: 1, minHeight: 44, justifyContent: 'center' },
   day: { gap: 8 },
   occurrence: { flexDirection: 'row', gap: 12, padding: 8, minHeight: 72, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card, borderWidth: 1, borderColor: 'transparent' },
-  occurrenceMine: { borderColor: alpha(Tw.color.green500, 0.5) },
+  occurrenceMine: { borderColor: alpha(STATE_COLOR.done, 0.5) },
   time: { width: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
   state: { alignSelf: 'center' },
   // « +1 » de l'agenda (E214) : action de carte (bleu sourd, 44 dp), centrée dans la ligne de sortie.

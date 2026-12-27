@@ -21,16 +21,17 @@ import { formatDuration, formatPercent } from '@/lib/insights';
 import { useFriendsBoard, useMemberCompare, useMemberStats } from '@/lib/queries';
 import { SOON_OPACITY, showSoon } from '@/lib/soon';
 import type { IMemberCompareSide, IMemberFriendsBoardRow, IMemberInsightSummary } from '@actunime/types';
+import { KIND_COLOR, STATE_COLOR } from '@/lib/state-tone';
 
 const nf = new Intl.NumberFormat('fr-FR');
 
 /** Types de favoris et leur couleur, dans l'ordre du site (`FAVORITE_TYPES`). */
 const FAVORITE_TYPES = [
-  { key: 'Anime', label: 'Animes', color: '#3b82f6' },
-  { key: 'Manga', label: 'Mangas', color: '#10b981' },
-  { key: 'Character', label: 'Personnages', color: '#f59e0b' },
-  { key: 'Person', label: 'Personnes', color: '#ef4444' },
-  { key: 'Company', label: 'Sociétés', color: '#8b5cf6' },
+  { key: 'Anime', label: 'Animes', color: KIND_COLOR.anime },
+  { key: 'Manga', label: 'Mangas', color: KIND_COLOR.manga },
+  { key: 'Character', label: 'Personnages', color: '#b79af0' },
+  { key: 'Person', label: 'Personnes', color: '#5db4e0' },
+  { key: 'Company', label: 'Sociétés', color: '#c9b878' },
   { key: 'Track', label: 'Musiques', color: '#ec4899' },
 ] as const;
 
@@ -177,7 +178,7 @@ function CompareWithMe({ username, inBoard = false }: Readonly<{ username: strin
             </Txt>
             <Avatar name={targetName} url={target.avatarUrl} size={36} />
           </View>
-          <RingGauge value={affinity.score} label="d'affinité" />
+          <RingGauge value={affinity.score} label="de goûts en commun" />
           <Txt size="sm" color={Tw.color.mutedForeground} style={styles.centered}>
             {affinity.commonCount > 0 ? `${affinity.commonCount} œuvre${affinity.commonCount > 1 ? 's' : ''} en commun` : 'Aucune œuvre en commun'}
           </Txt>
@@ -283,7 +284,7 @@ function FriendsBoard() {
     return (
       <SectionCard icon={UserPlus} title="Toi et tes amis">
         <Txt size="sm" color={Tw.color.mutedForeground}>
-          Ajoute des amis pour comparer tes listes avec les leurs : temps passé, notes, affinité…
+          Ajoute des amis pour comparer tes listes avec les leurs : temps passé, notes, goûts en commun…
         </Txt>
       </SectionCard>
     );
@@ -293,7 +294,7 @@ function FriendsBoard() {
     ...(kind === 'anime' ? [{ key: 'time' as const, label: 'Temps passé' }] : []),
     { key: 'units', label: kind === 'anime' ? 'Épisodes vus' : 'Chapitres lus' },
     { key: 'score', label: 'Note moyenne' },
-    { key: 'affinity', label: 'Affinité avec toi' },
+    { key: 'affinity', label: 'Goûts en commun' },
   ];
   const activeSort = sorts.some((s) => s.key === sort) ? sort : 'units';
   const metric = (r: IMemberFriendsBoardRow): number => {
@@ -367,7 +368,7 @@ function FriendsBoard() {
                   </Txt>
                   {!r.isMe && activeSort !== 'affinity' && r.affinity !== undefined ? (
                     <Txt size="11" color={Tw.color.mutedForeground}>
-                      {`${r.affinity} % d'affinité`}
+                      {`${r.affinity} % de goûts en commun`}
                     </Txt>
                   ) : null}
                 </View>
@@ -419,10 +420,10 @@ export function CommunityInsights({ username }: Readonly<{ username: string }>) 
   const p = data.proposalsByStatus;
   const decided = p.approved + p.rejected;
   const proposals = [
-    { label: 'En attente', value: p.pending, color: '#f59e0b' },
-    { label: 'Approuvées', value: p.approved, color: '#10b981' },
-    { label: 'Rejetées', value: p.rejected, color: '#ef4444' },
-    { label: 'Corrections demandées', value: p.correctionRequested, color: '#8b5cf6' },
+    { label: 'En attente', value: p.pending, color: STATE_COLOR.waiting },
+    { label: 'Approuvées', value: p.approved, color: STATE_COLOR.done },
+    { label: 'Refusées', value: p.rejected, color: STATE_COLOR.stopped },
+    { label: 'Corrections demandées', value: p.correctionRequested, color: STATE_COLOR.idle },
   ].filter((e) => e.value > 0);
 
   return (

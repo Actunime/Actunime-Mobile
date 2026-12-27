@@ -3,6 +3,8 @@ import { BookOpen, Calendar, Clock, Film, Layers, Pencil, Plus, Star, Tv } from 
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ActIcon } from '@/components/act-icon';
+import { ListPill, ListStatusBadge, PosterBadges, StatusLine } from '@/components/cards/poster-badges';
 import { CardAction } from '@/components/cards/card-action';
 import { Pressable } from '@/components/tap';
 import { openMember } from '@/components/member/open-member';
@@ -11,12 +13,11 @@ import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw, alpha, Floating } from '@/constants/theme';
 import type { IFriendEntry, IListEntry, IMedia, MediaKind } from '@/lib/api';
-import { STATUS_LABELS, entryShortLabel } from '@/lib/list-form';
-import { LIST_STATUS_BAR, MEDIA_STATUS_BG } from '@/lib/list-status';
+import { entryShortLabel } from '@/lib/list-form';
+import { LIST_STATUS_BAR, LIST_STATUS_META, formatDisplay } from '@/lib/list-status';
 import { cardOverride } from '@/lib/palette';
 import { signatureNameColor, signatureRing } from '@/lib/signature';
 import { usePalette } from '@/components/theme-context';
-import { MEDIA_STATUS_LABELS } from '@/lib/list-form';
 import { ANIME_FORMAT_LABELS, MANGA_FORMAT_LABELS, SOURCE_LABELS, formatReleaseDate, formatStartDate, mediaTitle, seasonLabel, totalOf } from '@/lib/media';
 import type { IEntryPatch } from '@/lib/queries';
 import { estimatedAired } from '@/lib/suivi';
@@ -44,27 +45,6 @@ export function CardImage({
       ) : (
         <Icon size={iconSize} color={Tw.color.mutedForeground} />
       )}
-    </View>
-  );
-}
-
-/**
- * Badge de public d'une carte, comme `AudienceCardBadge` du site (E110, E228) : « Public averti » sombre, « Zone rouge »
- * rouge à sa place, rien pour les autres publics.
- */
-export function AudienceBadge({ audience }: Readonly<{ audience?: string | null }>) {
-  if (audience === 'RED_ZONE') return <Badge label="Zone rouge" background={Tw.color.red600} />;
-  if (audience === 'MATURE') return <Badge label="Public averti" background={alpha('#18181b', 0.85)} />;
-  return null;
-}
-
-/** Petit badge rectangulaire (`text-[10px] font-semibold px-1.5 py-0.5 rounded`). */
-export function Badge({ label, background, color = '#ffffff', size = '10' }: Readonly<{ label: string; background: string; color?: string; size?: '10' | '11' }>) {
-  return (
-    <View style={[styles.badge, { backgroundColor: background }]}>
-      <Txt size={size} weight="semibold" color={color} numberOfLines={1}>
-        {label}
-      </Txt>
     </View>
   );
 }
@@ -191,11 +171,7 @@ export function FriendsPill({ entry, kind }: Readonly<{ entry: IListEntry; kind:
             <Txt size="sm" weight="medium" style={styles.flex}>
               Ma liste
             </Txt>
-            <View style={[styles.statusPill, { backgroundColor: LIST_STATUS_BAR[entry.status] }]}>
-              <Txt size="11" color="#fff">
-                {STATUS_LABELS[entry.status]}
-              </Txt>
-            </View>
+            <ListStatusBadge status={entry.status} />
             <Txt size="sm" weight="semibold" tabular style={styles.friendScore}>
               {mine ? `★ ${mine}` : '–'}
             </Txt>
@@ -227,11 +203,7 @@ export function FriendsPill({ entry, kind }: Readonly<{ entry: IListEntry; kind:
                     ) : null}
                   </View>
                 </Pressable>
-                <View style={[styles.statusPill, { backgroundColor: LIST_STATUS_BAR[friend.status] }]}>
-                  <Txt size="11" color="#fff">
-                    {STATUS_LABELS[friend.status]}
-                  </Txt>
-                </View>
+                <ListStatusBadge status={friend.status} />
                 <View style={styles.friendScoreCol}>
                   <Txt size="sm" weight="semibold" tabular>
                     {friend.score ? `★ ${friend.score}` : '–'}
@@ -284,36 +256,24 @@ interface ICardBaseProps {
 }
 
 /**
- * Carte en grille (`AnimeCard` / `MangaCard` par défaut) : affiche 3:4, badge de diffusion à gauche, progression
- * « 3/5 eps » à droite, titre dessous.
+ * Carte en grille (`AnimeCard` / `MangaCard` par défaut) : affiche 3:4 avec format et public en haut, ma progression en
+ * bas, puis le titre et le statut de diffusion.
  */
 export function MediaGridCard({ kind, media, entry, onPress, onLongPress, dense }: Readonly<ICardBaseProps & { dense?: boolean }>) {
   const palette = usePalette();
-  const aired = airedFor(kind, media);
-  const status = media.status;
-  const progress = kind === 'anime' ? entry?.episodesWatched : entry?.chaptersRead;
-  const progressLabel =
-    progress != null
-      ? `${progress}${kind === 'anime' && aired != null ? `/${aired}` : ''} ${kind === 'anime' ? 'eps' : 'ch.'}`
-      : kind === 'anime' && aired != null
-        ? `${aired} eps`
-        : null;
+  const year = media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.gridCard, cardOverride(palette), pressed && styles.pressed]}>
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.gridImage} />
-        <View style={[styles.badgeZone, styles.badgeLeft]}>
-          <AudienceBadge audience={media.audience} />
-          {status && MEDIA_STATUS_LABELS[status] ? <Badge label={MEDIA_STATUS_LABELS[status]} background={MEDIA_STATUS_BG[status] ?? Tw.color.gray600} /> : null}
-        </View>
-        <View style={[styles.badgeZone, styles.badgeRight]}>
-          {progressLabel ? <Badge label={progressLabel} background={alpha(Tw.color.primary, 0.9)} color={Tw.color.primaryForeground} /> : null}
-        </View>
+        <PosterBadges kind={kind} media={media} />
+        {entry ? <ListPill entry={entry} kind={kind} total={totalOf(kind, media)} onPoster /> : null}
       </View>
       <View style={dense ? styles.gridBodyDense : styles.gridBody}>
         <Txt size={dense ? 'xs' : 'sm'} weight="semibold" numberOfLines={2}>
           {mediaTitle(media)}
         </Txt>
+        <StatusLine media={media} extra={year} />
       </View>
     </Pressable>
   );
@@ -327,43 +287,28 @@ export function MediaRowCard({
   onPress,
   onLongPress,
   action,
-}: Readonly<ICardBaseProps & { action?: React.ReactNode }>) {
+  pill,
+}: Readonly<ICardBaseProps & { action?: React.ReactNode; /** Ma progression en pastille, quand le bouton ne la dit pas. */ pill?: boolean }>) {
   const palette = usePalette();
-  const aired = airedFor(kind, media);
-  const progress = kind === 'anime' ? entry?.episodesWatched : entry?.chaptersRead;
-  const corner = progress != null ? `${progress}${kind === 'anime' && aired != null ? `/${aired}` : ''}` : kind === 'anime' && aired != null ? String(aired) : null;
-  // Le type et le format en tête (« Anime · Série », « Manhwa ») : deux œuvres du même nom se distinguent d'un coup
-  // d'œil ; le statut en point coloré sur fond neutre (PO, 2026-12-14), puis l'année.
-  const statusLabel = media.status ? MEDIA_STATUS_LABELS[media.status] : undefined;
-  const known = media.format && media.format !== 'UNKNOWN' && media.format !== 'OTHER' ? media.format : undefined;
-  const typeLabel =
-    kind === 'anime' ? ['Anime', known ? ANIME_FORMAT_LABELS[known] : null].filter(Boolean).join(' · ') : (known ? MANGA_FORMAT_LABELS[known] : null) ?? 'Manga';
+  const format = formatDisplay(kind, media.format);
   const year = media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={mediaTitle(media)} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.rowCard, cardOverride(palette), pressed && styles.pressed]}>
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.rowImage} iconSize={18} />
-        {corner ? (
-          <View style={styles.rowCorner}>
-            <Txt size="10" color={Tw.color.primaryForeground}>
-              {corner}
-            </Txt>
-          </View>
-        ) : null}
       </View>
       <View style={styles.rowBody}>
-        <Txt size="11" weight="semibold" upper tracking={0.6} color={Tw.color.primary} numberOfLines={1}>
-          {typeLabel}
-        </Txt>
+        <View style={styles.rowMeta}>
+          <ActIcon name={format.icon} color={format.color} />
+          <Txt size="11" weight="semibold" color={Tw.color.mutedForeground} numberOfLines={1} style={styles.flex}>
+            {format.label}
+          </Txt>
+        </View>
         <Txt size="sm" weight="semibold" numberOfLines={2}>
           {mediaTitle(media)}
         </Txt>
-        <View style={styles.rowMeta}>
-          {statusLabel ? <View style={[styles.rowDot, { backgroundColor: MEDIA_STATUS_BG[media.status!] ?? Tw.color.gray600 }]} /> : null}
-          <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1} style={styles.flex}>
-            {[statusLabel, year].filter(Boolean).join(' · ')}
-          </Txt>
-        </View>
+        <StatusLine media={media} extra={year} />
+        {entry && pill ? <ListPill entry={entry} kind={kind} total={totalOf(kind, media)} /> : null}
       </View>
       {action ? <View style={styles.rowAction}>{action}</View> : null}
     </Pressable>
@@ -393,11 +338,12 @@ export function CardListButton({ entry, onPress }: Readonly<{ entry?: IListEntry
   const label = entry ? entryShortLabel(entry) : 'Ajouter';
   return (
     <CardAction
-      icon={entry ? Pencil : Plus}
+      icon={entry ? undefined : Plus}
+      leading={entry ? <ActIcon name={LIST_STATUS_META[entry.status].icon} size={15} color={LIST_STATUS_META[entry.status].color} /> : undefined}
       label={label}
       accessibilityLabel={entry ? `Modifier dans ma liste : ${label}` : 'Ajouter à ma liste'}
       onPress={onPress}
-      variant={entry ? 'quiet' : 'default'}
+      variant={entry ? 'secondary' : 'default'}
       size="small"
       numberOfLines={1}
       style={styles.listButton}
@@ -468,9 +414,7 @@ export function MediaDetailedCard({
     <View style={styles.detailed}>
       <View>
         <CardImage uri={media.posterUrl} kind={kind} style={styles.detailedImage} />
-        <View style={[styles.badgeZone, styles.badgeLeft, styles.badgeZoneWide]}>
-          <AudienceBadge audience={media.audience} />
-        </View>
+        <PosterBadges kind={kind} media={media} />
       </View>
       <View style={styles.detailedBody}>
         <View style={styles.titleRow}>
@@ -482,8 +426,9 @@ export function MediaDetailedCard({
         {result ? (
           <>
             <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
-              {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null, media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null].filter(Boolean).join(' · ')}
+              {[formatLabel, total ? `${total} ${anime ? 'ép.' : 'chap.'}` : null].filter(Boolean).join(' · ')}
             </Txt>
+            <StatusLine media={media} extra={media.date?.start ? String(new Date(media.date.start).getUTCFullYear()) : null} />
             {(genres ?? []).length > 0 ? (
               <Txt size="xs" color={Tw.color.mutedForeground} numberOfLines={1}>
                 {(genres ?? []).map((genre) => genre.name).join(' · ')}
@@ -499,23 +444,16 @@ export function MediaDetailedCard({
           </>
         ) : (
           <>
-            <View style={styles.badgeRow}>
-              {status && MEDIA_STATUS_LABELS[status] ? <Badge label={MEDIA_STATUS_LABELS[status]} background={MEDIA_STATUS_BG[status] ?? Tw.color.gray600} /> : null}
-              {formatLabel ? <Badge label={formatLabel} background={alpha(Tw.color.primary, 0.9)} color={Tw.color.primaryForeground} /> : null}
-              {anime && sourceLabel ? <Badge label={sourceLabel} background={Tw.color.muted} color={Tw.color.foreground} /> : null}
-              {media.vf ? <Badge label="VF" background={Tw.color.input} /> : null}
-            </View>
+            <StatusLine media={media} extra={season ?? releaseDate} />
+            <Txt size="xs" color={Tw.color.mutedForeground}>
+              {[formatLabel, anime ? sourceLabel : null, media.vf ? 'VF' : null].filter(Boolean).join(' · ')}
+            </Txt>
             <View style={styles.metaRow}>
               {anime && total ? <Meta icon={Film} label={`${total} eps`} /> : null}
               {anime && media.episodesInfo?.durationMinutes ? <Meta icon={Clock} label={`${media.episodesInfo.durationMinutes} min`} /> : null}
-              {anime && season ? (
-                <Txt size="xs" color={Tw.color.mutedForeground}>
-                  {season}
-                </Txt>
-              ) : null}
               {!anime && media.chaptersInfo?.total ? <Meta icon={BookOpen} label={`${media.chaptersInfo.total} chap.`} /> : null}
               {!anime && volumes ? <Meta icon={Layers} label={`${volumes} vol.`} /> : null}
-              {releaseDate ? <Meta icon={Calendar} label={releaseDate} /> : null}
+              {season && releaseDate ? <Meta icon={Calendar} label={releaseDate} /> : null}
             </View>
             {broadcastDay ? (
               <View style={styles.inline}>
@@ -524,11 +462,7 @@ export function MediaDetailedCard({
                     Diffusion en pause
                   </Txt>
                 ) : (
-                  <View style={[styles.broadcast]}>
-                    <Txt size="xs" weight="semibold" color="#fff">
-                      Tous les {broadcastDay}s
-                    </Txt>
-                  </View>
+                  <Meta icon={Calendar} label={`Tous les ${broadcastDay}s`} />
                 )}
               </View>
             ) : null}
@@ -622,12 +556,6 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pressed: { opacity: 0.85 },
   image: { backgroundColor: Tw.color.muted, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: Tw.radius.sm },
-  badgeZone: { position: 'absolute', top: 4, maxWidth: '60%', gap: 2 },
-  badgeLeft: { left: 4, alignItems: 'flex-start' },
-  // Petite affiche (recherche, liste) : le badge de public prend toute la largeur pour ne pas être coupé.
-  badgeZoneWide: { maxWidth: '95%' },
-  badgeRight: { right: 4, alignItems: 'flex-end' },
   scoreLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 },
   // Grille
   gridCard: { ...Floating, overflow: 'hidden' },
@@ -639,18 +567,14 @@ const styles = StyleSheet.create({
   rowImage: { width: 48, height: 64, borderRadius: Tw.radius.lg },
   rowBody: { flex: 1, minWidth: 0, gap: 2 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowDot: { width: 8, height: 8, borderRadius: 4 },
   rowAction: { justifyContent: 'center' },
-  rowCorner: { position: 'absolute', top: 0, right: 0, backgroundColor: alpha(Tw.color.primary, 0.9), paddingHorizontal: 4, borderRadius: Tw.radius.sm },
   // Détaillée
   detailedCard: { ...Floating, overflow: 'hidden' },
   detailed: { flexDirection: 'row', gap: 12, padding: 12 },
   detailedImage: { width: 96, aspectRatio: 3 / 4, borderRadius: Tw.radius.md },
   detailedBody: { flex: 1, minWidth: 0, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 },
-  broadcast: { backgroundColor: alpha(Tw.color.amber600, 0.9), paddingHorizontal: 6, paddingVertical: 2, borderRadius: Tw.radius.sm },
   genreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   genre: { backgroundColor: alpha(Tw.color.accent, 0.4), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
   actionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingTop: 4, marginTop: 'auto' },
@@ -668,7 +592,6 @@ const styles = StyleSheet.create({
   friendsSheet: { paddingTop: 8, paddingBottom: 16, gap: 4 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.md, backgroundColor: alpha(Tw.color.accent, 0.4), paddingHorizontal: 4, paddingVertical: 6 },
   meBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: Tw.color.primary, alignItems: 'center', justifyContent: 'center' },
-  statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   friendScore: { width: 32, textAlign: 'right' },
   friendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 6 },
   friendWho: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
