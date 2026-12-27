@@ -3,6 +3,7 @@ import { Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, PanResponder
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/tap';
+import { usePalette } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
 import { Tw, ScreenGutter } from '@/constants/theme';
 
@@ -25,6 +26,8 @@ interface IBottomSheetProps {
   /** Chaque incrément déploie un tiroir à deux hauteurs (le contenu demande de la place : défilement commencé dans le tiroir replié). */
   expandSignal?: number;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Sans voile sombre : ce qui est derrière reste à regarder (aperçu du thème pendant le choix d'une couleur). */
+  clear?: boolean;
 }
 
 const SCREEN = Dimensions.get('window').height;
@@ -47,8 +50,10 @@ export function BottomSheet({
   onExpandedChange,
   expandSignal,
   contentStyle,
+  clear,
 }: Readonly<IBottomSheetProps>) {
   const insets = useSafeAreaInsets();
+  const palette = usePalette();
   const [, setExpanded] = useState(false);
   const translate = useRef(new Animated.Value(0)).current;
   // Déployé, le tiroir garde une marge en haut : il ne touche pas la barre d'état (où l'on tire les notifications
@@ -122,11 +127,12 @@ export function BottomSheet({
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={styles.overlay} onPress={onClose} accessibilityLabel="Fermer" />
+      <Pressable style={[styles.overlay, clear && styles.clear]} onPress={onClose} accessibilityLabel="Fermer" />
       <KeyboardAvoidingView behavior="padding" style={styles.anchor} pointerEvents="box-none">
         <Animated.View
           style={[
             styles.sheet,
+            clear && !palette.isDefault && { backgroundColor: palette.backgroundImage ? '#000000' : palette.background, borderColor: palette.border },
             { paddingBottom: insets.bottom, maxHeight: collapsedHeight ? expandedHeight : SCREEN * maxHeight, transform: [{ translateY: translate }] },
             collapsedHeight ? { height: heightAnim } : null,
             minHeight !== undefined && { minHeight: SCREEN * minHeight },
@@ -137,7 +143,7 @@ export function BottomSheet({
         >
           <View {...pan.panHandlers}>
             <View style={styles.handleZone}>
-              <View style={styles.handle} />
+              <View style={[styles.handle, clear && !palette.isDefault && { backgroundColor: palette.input }]} />
             </View>
             {header ?? (title ? (
               <View style={styles.header}>
@@ -157,6 +163,7 @@ export function BottomSheet({
 
 const styles = StyleSheet.create({
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.45)' },
+  clear: { backgroundColor: 'transparent' },
   anchor: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: Tw.color.background,

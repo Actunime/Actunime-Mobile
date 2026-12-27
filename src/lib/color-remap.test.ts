@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MEMBER_APPEARANCE, THEME_PRESETS, type IMemberAppearanceBody } from '@actunime/validations';
 
-import { applyRemap, remapTable, toRgb } from './color-remap';
+import { applyRemap, remapTable, toRgb, exactColor, installColorRemap } from './color-remap';
 import { DEFAULT_PALETTE, paletteFromAppearance } from './palette';
 
 const forest = THEME_PRESETS.find((p) => p.id === 'foret')!;
@@ -34,5 +34,15 @@ describe('remapTable', () => {
     const primary = toRgb(forest.colors!.primary)!;
     expect(applyRemap(0x0099ff29, table)).toBe(((primary << 8) | 0x29) >>> 0);
     expect(applyRemap(0xff0000ff, table)).toBe(0xff0000ff);
+  });
+});
+
+describe('exactColor', () => {
+  it('protège une couleur de la charte montrée dans un nuancier', () => {
+    installColorRemap(new Map([[0x000616, 0x123456]]));
+    expect(exactColor('#000616')).toBe('#000617');
+    expect(exactColor('#ff0000')).toBe('#ff0000');
+    installColorRemap(null);
+    expect(exactColor('#000616')).toBe('#000616');
   });
 });

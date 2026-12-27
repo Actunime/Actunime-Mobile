@@ -5,7 +5,7 @@ import { auraColor, resolveAura, tierOfBadges } from './aura';
 const sig = { nameColor: '#ffffff', accentColor: '#38bdf8' };
 
 describe('resolveAura', () => {
-  it('pas d’aura sous le palier Pilier, sans style de Soutien', () => {
+  it('pas d’aura sous le palier Pilier, sans style Ultinime', () => {
     expect(resolveAura(null, 0)).toBeNull();
     expect(resolveAura(sig, 3)).toBeNull();
   });
@@ -18,7 +18,7 @@ describe('resolveAura', () => {
     expect(resolveAura(null, 8)).toMatchObject({ aurora: true, frame: true, comets: 2 });
   });
 
-  it('un style de Soutien remplace l’aura du palier, dès le palier 0', () => {
+  it('un style Ultinime remplace l’aura du palier, dès le palier 0', () => {
     const ember = resolveAura({ ...sig, auraStyle: 'ember' }, 0);
     expect(ember).toMatchObject({ halo: true, risers: 8, comets: 0 });
     expect(resolveAura({ ...sig, auraStyle: 'stars', auraIntensity: 'intense' }, 0)).toMatchObject({ twinkles: 6, frame: true, comets: 2 });
@@ -59,4 +59,8 @@ describe('compactAura', () => {
     expect(compactAura(full)).toMatchObject({ orbit: 2, comets: 0, risers: 0, frame: false, aurora: false, rays: false, twinkles: 2 });
     expect(compactAura(null)).toBeNull();
   });
+});
+
+it('l’aura d’un autre palier remplace la mienne', () => {
+  expect(resolveAura({ nameColor: '#ffffff', accentColor: '#ffffff', auraSource: 'tier', auraTier: 5 }, 8)).toEqual(resolveAura({ nameColor: '#ffffff', accentColor: '#ffffff', auraSource: 'tier' }, 5));
 });

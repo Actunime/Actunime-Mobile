@@ -141,6 +141,10 @@ export const LOGO_ICONS = {
     d: 'M3.2 10.5 A8.8 8.8 0 1 1 20.8 10.5 A8.8 8.8 0 1 1 3.2 10.5Z M7.4 10.4 L9.2 8.6 L11 10.4 L14.8 6.6 L16.6 8.4 L11 14Z',
     evenodd: true,
   },
+  etincelle: {
+    d: 'M10.5 2 C11.3 7.2 13.2 9.2 18.3 10 C13.2 10.8 11.3 12.8 10.5 18 C9.7 12.8 7.8 10.8 2.7 10 C7.8 9.2 9.7 7.2 10.5 2Z M18.8 1.5 C19.1 3.6 19.9 4.4 22 4.7 C19.9 5 19.1 5.8 18.8 7.9 C18.5 5.8 17.7 5 15.6 4.7 C17.7 4.4 18.5 3.6 18.8 1.5Z',
+    evenodd: true,
+  },
 } as const satisfies Record<string, ILogoIconShape>;
 
 export type LogoIconName = keyof typeof LOGO_ICONS;

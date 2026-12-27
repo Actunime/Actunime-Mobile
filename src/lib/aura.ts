@@ -11,7 +11,7 @@ export const AURA_MIN_TIER = 4;
 
 export type IAuraStyle = Exclude<IMemberAuraStyle, 'tier'>;
 
-/** Couleur propre à chaque style d'aura de Soutien (`SUPPORTER_STYLE_COLORS` de `@actunime/ui`). */
+/** Couleur propre à chaque style d'aura Ultinime (`SUPPORTER_STYLE_COLORS` de `@actunime/ui`). */
 export const STYLE_COLORS: Record<IAuraStyle, string> = {
   ember: '#ff8a3d',
   aurora: '#5eead4',
@@ -80,7 +80,7 @@ const base = (color: string): IAuraSpec => ({
   riserColor: color,
 });
 
-/** Couleur des effets : celle choisie par le Soutien, sinon l'accent du thème, sinon celle du palier (`memberAuraColor` du site). */
+/** Couleur des effets : celle choisie dans l'éditeur, sinon l'accent du thème, sinon celle du palier (`memberAuraColor` du site). */
 export function auraColor(signature: IMemberSignature | null | undefined, tier: number): string {
   const custom = safe(signature?.auraColor);
   if (custom) return custom;
@@ -93,8 +93,10 @@ export function auraColor(signature: IMemberSignature | null | undefined, tier: 
 
 const level = (intensity: IMemberAuraIntensity | undefined) => (intensity === 'soft' ? 0 : intensity === 'intense' ? 2 : 1);
 
-/** Aura d'un membre, ou `null` quand il n'en a pas (sous le palier Pilier et sans aura de Soutien). */
-export function resolveAura(signature: IMemberSignature | null | undefined, tier: number): IAuraSpec | null {
+/** Aura d'un membre, ou `null` quand il n'en a pas (sous le palier Pilier et sans aura Ultinime). */
+export function resolveAura(signature: IMemberSignature | null | undefined, ownTier: number): IAuraSpec | null {
+  // Palier Mythique : l'aura d'un autre palier, choisie dans l'éditeur (E242).
+  const tier = signature?.auraTier ?? ownTier;
   const style = signature?.auraStyle;
   if (style && style !== 'tier') {
     const lvl = level(signature?.auraIntensity);

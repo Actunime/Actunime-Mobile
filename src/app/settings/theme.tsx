@@ -1,400 +1,124 @@
-import { perkUnlockLabel, SupporterPerkObj, type IMemberAuraIntensity, type IMemberAuraStyle, type ISupporterPerk } from '@actunime/types';
-import { APPEARANCE_PRESET_COLORS, THEME_PRESETS, type IMemberAppearanceBody } from '@actunime/validations';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
-import { Lock, Minus, Plus } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Switch, TextInput, View } from 'react-native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { AvatarAura } from '@/components/member/avatar-aura';
-import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/settings-ui';
+import { RouterBackButton } from '@/components/back-button';
+import { Screen } from '@/components/screen';
+import { SettingsPage, StatusNote } from '@/components/settings/settings-ui';
 import { ErrorState, Loading, errorMessage } from '@/components/states';
-import { Pressable } from '@/components/tap';
-import { PaletteProvider, ThemeBackdrop, useMyAppearance, usePalette } from '@/components/theme-context';
+import { usePalette, useMyAppearance } from '@/components/theme-context';
+import { SwitchRow } from '@/components/theme/controls';
+import { SaveBar } from '@/components/theme/save-bar';
+import { BackgroundSection, ColorsSection, FontSection, PhotoSection, PresetsSection } from '@/components/theme/sections';
+import { ThemePreview } from '@/components/theme/theme-preview';
 import { Txt } from '@/components/tw';
-import { Selected, Tw } from '@/constants/theme';
-import { resolveAura } from '@/lib/aura';
-import { appearanceIssues, appearanceToSignature, applyPreset, backgroundFor, blockedReason, COLOR_FIELDS, isDraftDirty, normalizeHex, SITE_THEME_COLORS, setThemeColor, stepBlur, stepOverlay, type IColorKey } from '@/lib/appearance-edit';
-import { pickImage } from '@/lib/image-picker';
+import { ScreenGutter } from '@/constants/theme';
+import { useLayout } from '@/hooks/use-layout';
+import { useThemeDraft } from '@/hooks/use-theme-draft';
+import { api } from '@/lib/api';
 import { billingApi } from '@/lib/billing';
-import { paletteFromAppearance } from '@/lib/palette';
 import { setThemeDraft, setThemePref, useThemeState } from '@/lib/theme-store';
+import type { IMemberAppearanceBody } from '@actunime/validations';
 
-const VEIL_COLORS = ['#000000', '#0b1020', '#1a0010', '#001a0e', '#ffffff'];
-
-const AURA_STYLES: { value: IMemberAuraStyle; label: string }[] = [
-  { value: 'tier', label: 'Palier' },
-  { value: 'ember', label: 'Braise' },
-  { value: 'aurora', label: 'Aurore' },
-  { value: 'sakura', label: 'Sakura' },
-  { value: 'stars', label: 'Étoiles' },
-];
-const INTENSITIES: { value: IMemberAuraIntensity; label: string }[] = [
-  { value: 'soft', label: 'Discrète' },
-  { value: 'normal', label: 'Normale' },
-  { value: 'intense', label: 'Intense' },
-];
-
-/** Bloc de l'éditeur : titre, explication, et le cadenas de l'avantage qui l'enregistre quand il n'est pas débloqué. */
-function Section({ title, hint, perk, unlocked = true, children }: Readonly<{ title: string; hint?: string; perk?: ISupporterPerk; unlocked?: boolean; children: React.ReactNode }>) {
-  return (
-    <SettingsCard>
-      <View style={styles.sectionHead}>
-        <Txt size="base" weight="semibold" style={styles.flex}>
-          {title}
-        </Txt>
-        {perk && !unlocked ? (
-          <View style={styles.lock}>
-            <Lock size={12} color={Tw.color.mutedForeground} />
-            <Txt size="xs" color={Tw.color.mutedForeground}>
-              dès {perkUnlockLabel(perk)}
-            </Txt>
-          </View>
-        ) : null}
-      </View>
-      {hint ? (
-        <Txt size="xs" color={Tw.color.mutedForeground}>
-          {hint}
-        </Txt>
-      ) : null}
-      {children}
-    </SettingsCard>
-  );
-}
-
-function Choice<T extends string>({ value, options, onChange }: Readonly<{ value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }>) {
-  return (
-    <View style={styles.choices}>
-      {options.map((option) => {
-        const on = option.value === value;
-        return (
-          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(option.value)} style={[styles.choice, on && styles.choiceOn]}>
-            <Txt size="sm" weight={on ? 'semibold' : 'normal'} color={on ? Selected.color : Tw.color.mutedForeground}>
-              {option.label}
-            </Txt>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function Toggle({ label, hint, value, onChange }: Readonly<{ label: string; hint?: string; value: boolean; onChange: (value: boolean) => void }>) {
-  return (
-    <View style={styles.toggle}>
-      <View style={styles.flex}>
-        <Txt size="sm" weight="medium">
-          {label}
-        </Txt>
-        {hint ? (
-          <Txt size="xs" color={Tw.color.mutedForeground}>
-            {hint}
-          </Txt>
-        ) : null}
-      </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: Tw.color.primary, false: Tw.color.input }} thumbColor="#ffffff" />
-    </View>
-  );
-}
-
-/** Réglage numérique par pas : « − valeur + ». */
-function Stepper({ label, value, onMinus, onPlus }: Readonly<{ label: string; value: string; onMinus: () => void; onPlus: () => void }>) {
-  return (
-    <View style={styles.toggle}>
-      <Txt size="sm" weight="medium" style={styles.flex}>
-        {label}
-      </Txt>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : moins`} onPress={onMinus} style={styles.step}>
-        <Minus size={18} color={Tw.color.foreground} />
-      </Pressable>
-      <Txt size="sm" weight="semibold" tabular style={styles.stepValue}>
-        {value}
-      </Txt>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : plus`} onPress={onPlus} style={styles.step}>
-        <Plus size={18} color={Tw.color.foreground} />
-      </Pressable>
-    </View>
-  );
-}
-
-/** Choix d'une couleur : palette de la charte, puis saisie hexadécimale (le contraste est vérifié à l'enregistrement). */
-function ColorPicker({ label, value, onChange, error, swatches = true }: Readonly<{ label: string; value: string; onChange: (value: string) => void; error?: string; swatches?: boolean }>) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return (
-    <View style={styles.colorField}>
-      <View style={styles.colorHead}>
-        <View style={[styles.dot, { backgroundColor: value }]} />
-        <Txt size="sm" weight="medium" style={styles.flex}>
-          {label}
-        </Txt>
-        <TextInput
-          value={text}
-          onChangeText={(next) => {
-            setText(next);
-            const hex = normalizeHex(next);
-            if (hex) onChange(hex);
-          }}
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={7}
-          accessibilityLabel={`${label}, code couleur`}
-          style={styles.hex}
-          placeholderTextColor={Tw.color.mutedForeground}
-        />
-      </View>
-      {swatches ? (
-        <View style={styles.swatches}>
-          {APPEARANCE_PRESET_COLORS.map((color) => (
-            <Pressable key={color} accessibilityRole="button" accessibilityLabel={color} onPress={() => onChange(color)} style={[styles.swatch, { backgroundColor: color }, color === value && styles.swatchOn]} />
-          ))}
-        </View>
-      ) : null}
-      {error ? (
-        <Txt size="xs" color={Tw.color.destructive}>
-          {error}
-        </Txt>
-      ) : null}
-    </View>
-  );
-}
-
-/** Aperçu : une carte de membre et un texte, dans le thème du brouillon. */
-function Preview({ draft, tier }: Readonly<{ draft: IMemberAppearanceBody; tier: number }>) {
-  const palette = useMemo(() => paletteFromAppearance(draft, 'profile'), [draft]);
-  const signature = useMemo(() => appearanceToSignature(draft), [draft]);
-  const aura = resolveAura(signature, tier);
-  const radius = draft.avatarShape === 'circle' ? 28 : Tw.radius.lg;
-  return (
-    <PaletteProvider palette={palette}>
-      <View style={[styles.preview, { backgroundColor: palette.backgroundImage ? '#000' : palette.background }]}>
-        <ThemeBackdrop palette={palette} />
-        <View style={[styles.previewCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <AvatarAura size={56} radius={radius} aura={draft.aura?.profile === false ? null : aura}>
-            <View style={{ width: 56, height: 56, borderRadius: radius, backgroundColor: palette.muted, borderWidth: 2, borderColor: draft.accentColor, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt size="lg" weight="bold">
-                A
-              </Txt>
-            </View>
-          </AvatarAura>
-          <View style={styles.flex}>
-            <Txt size="base" weight="bold" color={draft.nameColor}>
-              Ton pseudo
-            </Txt>
-            <Txt size="xs" color={Tw.color.mutedForeground}>
-              Voilà comment les autres te voient.
-            </Txt>
-          </View>
-        </View>
-        <Button label="Un bouton" />
-      </View>
-    </PaletteProvider>
-  );
-}
-
-/** Thème et signature (`settings/theme` du site) : couleurs, identité, photo et aura, police et effets. */
+/** Thème et signature (`settings/theme` du site, E242) : l'aperçu reste en vue, tout s'essaie, seul ce qui est débloqué s'enregistre. */
 export default function ThemeSettings() {
   const palette = usePalette();
   const query = useMyAppearance();
+  const me = useQuery({ queryKey: ['me', 'profile'], queryFn: () => api.getMyProfile(), staleTime: 60_000 });
   const client = useQueryClient();
+  const { twoPane, gutter } = useLayout();
   const { applyOwnTheme, showProfileThemes } = useThemeState();
-  const [draft, setDraft] = useState<IMemberAppearanceBody | null>(null);
-  const [livePreview, setLivePreview] = useState(true);
-  const [bgBusy, setBgBusy] = useState(false);
-  const [bgError, setBgError] = useState<string | null>(null);
-  const data = query.data;
+  const [everywhere, setEverywhere] = useState(true);
+  const editor = useThemeDraft(query.data);
+  const { draft, data, dirty } = editor;
 
   useEffect(() => {
-    if (data && !draft) setDraft(data.appearance);
-  }, [data, draft]);
-
-  const dirty = isDraftDirty(draft, data?.appearance);
-  // Aperçu sur toute l'app : seulement quand il y a une différence avec ce qui est enregistré.
-  useEffect(() => {
-    setThemeDraft(livePreview && dirty ? draft : null);
-  }, [draft, dirty, livePreview]);
+    setThemeDraft(everywhere && dirty ? draft : null);
+  }, [draft, dirty, everywhere]);
   useEffect(() => () => setThemeDraft(null), []);
 
-  const perks = data?.perks;
-  // Cellules de couleur de l'image enregistrée : la lisibilité se mesure ici sans pouvoir lire l'image.
-  const samples = draft?.background?.imageUrl && draft.background.imageUrl === data?.appearance.background?.imageUrl ? data?.backdropSamples : null;
-  const issues = useMemo(() => (draft ? appearanceIssues(draft, perks, samples) : {}), [draft, perks, samples]);
   const save = useMutation({
     mutationFn: (value: IMemberAppearanceBody) => billingApi.saveAppearance(value),
     onSuccess: (saved) => {
       client.setQueryData(['my-appearance'], saved);
-      setDraft(saved.appearance);
+      editor.reset();
       void client.invalidateQueries({ queryKey: ['member'] });
     },
   });
 
-  if (query.isPending || (data && !draft)) {
+  if (query.isPending || me.isPending) {
     return (
       <SettingsPage title="Thème & signature">
         <Loading />
       </SettingsPage>
     );
   }
-  if (query.isError || !data || !draft) {
+  if (query.isError || me.isError || !data || !draft || !me.data) {
     return (
       <SettingsPage title="Thème & signature">
-        <ErrorState error={query.error ?? new Error('Thème indisponible')} onRetry={() => void query.refetch()} />
+        <ErrorState
+          error={query.error ?? me.error ?? new Error('Thème indisponible')}
+          onRetry={() => {
+            void query.refetch();
+            void me.refetch();
+          }}
+        />
       </SettingsPage>
     );
   }
 
-  const reason = blockedReason(draft, perks, data.isSupporter);
-  const valid = Object.keys(issues).length === 0;
-  const update = <K extends keyof IMemberAppearanceBody>(key: K, value: IMemberAppearanceBody[K]) => setDraft({ ...draft, [key]: value });
-  // Image de fond : envoyée sur Actunime avec l'avantage thème, sinon simple essai sur le téléphone (jamais envoyé).
-  const chooseBackground = async () => {
-    setBgError(null);
-    setBgBusy(true);
-    try {
-      const file = await pickImage('BACKGROUND');
-      if (!file) return;
-      const url = perks?.themeAdvanced ? (await billingApi.uploadBackground(file)).url : file;
-      setDraft({ ...draft, background: backgroundFor(url, draft.background) });
-    } catch (error) {
-      setBgError(errorMessage(error));
-    } finally {
-      setBgBusy(false);
-    }
-  };
-  const aura = draft.aura ?? { source: 'theme' as const, profile: true };
-  const setAura = (patch: Partial<NonNullable<IMemberAppearanceBody['aura']>>) => update('aura', { ...aura, ...patch });
-  const setEffect = (patch: Partial<IMemberAppearanceBody['effects']>) => update('effects', { ...draft.effects, ...patch });
+  const member = { name: me.data.displayName ?? me.data.username, avatarUrl: me.data.avatarUrl, bannerUrl: me.data.bannerUrl };
+  const preview = <ThemePreview member={member} draft={draft} tier={data.tier} isSupporter={data.isSupporter} />;
+  const bar = <SaveBar editor={editor} saving={save.isPending} error={save.isError ? errorMessage(save.error) : null} onSave={() => editor.outcome && save.mutate(editor.outcome.allowed)} onTiers={() => router.push('/contributeurs')} />;
 
   return (
-    <SettingsPage title="Thème & signature" description="Ton pseudo, tes couleurs et ton aura, dans toute l’application et sur ton profil.">
-      <Preview draft={draft} tier={data.tier} />
-
-      <SettingsCard>
-        <Toggle label="Appliquer mon thème à toute l’application" hint="Désactivé, tu gardes les couleurs d’Actunime partout ; ton thème reste visible sur ton profil." value={applyOwnTheme} onChange={(value) => setThemePref({ applyOwnTheme: value })} />
-        <Toggle label="Voir les thèmes des profils" hint="Désactivé, les profils des autres s’affichent aux couleurs d’Actunime." value={showProfileThemes} onChange={(value) => setThemePref({ showProfileThemes: value })} />
-        <Toggle label="Aperçu en direct" hint="Tes changements non enregistrés s’appliquent à toute l’application pour voir le vrai rendu." value={livePreview} onChange={setLivePreview} />
-      </SettingsCard>
-
-      <Section title="Thème de départ" hint="Un appui applique un thème complet, que tu peux ensuite ajuster." perk="signature" unlocked={!!perks?.signature}>
-        <View style={styles.choices}>
-          {THEME_PRESETS.map((preset) => (
-            <Pressable key={preset.id} accessibilityRole="button" onPress={() => setDraft(applyPreset(draft, preset))} style={[styles.presetChip, !palette.isDefault && { backgroundColor: palette.input }]}>
-              <View style={[styles.dot, { backgroundColor: preset.colors?.background ?? SITE_THEME_COLORS.background, borderWidth: 3, borderColor: preset.accentColor }]} />
-              <Txt size="sm">{preset.label}</Txt>
-            </Pressable>
-          ))}
+    <Screen wide={twoPane}>
+      <View style={[styles.top, { paddingHorizontal: gutter }]}>
+        <View style={styles.head}>
+          <RouterBackButton fallback="/settings" style={!palette.isDefault ? { backgroundColor: palette.input } : undefined} />
+          <Txt size="lg" weight="bold" accessibilityRole="header">
+            Thème & signature
+          </Txt>
         </View>
-      </Section>
-
-      <Section title="Ton identité" hint="Visible partout où tu apparais : activités, amis, cartes de membre, et base de l’aura de palier." perk="signature" unlocked={!!perks?.signature}>
-        <ColorPicker label="Couleur du pseudo" value={draft.nameColor} onChange={(value) => update('nameColor', value)} error={issues.nameColor} />
-        <ColorPicker label="Couleur d’accent" value={draft.accentColor} onChange={(value) => update('accentColor', value)} error={issues.accentColor} />
-      </Section>
-
-      <Section title="Couleurs de l’application" hint="Chaque couleur pour toi, et de ton profil pour ses visiteurs." perk="theme" unlocked={!!perks?.theme}>
-        {draft.colors ? (
-          <>
-            {COLOR_FIELDS.map((field) => (
-              <ColorPicker key={field.key} label={field.label} value={(draft.colors?.[field.key as IColorKey] ?? '#000000').slice(0, 7)} onChange={(value) => setDraft(setThemeColor(draft, field.key, value))} error={issues[`colors.${field.key}`]} swatches={field.key === 'primary'} />
-            ))}
-            <Button label="Revenir aux couleurs d’Actunime" variant="outline" onPress={() => update('colors', null)} />
-          </>
-        ) : (
-          <Button label="Personnaliser les couleurs" variant="outline" onPress={() => update('colors', SITE_THEME_COLORS)} />
-        )}
-      </Section>
-
-      <Section title="Photo de profil" hint="Forme de la photo, aura de ton palier de contribution (dès Pilier) et, avec l’offre Soutien, auras à choisir." perk="theme" unlocked={!!perks?.theme}>
-        <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-          Forme
-        </Txt>
-        <Choice value={draft.avatarShape ?? 'rounded'} options={[{ value: 'rounded', label: 'Arrondie' }, { value: 'circle', label: 'Ronde' }]} onChange={(value) => update('avatarShape', value)} />
-        <Toggle label="Aura sur mon profil" value={aura.profile} onChange={(value) => setAura({ profile: value })} />
-        <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-          Couleur de l’aura de palier
-        </Txt>
-        <Choice value={aura.source} options={[{ value: 'theme', label: 'Mon accent' }, { value: 'tier', label: 'Celle du palier' }]} onChange={(value) => setAura({ source: value })} />
-        <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-          Style d’aura (Soutien)
-        </Txt>
-        <Choice value={aura.style ?? 'tier'} options={AURA_STYLES} onChange={(value) => setAura({ style: value === 'tier' ? undefined : value })} />
-        <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-          Intensité (Soutien)
-        </Txt>
-        <Choice value={aura.intensity ?? 'normal'} options={INTENSITIES} onChange={(value) => setAura({ intensity: value === 'normal' ? undefined : value })} />
-        <ColorPicker label="Couleur libre de l’aura (Soutien)" value={aura.color ?? draft.accentColor} onChange={(value) => setAura({ color: value })} error={issues['aura.color']} />
-        {aura.color ? <Button label="Retirer la couleur libre" variant="outline" onPress={() => setAura({ color: undefined })} /> : null}
-      </Section>
-
-      <Section title="Police et effets" hint="Les effets animés sont coupés pour ceux qui réduisent les animations." perk="theme" unlocked={!!perks?.theme}>
-        <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-          Police
-        </Txt>
-        <Choice value={draft.fontFamily} options={[{ value: 'sans', label: 'Outfit' }, { value: 'serif', label: 'Empattements' }, { value: 'mono', label: 'Machine' }]} onChange={(value) => update('fontFamily', value)} />
-        <Toggle label="Lueur autour des cartes" value={draft.effects.cardGlow} onChange={(value) => setEffect({ cardGlow: value })} />
-        <Toggle label="Cartes transparentes" hint={`Avantage « ${SupporterPerkObj.themeAdvanced.label} »`} value={draft.effects.transparentCards} onChange={(value) => setEffect({ transparentCards: value })} />
-        <Toggle label="Apparition en fondu" value={draft.effects.entryTransition} onChange={(value) => setEffect({ entryTransition: value })} />
-      </Section>
-
-      <Section title="Image de fond" hint={`Derrière toute l’application, avec un voile pour garder le texte lisible. WebP, PNG ou JPEG, 10 Mo maximum.${perks?.themeAdvanced ? '' : ' Essai local : l’image reste sur ton téléphone et n’est pas envoyée.'}`} perk="themeAdvanced" unlocked={!!perks?.themeAdvanced}>
-        {draft.background ? <Image source={{ uri: draft.background.imageUrl }} style={styles.bgPreview} contentFit="cover" blurRadius={draft.background.blur} /> : null}
-        <Button label={bgBusy ? 'Envoi…' : draft.background ? 'Changer l’image' : 'Choisir une image'} variant="outline" disabled={bgBusy} onPress={() => void chooseBackground()} />
-        {bgError ? <StatusNote tone="error">{bgError}</StatusNote> : null}
-        {draft.background ? (
-          <>
-            <Stepper label="Flou" value={`${draft.background.blur} px`} onMinus={() => update('background', { ...draft.background!, blur: stepBlur(draft.background!.blur, -1) })} onPlus={() => update('background', { ...draft.background!, blur: stepBlur(draft.background!.blur, 1) })} />
-            <Stepper label="Opacité du voile" value={`${Math.round(draft.background.overlay * 100)} %`} onMinus={() => update('background', { ...draft.background!, overlay: stepOverlay(draft.background!.overlay, -1) })} onPlus={() => update('background', { ...draft.background!, overlay: stepOverlay(draft.background!.overlay, 1) })} />
-            <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-              Couleur du voile
-            </Txt>
-            <View style={styles.swatches}>
-              {VEIL_COLORS.map((color) => (
-                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`Voile ${color}`} onPress={() => update('background', { ...draft.background!, overlayColor: color })} style={[styles.swatch, { backgroundColor: color }, (draft.background!.overlayColor ?? '#000000') === color && styles.swatchOn]} />
-              ))}
-            </View>
-            <Toggle label="Image fixe" hint="Elle ne défile pas avec la page." value={draft.background.fixed} onChange={(value) => update('background', { ...draft.background!, fixed: value })} />
-            <Txt size="xs" weight="medium" color={Tw.color.mutedForeground}>
-              Où l’afficher
-            </Txt>
-            <Choice value={draft.background.scope} options={[{ value: 'profile', label: 'Mon profil' }, { value: 'page', label: 'Toute l’application' }]} onChange={(value) => update('background', { ...draft.background!, scope: value })} />
-            <Button label="Retirer l’image de fond" variant="outline" onPress={() => update('background', null)} />
-          </>
+        {twoPane ? null : preview}
+      </View>
+      <View style={[styles.body, twoPane && styles.panes, { paddingHorizontal: twoPane ? gutter : 0 }]}>
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.content, { paddingHorizontal: twoPane ? 0 : gutter }]} keyboardShouldPersistTaps="handled">
+          <StatusNote tone="info">Période de test. Les avantages débloqués par les paliers de contribution sont en test : ils peuvent changer, évoluer ou être retirés.</StatusNote>
+          {save.isSuccess && !dirty ? <StatusNote tone="success">Tout est enregistré.</StatusNote> : null}
+          <PresetsSection editor={editor} draft={draft}>
+            <SwitchRow label="Mon thème dans toute l’application, pas seulement mon profil" checked={applyOwnTheme} onChange={(value) => setThemePref({ applyOwnTheme: value })} />
+            <SwitchRow label="Montrer mes essais dans toute l’application" checked={everywhere} onChange={setEverywhere} />
+            <SwitchRow label="Voir les thèmes des autres sur leur profil" checked={showProfileThemes} onChange={(value) => setThemePref({ showProfileThemes: value })} />
+          </PresetsSection>
+          <ColorsSection editor={editor} draft={draft} />
+          <PhotoSection editor={editor} draft={draft} member={member} onAnimated={() => router.push('/settings/profile')} />
+          <BackgroundSection editor={editor} draft={draft} />
+          <FontSection editor={editor} draft={draft} />
+        </ScrollView>
+        {twoPane ? (
+          <View style={styles.side}>
+            {preview}
+            {bar}
+          </View>
         ) : null}
-        {issues.background ? <StatusNote tone="error">{issues.background}</StatusNote> : null}
-      </Section>
-
-      {!valid ? <StatusNote tone="error">Corrige les couleurs signalées pour enregistrer.</StatusNote> : null}
-      {valid && reason ? <StatusNote tone="info">{reason}</StatusNote> : null}
-      {save.isError ? <StatusNote tone="error">{errorMessage(save.error)}</StatusNote> : null}
-      {save.isSuccess && !dirty ? <StatusNote tone="success">Thème enregistré.</StatusNote> : null}
-      <Button label={save.isPending ? 'Enregistrement…' : 'Enregistrer'} disabled={!!reason || !valid || save.isPending || !dirty} onPress={() => save.mutate(draft)} />
-      <Button label="Annuler les changements" variant="outline" disabled={!dirty || save.isPending} onPress={() => setDraft(data.appearance)} />
-    </SettingsPage>
+      </View>
+      {!twoPane && dirty ? <View style={[styles.save, { paddingHorizontal: gutter }]}>{bar}</View> : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  lock: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { minHeight: 40, paddingHorizontal: 14, borderRadius: Tw.radius.full, backgroundColor: Tw.color.input, justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
-  choiceOn: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
-  presetChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: Tw.radius.full, backgroundColor: Tw.color.input },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  colorField: { gap: 8 },
-  colorHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 20, height: 20, borderRadius: 10 },
-  hex: { minWidth: 92, minHeight: 40, paddingHorizontal: 10, borderRadius: Tw.radius.md, backgroundColor: Tw.color.input, color: Tw.color.foreground, fontFamily: 'monospace', fontSize: 14 },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },
-  swatchOn: { borderColor: '#ffffff' },
-  bgPreview: { width: '100%', aspectRatio: 2.5, borderRadius: Tw.radius.lg },
-  step: { width: 40, height: 40, borderRadius: 20, backgroundColor: Tw.color.input, alignItems: 'center', justifyContent: 'center' },
-  stepValue: { minWidth: 56, textAlign: 'center' },
-  preview: { borderRadius: Tw.radius.xl, padding: 16, gap: 12, overflow: 'hidden' },
-  previewCard: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, paddingLeft: 24, borderRadius: Tw.radius.xl, borderWidth: 1 },
+  // Haut à 8 dp : le bouton « Retour » à la même hauteur que partout ailleurs (règle C4).
+  top: { paddingTop: 8, paddingBottom: 10, gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  body: { flex: 1 },
+  panes: { flexDirection: 'row', gap: 24 },
+  side: { width: 400, gap: ScreenGutter },
+  content: { gap: 16, paddingBottom: 32 },
+  save: { paddingVertical: 8 },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */

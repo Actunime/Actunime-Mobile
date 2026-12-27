@@ -73,3 +73,10 @@ export function installColorRemap(table: ReadonlyMap<number, number> | null): vo
 }
 
 export const currentColorRemap = (): ReadonlyMap<number, number> | undefined => (globalThis as Record<string, unknown>)[SLOT] as ReadonlyMap<number, number> | undefined;
+
+/** Couleur montrée telle quelle dans un nuancier, même quand c'est une couleur de la charte que mon thème remplace : décalée d'une unité de bleu, invisible à l'œil. */
+export function exactColor(color: string): string {
+  const rgb = toRgb(color);
+  if (rgb === null || !color.startsWith('#') || !currentColorRemap()?.has(rgb)) return color;
+  return `#${(rgb ^ 1).toString(16).padStart(6, '0')}${color.slice(7)}`;
+}
