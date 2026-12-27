@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@actunime/client':
-        specifier: 1.3.0-beta.98
-        version: 1.3.0-beta.98
+        specifier: 1.3.0-beta.102
+        version: 1.3.0-beta.102
       '@actunime/types':
-        specifier: 1.13.0-beta.89
-        version: 1.13.0-beta.89
+        specifier: 1.13.0-beta.92
+        version: 1.13.0-beta.92
       '@actunime/validations':
-        specifier: 1.7.0-beta.89
-        version: 1.7.0-beta.89
+        specifier: 1.7.0-beta.91
+        version: 1.7.0-beta.91
       '@expo-google-fonts/outfit':
         specifier: ^0.4.3
         version: 0.4.3
@@ -147,24 +147,16 @@ importers:
 
 packages:
 
-  '@actunime/client@1.3.0-beta.98':
-    resolution: {integrity: sha512-ZpVxp/MFkSbrLxzzxS/gzMTNttYCrtHMMlT9tpVELnXxj5tfjL2brg2nQZqTIaCV1Jy7s/gciEyffS8fVYAkcA==, tarball: https://npm.pkg.github.com/download/@actunime/client/1.3.0-beta.98/21fcfe70a26636e5e6ff9ca422e8b8ea3b578caa}
+  '@actunime/client@1.3.0-beta.102':
+    resolution: {integrity: sha512-KLlKYCENPdWtT7t76XkWzSUi3dn42QUZG5X1Hm4dslYg+moaSts8P9MPTV1tAkS+Hq//T3mshZhRfH73rSdfZA==, tarball: https://npm.pkg.github.com/download/@actunime/client/1.3.0-beta.102/268133e7ae43dfe6ead16523afba62ed862157ef}
     engines: {node: '>=22'}
 
-  '@actunime/types@1.13.0-beta.86':
-    resolution: {integrity: sha512-SNmvVPnHFEY5PO87PtTBtG+96ogiSZVcPJ2d14GN6ng+cVzikWsyKI6CW9/JVdLXoSG1BB21ggewkyE9mB0k0g==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.86/9660619e416cd2e472d30a08ba4ad4815cc7b542}
+  '@actunime/types@1.13.0-beta.92':
+    resolution: {integrity: sha512-y4ISom5c+8gGaGfht+yMV+1FefKNJU4t0/cPDlkL+eEIwI/+hKSJISMHhNuQsYGbUgy8B+57v89PNazlAS27QA==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.92/93bc4898e27301c20a8c76408354d0841ef6671f}
     engines: {node: '>=22'}
 
-  '@actunime/types@1.13.0-beta.88':
-    resolution: {integrity: sha512-wwFiZYK9lpOfVu2FbOvI/Kb+DnApcnox4npr2XPu0RtxpeNsWwVisWIQlq19wQosxjLm96UQPxf/bMob6E/VoQ==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.88/ca74aa5c58a80333b2dc60e1a1001b90fd2f847f}
-    engines: {node: '>=22'}
-
-  '@actunime/types@1.13.0-beta.89':
-    resolution: {integrity: sha512-/NAkq6N5kS+fSgvnorypnRJR0R18es4UqTbUh9Re49JUxgvKo3bH5WC/EwVAq8p+debodpAyi1Ay+UsnwPJTRQ==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.89/0a758462fd0698a4c7ee6a2d5c5d608e3af85172}
-    engines: {node: '>=22'}
-
-  '@actunime/validations@1.7.0-beta.89':
-    resolution: {integrity: sha512-pt1MtCBKHgTIwmhsQjYStD3bebGEarHMmp4k5NNmYeMu319AOBeAVSLEXNmLAwuOWSxijUf9dG/D8AzcGS9l6Q==, tarball: https://npm.pkg.github.com/download/@actunime/validations/1.7.0-beta.89/b7699ef83846614072f48d3dd1f600d3315111aa}
+  '@actunime/validations@1.7.0-beta.91':
+    resolution: {integrity: sha512-XM7Sp7SP+CjZnPymiKjW/kqp0uM+DxDxhIWil2NdA0DDFqbfpAkM0ffUl5HSP3DvFObPR7wvU9MbEPJM+hC2Uw==, tarball: https://npm.pkg.github.com/download/@actunime/validations/1.7.0-beta.91/9f4ee8e664aa113077c873af62b3bdd991f7ad64}
     engines: {node: '>=22'}
 
   '@asamuzakjp/css-color@7.1.7':
@@ -1773,8 +1765,8 @@ packages:
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
-  axios@1.21.0:
-    resolution: {integrity: sha512-YCzXMB53Q9PZBsh7yN7wtapit4WepwcHS2fP8QhGsBxSz5YtgYobV7GGlWlAJi+RxfU77GQTQi2DSLUma42EYA==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   babel-plugin-polyfill-corejs2@0.4.17:
     resolution: {integrity: sha512-aTyf30K/rqAsNwN76zYrdtx8obu0E4KoUME29B1xj+B3WxgvWkp943vYQ+z8Mv3lw9xHXMHpvSPOBxzAkIa94w==}
@@ -3134,10 +3126,6 @@ packages:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
 
-  proxy-from-env@2.1.0:
-    resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
-    engines: {node: '>=10'}
-
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
@@ -3928,11 +3916,11 @@ packages:
 
 snapshots:
 
-  '@actunime/client@1.3.0-beta.98':
+  '@actunime/client@1.3.0-beta.102':
     dependencies:
-      '@actunime/types': 1.13.0-beta.88
-      '@actunime/validations': 1.7.0-beta.89
-      axios: 1.21.0
+      '@actunime/types': 1.13.0-beta.92
+      '@actunime/validations': 1.7.0-beta.91
+      axios: 1.23.0
       cross-fetch: 4.1.0
       socket.io-client: 4.8.4
     transitivePeerDependencies:
@@ -3942,15 +3930,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@actunime/types@1.13.0-beta.86': {}
+  '@actunime/types@1.13.0-beta.92': {}
 
-  '@actunime/types@1.13.0-beta.88': {}
-
-  '@actunime/types@1.13.0-beta.89': {}
-
-  '@actunime/validations@1.7.0-beta.89':
+  '@actunime/validations@1.7.0-beta.91':
     dependencies:
-      '@actunime/types': 1.13.0-beta.86
+      '@actunime/types': 1.13.0-beta.92
       '@esbuild-plugins/node-resolve': 0.2.2(esbuild@0.25.12)
       deep-object-diff: 1.1.9
       esbuild: 0.25.12
@@ -5668,12 +5652,11 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.21.0:
+  axios@1.23.0:
     dependencies:
       follow-redirects: 1.16.2
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
-      proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -7228,8 +7211,6 @@ snapshots:
     dependencies:
       kleur: 3.0.3
       sisteransi: 1.0.5
-
-  proxy-from-env@2.1.0: {}
 
   punycode@2.3.1: {}
 
