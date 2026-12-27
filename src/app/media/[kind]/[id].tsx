@@ -118,8 +118,8 @@ function MemberAvatar({ member, size }: Readonly<{ member: IMediaFollowerEntry['
 /**
  * Fiche anime ou manga, transposée de `Actunime-Web/src/routes/animes/$id.tsx` (et `$id/index.tsx`, onglet
  * « Général ») : en-tête immersif avec l'affiche centrée (choix du PO), relations, titre et pastilles, membres qui
- * suivent, barre d'actions, puis synopsis, informations, liens, studios, tags, bande-annonce, amis, communauté,
- * personnages, staff et musiques. Les onglets propres au site (discussion, activités, statistiques) l'ouvrent.
+ * suivent, barre d'actions, puis synopsis, bande-annonce, personnages, staff, musiques, où regarder,
+ * informations, studios, amis, communauté, similaires, tags et actualités. Les onglets propres au site (discussion, activités, statistiques) l'ouvrent.
  */
 export default function MediaScreen() {
   const { kind, id } = useLocalSearchParams<{ kind: MediaKind; id: string }>();
@@ -541,6 +541,17 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
             </SectionCard>
           ) : null}
 
+          {trailer ? (
+            <SectionCard title="Bande-annonce">
+              <Pressable onPress={() => WebBrowser.openBrowserAsync(trailer).catch(() => undefined)} style={styles.trailer}>
+                {youtubeId ? <Image source={{ uri: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                <View style={styles.play}>
+                  <Play size={24} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />
+                </View>
+              </Pressable>
+            </SectionCard>
+          ) : null}
+
           {characterItems.length > 0 ? (
             <SectionCard
               title="Personnages"
@@ -693,17 +704,6 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
                 </Txt>
               </Pressable>
             </View>
-          ) : null}
-
-          {trailer ? (
-            <SectionCard title="Bande-annonce">
-              <Pressable onPress={() => WebBrowser.openBrowserAsync(trailer).catch(() => undefined)} style={styles.trailer}>
-                {youtubeId ? <Image source={{ uri: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                <View style={styles.play}>
-                  <Play size={24} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />
-                </View>
-              </Pressable>
-            </SectionCard>
           ) : null}
 
           {friendEntries.length > 0 ? (
