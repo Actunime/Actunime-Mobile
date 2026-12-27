@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { CardCarousel, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
 import { ChartWithTop, DONUT_COLORS, Donut, RadarShape, SmoothArea, TopList, type ITopItem } from '@/components/member/insight-charts';
+import { PeriodActivity, PeriodEmpty, StatsPeriodBar } from '@/components/member/insights-period';
 import { openMedia } from '@/components/media-row';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
 import { Pressable } from '@/components/tap';
@@ -14,9 +15,10 @@ import { Floating, Tw, alpha } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import type { MediaKind } from '@/lib/api';
 import { STATUS_META, WEEKDAY_FULL, WEEKDAY_LABELS, formatDuration, formatPercent, formatScore, formatSpan, labelFor, plural } from '@/lib/insights';
+import { useStatsPeriod } from '@/lib/stats-period-store';
 import { shadowOf } from '@/lib/shadow';
 import { useMemberListInsights } from '@/lib/queries';
-import type { IMemberInsightCount, IMemberInsightMedia } from '@actunime/types';
+import { insightRangeLabel, type IMemberInsightCount, type IMemberInsightMedia, type IMemberListInsights } from '@actunime/types';
 
 const SKY = '#00a6f4';
 const AMBER = '#f59e0b';
@@ -32,7 +34,7 @@ export function StatsNotice() {
           Bon à savoir :
         </Txt>{' '}
         les statistiques évoluent avec le projet. Selon leur coût en performances, certaines pourront être retirées ou limitées, et certaines pourront
-        devenir réservées aux soutiens. Tu es prévenu dès maintenant.
+        devenir réservées à Ultinime. Tu es prévenu dès maintenant.
       </Txt>
     </View>
   );
@@ -245,19 +247,42 @@ export function TileRows({ perRow, children }: Readonly<{ perRow: number; childr
 
 /**
  * Onglet Animes ou Mangas de la page Statistiques (`ListInsightsTab` du site, E168), transposé dans l'app (E216) :
- * chiffres clés, cartes « Mon genre n°1 »…, puis les rangées d'œuvres. Tout est calculé depuis le début.
+ * chiffres clés, cartes « Mon genre n°1 »…, puis les rangées d'œuvres. Tout est calculé depuis le début, ou sur une
+ * période : Ultinime et son propre profil seulement (l'API refuse sinon).
  */
 export function ListInsights({ username, kind }: Readonly<{ username: string; kind: MediaKind }>) {
-  const { tablet } = useLayout();
-  const insights = useMemberListInsights(username, kind);
+  const chosen = useStatsPeriod();
+  const always = useMemberListInsights(username, kind);
+  const range = always.data?.periodAvailable ? chosen : undefined;
+  const dated = useMemberListInsights(username, kind, range, !!range);
   const isAnime = kind === 'anime';
 
-  if (insights.isPending) return <Loading />;
-  if (insights.isError) return <ErrorState error={insights.error} onRetry={() => void insights.refetch()} />;
-  const data = insights.data;
-  if (!data || data.entryCount === 0) {
+  if (always.isPending) return <Loading />;
+  if (always.isError) return <ErrorState error={always.error} onRetry={() => void always.refetch()} />;
+  if (!always.data || always.data.entryCount === 0) {
     return <EmptyState title={isAnime ? 'Aucun anime dans cette liste pour le moment.' : 'Aucun manga dans cette liste pour le moment.'} />;
   }
+  const data = range ? dated.data : always.data;
+  return (
+    <View style={styles.stack}>
+      {always.data.viewerIsOwner ? <StatsPeriodBar available={!!always.data.periodAvailable} since={always.data.tracking?.since} range={range} /> : null}
+      {range && dated.isError ? (
+        <PeriodEmpty message="Les statistiques de cette période n’ont pas pu être chargées." />
+      ) : !data ? (
+        <Loading />
+      ) : data.period && data.entryCount === 0 ? (
+        <PeriodEmpty message={`Rien de noté dans ta liste ${insightRangeLabel(data.period)}.`} />
+      ) : (
+        <InsightsContent data={data} kind={kind} />
+      )}
+    </View>
+  );
+}
+
+function InsightsContent({ data, kind }: Readonly<{ data: IMemberListInsights; kind: MediaKind }>) {
+  const { tablet } = useLayout();
+  const isAnime = kind === 'anime';
+  const period = data.period;
 
   const { progress, score, rhythm, shelves, severity } = data;
   const unit = isAnime ? 'ép.' : 'ch.';
@@ -294,7 +319,7 @@ export function ListInsights({ username, kind }: Readonly<{ username: string; ki
       key="completion"
       label="Taux de complétion"
       value={data.completionRate === undefined ? '—' : formatPercent(data.completionRate)}
-      hint={`${data.entryCount} ${isAnime ? 'animes' : 'mangas'} dans la liste`}
+      hint={`${data.entryCount} ${isAnime ? 'animes' : 'mangas'} ${period ? 'pendant la période' : 'dans la liste'}`}
     />,
   ];
 
@@ -514,6 +539,7 @@ export function ListInsights({ username, kind }: Readonly<{ username: string; ki
   return (
     <View style={styles.stack}>
       <TileRows perRow={tablet ? 4 : 2}>{heroes}</TileRows>
+      {period ? <PeriodActivity period={period} unitWord={unitWord} columns={tablet ? 2 : 1} /> : null}
       {highlights.length > 0 ? <SectionGrid columns={tablet ? 2 : 1}>{highlights}</SectionGrid> : null}
       {shelves.topRated.length > 0 ? (
         <SectionCard icon={Heart} title={who('Ses mieux notés', 'Mes mieux notés')}>
@@ -560,7 +586,7 @@ export function ListInsights({ username, kind }: Readonly<{ username: string; ki
           ) : null}
         </SectionGrid>
       ) : null}
-      {shadow.cards.length > 0 || shadow.stalledShelf || shadow.backlogShelf || shadow.flops ? (
+      {!period && (shadow.cards.length > 0 || shadow.stalledShelf || shadow.backlogShelf || shadow.flops) ? (
         <View style={styles.stack}>
           <View style={styles.shadowHeader}>
             <View style={styles.ghost}>

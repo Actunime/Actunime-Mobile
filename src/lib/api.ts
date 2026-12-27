@@ -1,4 +1,4 @@
-import { isRedZoneNews } from '@actunime/types';
+import { isRedZoneNews, type IInsightRange } from '@actunime/types';
 import type {
   IAnime,
   ICharacter,
@@ -375,8 +375,8 @@ export const api = {
   },
 
   /** Statistiques d'une liste (page Statistiques du site, E168) : temps passé, chiffres clés, tops, rangées d'œuvres. */
-  async getMemberListInsights(username: string, kind: MediaKind) {
-    return body(await client().members.listInsights(username, kind));
+  async getMemberListInsights(username: string, kind: MediaKind, range?: IInsightRange) {
+    return body(await client().members.listInsights(username, kind, range));
   },
 
   /** Moi et ce membre : affinité, chiffres côte à côte, œuvres en commun ; `reason: 'self'` sur mon propre profil. */

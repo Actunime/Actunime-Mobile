@@ -1,3 +1,4 @@
+import type { IInsightRange } from '@actunime/types';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -106,8 +107,8 @@ export const useMemberCompare = (username: string | null, enabled = true) =>
 
 export const useFriendsBoard = (enabled = true) => useQuery({ queryKey: ['members', 'friends-board'], queryFn: api.getFriendsBoard, enabled, staleTime: FIVE_MINUTES });
 
-export const useMemberListInsights = (username: string, kind: MediaKind, enabled = true) =>
-  useQuery({ queryKey: ['member', username, 'list-insights', kind], queryFn: () => api.getMemberListInsights(username, kind), enabled: enabled && !!username });
+export const useMemberListInsights = (username: string, kind: MediaKind, range?: IInsightRange, enabled = true) =>
+  useQuery({ queryKey: ['member', username, 'list-insights', kind, range?.from, range?.to], queryFn: () => api.getMemberListInsights(username, kind, range), enabled: enabled && !!username });
 
 /** Liste d'un membre, par pages, filtrable par statut. */
 export const useMemberList = (memberId: string | undefined, mediaType: 'Anime' | 'Manga', status: ListStatus | undefined, enabled = true) =>
