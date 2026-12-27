@@ -45,7 +45,9 @@ export function ThemePreview({ member, draft, tier, isSupporter }: Readonly<{ me
           {member.bannerUrl ? <Image source={{ uri: member.bannerUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: exactColor(palette.primary), opacity: 0.25 }]} />}
         </View>
         <View style={styles.identity}>
-          <ThemePhoto member={member} appearance={draft} tier={tier} size={68} />
+          <View style={styles.photoBox}>
+            <ThemePhoto member={member} appearance={draft} tier={tier} size={68} />
+          </View>
           <View style={styles.names}>
             <Txt size="xl" weight="bold" numberOfLines={1} color={exactColor(draft.nameColor)}>
               {member.name}
@@ -83,7 +85,9 @@ export function ThemePreview({ member, draft, tier, isSupporter }: Readonly<{ me
 const styles = StyleSheet.create({
   root: { borderRadius: Tw.radius.xl, borderWidth: 1, overflow: 'hidden' },
   banner: { height: 56, overflow: 'hidden' },
-  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: 18, marginTop: -28, paddingHorizontal: 20, paddingBottom: 16 },
+  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: -28, paddingHorizontal: 8, paddingBottom: 12 },
+  /** Même place avec ou sans aura (photo et marge des effets) : l'aperçu ne bouge pas et le pseudo reste sous la bannière. */
+  photoBox: { width: 92, height: 92, alignItems: 'center', justifyContent: 'center' },
   names: { flex: 1, gap: 2 },
   marks: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 24 },
   button: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Tw.radius.md },
