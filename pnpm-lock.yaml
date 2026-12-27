@@ -12,11 +12,11 @@ importers:
         specifier: 1.3.0-beta.102
         version: 1.3.0-beta.102
       '@actunime/types':
-        specifier: 1.13.0-beta.92
-        version: 1.13.0-beta.92
+        specifier: 1.13.0-beta.93
+        version: 1.13.0-beta.93
       '@actunime/validations':
-        specifier: 1.7.0-beta.91
-        version: 1.7.0-beta.91
+        specifier: 1.7.0-beta.92
+        version: 1.7.0-beta.92
       '@expo-google-fonts/outfit':
         specifier: ^0.4.3
         version: 0.4.3
@@ -155,8 +155,16 @@ packages:
     resolution: {integrity: sha512-y4ISom5c+8gGaGfht+yMV+1FefKNJU4t0/cPDlkL+eEIwI/+hKSJISMHhNuQsYGbUgy8B+57v89PNazlAS27QA==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.92/93bc4898e27301c20a8c76408354d0841ef6671f}
     engines: {node: '>=22'}
 
+  '@actunime/types@1.13.0-beta.93':
+    resolution: {integrity: sha512-HbWry0OCQQhqyIYNENvFLBG/t0WqIVuAfw0b/wCC5th7yl6CYZOgIHwy4LHZR/7p0ONl6X9mVTNTokWSzl/K5A==, tarball: https://npm.pkg.github.com/download/@actunime/types/1.13.0-beta.93/80931ccf2eac2ab8eb98c4b3d1df8f0b43d2783a}
+    engines: {node: '>=22'}
+
   '@actunime/validations@1.7.0-beta.91':
     resolution: {integrity: sha512-XM7Sp7SP+CjZnPymiKjW/kqp0uM+DxDxhIWil2NdA0DDFqbfpAkM0ffUl5HSP3DvFObPR7wvU9MbEPJM+hC2Uw==, tarball: https://npm.pkg.github.com/download/@actunime/validations/1.7.0-beta.91/9f4ee8e664aa113077c873af62b3bdd991f7ad64}
+    engines: {node: '>=22'}
+
+  '@actunime/validations@1.7.0-beta.92':
+    resolution: {integrity: sha512-i456jk/xLkeXRlu0su+ylaUI2hrIPOCEI5mk+DqFWazrVMROm1x5ZQFLukRbx0ITRM21J1QnUpf+hqspGpNDMw==, tarball: https://npm.pkg.github.com/download/@actunime/validations/1.7.0-beta.92/89a266d7e29018467473695bd8dcc2546a7e2d95}
     engines: {node: '>=22'}
 
   '@asamuzakjp/css-color@7.1.7':
@@ -3932,9 +3940,24 @@ snapshots:
 
   '@actunime/types@1.13.0-beta.92': {}
 
+  '@actunime/types@1.13.0-beta.93': {}
+
   '@actunime/validations@1.7.0-beta.91':
     dependencies:
       '@actunime/types': 1.13.0-beta.92
+      '@esbuild-plugins/node-resolve': 0.2.2(esbuild@0.25.12)
+      deep-object-diff: 1.1.9
+      esbuild: 0.25.12
+      flat: 6.0.1
+      tsx: 4.23.15
+      uuid: 13.0.2
+      zod: 3.25.76
+    transitivePeerDependencies:
+      - supports-color
+
+  '@actunime/validations@1.7.0-beta.92':
+    dependencies:
+      '@actunime/types': 1.13.0-beta.93
       '@esbuild-plugins/node-resolve': 0.2.2(esbuild@0.25.12)
       deep-object-diff: 1.1.9
       esbuild: 0.25.12

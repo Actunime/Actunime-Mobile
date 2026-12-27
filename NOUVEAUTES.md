@@ -8,13 +8,13 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 ## Nouveautés
 
 - Les pages des personnages, personnes, sociétés et musiques ont la même barre que les animes, avec leurs statistiques (sauf les musiques).
-- Tu peux y proposer une modification, changer l'image, et ajouter un doubleur ou un artiste.
-- Tu peux aussi proposer une nouvelle affiche ou une nouvelle bannière pour un anime ou un manga.
+- Tu peux y proposer une modification, une image, un doubleur ou un artiste ; et une affiche ou une bannière pour un anime ou un manga.
 
 ## Améliorations
 
 - Dans « Amis », on voit enfin ce qui s'est passé : « Anime terminé », « Chapitres 17 et 18 lus », avec une barre de progression.
 - Un bouton « Ajouter » met directement dans ta liste ce que regardent tes amis.
+- L'avertissement « Public averti » peut se taire pendant 24 h : coche la case quand il s'affiche.
 
 ## Corrections
 
