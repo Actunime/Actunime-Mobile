@@ -98,7 +98,7 @@ function Header({ member, back }: Readonly<{ member: IMemberProfile; back: React
       <View style={[styles.hero, { height: insets.top + (hasBanner ? 280 : 210) }]}>
         {hasBanner ? (
           <Image source={{ uri: member.bannerUrl ?? undefined }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-        ) : (
+        ) : palette.backgroundImage ? null : (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(palette.primary, 0.14) }]} />
         )}
         {hasBanner ? (
