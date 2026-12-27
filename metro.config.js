@@ -13,4 +13,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (upstream ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// Hermes V1 rend `undefined` à la place du résultat d'un `await` dans une fonction fléchée `async` qui a un paramètre par
+// défaut (facebook/hermes#1761). Expo contourne le défaut, mais le minifieur recrée cette forme ensuite en changeant les
+// méthodes en fonctions fléchées : on le lui interdit (E249 ; listes vides et « Serveur Actunime inaccessible »).
+const { minifierConfig } = config.transformer;
+config.transformer.minifierConfig = { ...minifierConfig, compress: { ...minifierConfig?.compress, arrows: false } };
+
 module.exports = config;
