@@ -9,13 +9,14 @@ export type IPickKind = IProfileImageType | 'BACKGROUND';
  * l'image en data URL, recadrée à la forme voulue. `null` si l'utilisateur annule ; une erreur au message lisible si
  * l'image est refusée.
  */
-export async function pickImage(kind: IPickKind): Promise<string | null> {
-  const aspect = IMAGE_ASPECT[kind];
+export async function pickImage(kind: IPickKind, { animated = false }: { animated?: boolean } = {}): Promise<string | null> {
+  // Le recadrage et la compression figent un GIF : une photo animée part telle quelle, le serveur la recadre.
+  const aspect = animated ? undefined : IMAGE_ASPECT[kind];
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: !!aspect,
     aspect,
-    quality: kind === 'BACKGROUND' ? 0.7 : 0.85,
+    quality: animated ? 1 : kind === 'BACKGROUND' ? 0.7 : 0.85,
     base64: true,
     exif: false,
   });
@@ -23,6 +24,7 @@ export async function pickImage(kind: IPickKind): Promise<string | null> {
   const asset = result.assets[0];
   if (!asset?.base64) throw new Error('Impossible de lire cette image.');
   const dataUrl = toDataUrl(asset.base64, asset.mimeType);
+  if (animated && !/^data:image\/(gif|webp);/.test(dataUrl)) throw new Error('Choisis un GIF ou un WebP animé.');
   const problem = imageProblem(dataUrl, kind);
   if (problem) throw new Error(problem);
   return dataUrl;

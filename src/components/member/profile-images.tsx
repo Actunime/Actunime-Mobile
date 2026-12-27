@@ -1,3 +1,4 @@
+import { perkUnlockLabel } from '@actunime/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Camera, Trash2 } from 'lucide-react-native';
@@ -7,6 +8,8 @@ import { Button } from '@/components/button';
 import { StatusNote } from '@/components/settings/settings-ui';
 import { errorMessage } from '@/components/states';
 import { Pressable } from '@/components/tap';
+import { LockTag } from '@/components/theme/lock-tag';
+import { useMyAppearance } from '@/components/theme-context';
 import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -27,15 +30,14 @@ export function useProfileImage(type: IProfileImageType) {
     void client.invalidateQueries({ queryKey: ['members'] });
   };
   const change = useMutation({
-    mutationFn: async () => {
-      const file = await pickImage(type);
+    mutationFn: async (animated: boolean = false) => {
+      const file = await pickImage(type, { animated });
       if (!file) return null;
       return api.updateMyImage(type, file);
     },
     onSuccess: (done) => {
       if (done !== null) refresh();
-      // Les images animées sont réservées aux Supporters : le serveur n'en garde que la première image.
-      if ((done as { animationFrozen?: boolean } | null)?.animationFrozen) Alert.alert('Image animée', 'Les images animées sont réservées aux Supporters : seule la première image a été gardée.');
+      if ((done as { animationFrozen?: boolean } | null)?.animationFrozen) Alert.alert('Image animée', `Seule la première image a été gardée : la photo animée se débloque au palier ${perkUnlockLabel('animatedMedia')} ou avec Ultinime.`);
     },
   });
   const remove = useMutation({ mutationFn: () => api.deleteMyImage(type), onSuccess: refresh });
@@ -46,6 +48,7 @@ export function useProfileImage(type: IProfileImageType) {
 export function ProfileImageField({ type, uri }: Readonly<{ type: IProfileImageType; uri?: string | null }>) {
   const { change, remove, busy, error } = useProfileImage(type);
   const label = LABELS[type];
+  const perks = useMyAppearance().data?.perks;
   const askRemove = () => Alert.alert(`Retirer ${type === 'AVATAR' ? 'ta photo' : 'ta bannière'} ?`, undefined, [{ text: 'Annuler', style: 'cancel' }, { text: 'Retirer', style: 'destructive', onPress: () => remove.mutate() }]);
   return (
     <View style={styles.field}>
@@ -58,7 +61,7 @@ export function ProfileImageField({ type, uri }: Readonly<{ type: IProfileImageT
       </Txt>
       <View style={styles.buttons}>
         <View style={styles.flex}>
-          <Button label={busy ? 'Envoi…' : uri ? 'Changer' : 'Choisir une image'} disabled={busy} onPress={() => change.mutate()} />
+          <Button label={busy ? 'Envoi…' : uri ? 'Changer' : 'Choisir une image'} disabled={busy} onPress={() => change.mutate(false)} />
         </View>
         {uri ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Retirer ${label.title.toLowerCase()}`} disabled={busy} onPress={askRemove} style={styles.trash}>
@@ -66,6 +69,18 @@ export function ProfileImageField({ type, uri }: Readonly<{ type: IProfileImageT
           </Pressable>
         ) : null}
       </View>
+      {type === 'AVATAR' && perks ? (
+        perks.animatedMedia ? (
+          <Button label="Choisir une photo animée (GIF, WebP)" variant="outline" disabled={busy} onPress={() => change.mutate(true)} />
+        ) : (
+          <View style={styles.locked}>
+            <Txt size="sm" style={styles.flex}>
+              Photo animée (GIF, WebP)
+            </Txt>
+            <LockTag lock="animatedMedia" />
+          </View>
+        )
+      ) : null}
       {error ? <StatusNote tone="error">{errorMessage(error)}</StatusNote> : null}
     </View>
   );
@@ -81,7 +96,7 @@ export function ProfileImageEditButton({ type, label }: Readonly<{ type: IProfil
       disabled={busy}
       onPress={() =>
         Alert.alert(LABELS[type].title, undefined, [
-          { text: 'Choisir une image', onPress: () => change.mutate() },
+          { text: 'Choisir une image', onPress: () => change.mutate(false) },
           { text: 'Retirer', style: 'destructive', onPress: () => remove.mutate() },
           { text: 'Annuler', style: 'cancel' },
         ])
@@ -103,6 +118,7 @@ const styles = StyleSheet.create({
   avatar: { width: 96, height: 96, borderRadius: Tw.radius.lg },
   banner: { width: '100%', aspectRatio: 2.5, borderRadius: Tw.radius.lg },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  locked: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 },
   trash: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg, backgroundColor: Tw.color.input },
   edit: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: Tw.radius.md, backgroundColor: 'rgba(0,0,0,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
 });
