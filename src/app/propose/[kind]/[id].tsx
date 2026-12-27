@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { EntityPropose } from '@/components/entity/entity-propose';
 import { DateField, Field, NumberField } from '@/components/form-fields';
 import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/settings-ui';
 import { ErrorState, Loading, errorMessage } from '@/components/states';
@@ -12,12 +13,17 @@ import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Colors, Fonts, Radius, Selected, Spacing, Tw } from '@/constants/theme';
 import { api, type MediaKind } from '@/lib/api';
+import { isEntityKind } from '@/lib/entity';
 import { mediaTitle } from '@/lib/media';
 import { buildMediaUpdate, draftOf, type IMediaDraft } from '@/lib/propose';
 
 /** Proposer une modification (`/contribute/<type>` du site, en version courte) : synopsis, total, statut et dates ; la modération vérifie. */
 export default function ProposeScreen() {
-  const { kind: rawKind, id } = useLocalSearchParams<{ kind: string; id: string }>();
+  const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>();
+  return isEntityKind(kind) ? <EntityPropose kind={kind} id={id} /> : <MediaPropose rawKind={kind} id={id} />;
+}
+
+function MediaPropose({ rawKind, id }: Readonly<{ rawKind: string; id: string }>) {
   const kind: MediaKind = rawKind === 'manga' ? 'manga' : 'anime';
   const media = useQuery({ queryKey: ['media', kind, id], queryFn: () => api.getMedia(kind, id), enabled: !!id });
   const original = useMemo(() => (media.data ? draftOf(media.data, kind) : null), [media.data, kind]);

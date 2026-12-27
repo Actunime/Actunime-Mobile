@@ -52,7 +52,7 @@ describe('entityInfoRows', () => {
 
 describe('ENTITY_SECTIONS', () => {
   it('suit les sections du site pour chaque entité', () => {
-    expect(ENTITY_SECTIONS.character.map((s) => s.title)).toEqual(['Apparaît dans (animes)', 'Apparaît dans (mangas)', 'Doubleurs']);
+    expect(ENTITY_SECTIONS.character.map((s) => s.title)).toEqual(['Animes', 'Mangas', 'Doubleurs']);
     expect(ENTITY_SECTIONS.person.map((s) => s.relation)).toEqual(['animes', 'mangas', 'characters', 'tracks']);
     expect(ENTITY_SECTIONS.track.map((s) => s.title)).toEqual(['Diffusée dans', 'Artistes']);
     expect(ENTITY_SECTIONS.company.map((s) => s.relation)).toEqual(['animes', 'mangas']);

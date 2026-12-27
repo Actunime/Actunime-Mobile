@@ -1,4 +1,4 @@
-import type { IInsightRange } from '@actunime/types';
+import type { IFavorisTargetType, IInsightRange } from '@actunime/types';
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -151,14 +151,14 @@ export const useMediaFollowers = (kind: MediaKind, id: string) =>
 export const useRelations = (kind: MediaKind, id: string) =>
   useQuery({ queryKey: ['relations', kind, id], queryFn: () => api.getRelations(kind, id), staleTime: FIVE_MINUTES });
 
-export const useIsFavorite = (targetId: string | undefined, targetType: 'Anime' | 'Manga') =>
+export const useIsFavorite = (targetId: string | undefined, targetType: IFavorisTargetType) =>
   useQuery({
     queryKey: ['favorite', targetType, targetId],
     queryFn: () => api.isFavorite(targetId as string, targetType).then((r) => r.isFavorited),
     enabled: !!targetId,
   });
 
-export function useToggleFavorite(targetId: string | undefined, targetType: 'Anime' | 'Manga') {
+export function useToggleFavorite(targetId: string | undefined, targetType: IFavorisTargetType) {
   const client = useQueryClient();
   const key = ['favorite', targetType, targetId];
   return useMutation({

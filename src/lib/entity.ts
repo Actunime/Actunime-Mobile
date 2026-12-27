@@ -1,4 +1,5 @@
 import { CharacterRoleObj, type ICharacterRole } from '@actunime/types';
+import { entityDraftOf, type IQuickEntitySource } from '@actunime/validations';
 import type { EntityKind, EntityRelation, IRelated } from './api';
 import { formatLongDate } from './media';
 
@@ -35,6 +36,11 @@ export const COMPANY_TYPE_LABELS: Record<string, string> = {
   PUBLISHER: 'Editeur',
   LABEL: 'Label',
 };
+
+const ENTITY_KINDS: readonly string[] = ['character', 'person', 'track', 'company'] satisfies EntityKind[];
+
+/** Vrai pour un type de fiche qui n'est pas une œuvre (paramètre d'adresse à vérifier). */
+export const isEntityKind = (kind: string): kind is EntityKind => ENTITY_KINDS.includes(kind);
 
 export const entityId = (entity: { id: string }): string => entity.id;
 
@@ -78,15 +84,16 @@ export function entityInfoRows(kind: EntityKind, entity?: IRelated | null): IEnt
       entity.age !== undefined && entity.age !== null ? { label: 'Âge', value: String(entity.age) } : null,
     );
   } else if (kind === 'person') {
-    const born = formatLongDate(entity.birthDate);
-    const died = formatLongDate(entity.deathDate);
+    const { birthDate, deathDate } = entityDraftOf(entity as IQuickEntitySource, kind);
+    const born = formatLongDate(birthDate);
+    const died = formatLongDate(deathDate);
     rows.push(born ? { label: 'Naissance', value: born } : null, died ? { label: 'Décès', value: died } : null);
   } else if (kind === 'track') {
-    const released = entity.releaseDate ? new Date(entity.releaseDate).toLocaleDateString('fr-FR') : null;
+    const released = formatLongDate(entityDraftOf(entity as IQuickEntitySource, kind).date);
     rows.push(released ? { label: 'Sortie', value: released } : null);
   } else {
-    const year = entity.createdDate ? new Date(entity.createdDate).getFullYear() : null;
-    rows.push(year && Number.isFinite(year) ? { label: 'Fondée', value: String(year) } : null);
+    const year = entityDraftOf(entity as IQuickEntitySource, kind).date?.slice(0, 4);
+    rows.push(year ? { label: 'Fondée', value: year } : null);
   }
   return rows.filter((row): row is IEntityRow => row !== null);
 }
@@ -103,8 +110,8 @@ export interface IEntitySection {
 /** Sections d'une fiche d'entité, dans l'ordre et avec les titres du site. */
 export const ENTITY_SECTIONS: Record<EntityKind, IEntitySection[]> = {
   character: [
-    { relation: 'animes', title: 'Apparaît dans (animes)', itemKind: 'anime' },
-    { relation: 'mangas', title: 'Apparaît dans (mangas)', itemKind: 'manga' },
+    { relation: 'animes', title: 'Animes', itemKind: 'anime' },
+    { relation: 'mangas', title: 'Mangas', itemKind: 'manga' },
     { relation: 'actors', title: 'Doubleurs', itemKind: 'person' },
   ],
   person: [
@@ -121,6 +128,24 @@ export const ENTITY_SECTIONS: Record<EntityKind, IEntitySection[]> = {
     { relation: 'animes', title: 'Animes', itemKind: 'anime' },
     { relation: 'mangas', title: 'Mangas', itemKind: 'manga' },
   ],
+};
+
+/** Adresse de la fiche sur le site, pour la partager. */
+export const ENTITY_SITE_PATH: Record<EntityKind, string> = { character: 'personnages', person: 'personnes', track: 'musiques', company: 'societes' };
+
+/** Ce qui manque à une fiche, dit en mots, dans l'ordre où un membre le remarque (comme `missingFields` pour une œuvre). */
+export function missingEntityFields(kind: EntityKind, entity: IRelated): string[] {
+  const missing: string[] = [];
+  if (!entity.description?.trim()) missing.push('la description');
+  if (!entityImage(entity)) missing.push("l'image");
+  if (entityInfoRows(kind, entity).length === 0) missing.push('des informations');
+  return missing;
+}
+
+/** Personnes qu'on peut rattacher à la fiche : doubleurs d'un personnage, artistes d'une musique. */
+export const ADDABLE_RELATION: Partial<Record<EntityKind, { relation: 'actors' | 'artists'; label: string; empty: string }>> = {
+  character: { relation: 'actors', label: 'Ajouter un doubleur', empty: 'Aucun doubleur enregistré pour ce personnage.' },
+  track: { relation: 'artists', label: 'Ajouter un artiste', empty: 'Aucun artiste enregistré pour cette musique.' },
 };
 
 /** Libellé de l'écran de liste « Voir tout » d'une relation d'une œuvre. */

@@ -39,7 +39,7 @@ import type {
   IMediaRelation as ILibMediaRelation,
   IFriendPresence,
 } from '@actunime/types';
-import type { IReportCreateBody, IAnimePaginationBody, IListEntryCreateBody, IMangaPaginationBody, INotificationPreferencesBody } from '@actunime/validations';
+import { buildQuickProposal, type IQuickChange, type IReportCreateBody, type IAnimePaginationBody, type IListEntryCreateBody, type IMangaPaginationBody, type INotificationPreferencesBody } from '@actunime/validations';
 
 import { ApiError } from './api-error';
 import { api as client } from './client';
@@ -550,11 +550,11 @@ export const api = {
   },
 
   /** L'œuvre est-elle dans mes favoris ? */
-  async isFavorite(targetId: string, targetType: 'Anime' | 'Manga') {
+  async isFavorite(targetId: string, targetType: IFavorisTargetType) {
     return body(await client().favoris.check(targetId, targetType));
   },
 
-  async toggleFavorite(targetId: string, targetType: 'Anime' | 'Manga') {
+  async toggleFavorite(targetId: string, targetType: IFavorisTargetType) {
     return body(await client().favoris.toggle({ targetId, targetType }));
   },
 
@@ -801,5 +801,15 @@ export const api = {
         ...relation,
       } as never),
     );
+  },
+
+  /** Modification d'un personnage, d'une personne, d'une société ou d'une musique (`buildQuickProposal`), vérifiée par la modération. */
+  async proposeEntity(kind: EntityKind, id: string, changes: IQuickChange[]) {
+    return body(await client().proposals.create(buildQuickProposal(kind, id, changes) as never));
+  },
+
+  /** Statistiques d'un personnage, d'une personne ou d'une société (les musiques n'en ont pas). */
+  async getEntityInsights(kind: Exclude<EntityKind, 'track'>, id: string) {
+    return body(await client().entityInsights[kind](id));
   },
 };

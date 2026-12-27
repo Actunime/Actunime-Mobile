@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ExternalLink, Play, type LucideIcon } from 'lucide-react-native';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle, type LayoutChangeEvent } from 'react-native';
 
 import { Pressable } from '@/components/tap';
 import { PosterBadges, StatusLine } from '@/components/cards/poster-badges';
@@ -21,13 +21,26 @@ import { cardOverride } from '@/lib/palette';
  * les sections se répartissent à tour de rôle, l'ordre de lecture restant celui du téléphone ; chaque colonne part du
  * haut du bloc, si bien qu'une position mesurée dans une section reste relative au bloc.
  */
-export function SectionGrid({ columns, gap = 16, style, children }: Readonly<{ columns: number; gap?: number; style?: StyleProp<ViewStyle>; children: ReactNode }>) {
+export function SectionGrid({
+  columns,
+  gap = 16,
+  style,
+  onTop,
+  children,
+}: Readonly<{ columns: number; gap?: number; style?: StyleProp<ViewStyle>; /** Haut du bloc dans la page : à ajouter aux positions des sections pour y défiler. */ onTop?: (y: number) => void; children: ReactNode }>) {
+  const onLayout = onTop ? (e: LayoutChangeEvent) => onTop(e.nativeEvent.layout.y) : undefined;
   const items = flattenSections(children).map((item, index) => <Fragment key={index}>{item}</Fragment>);
   // Jamais de colonne vide : une section seule prend toute la largeur.
   const count = Math.min(columns, items.length);
-  if (count <= 1) return <View style={[{ gap }, style]}>{items}</View>;
+  if (count <= 1) {
+    return (
+      <View style={[{ gap }, style]} onLayout={onLayout}>
+        {items}
+      </View>
+    );
+  }
   return (
-    <View style={[gridStyles.row, { gap }, style]}>
+    <View style={[gridStyles.row, { gap }, style]} onLayout={onLayout}>
       {Array.from({ length: count }, (_, column) => (
         <View key={column} style={[gridStyles.column, { gap }]}>
           {items.filter((_, index) => index % count === column)}

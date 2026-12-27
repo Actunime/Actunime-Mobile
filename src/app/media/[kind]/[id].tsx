@@ -46,6 +46,7 @@ import { RecommendSheet } from '@/components/recommendations/recommend-sheet';
 import { ReportSheet } from '@/components/report/report-sheet';
 import { MediaActivitiesSection, MediaStatsSection } from '@/components/media/media-extras';
 import { CardCarousel, InfoRow, NewsList, PRIMARY_PILL, Pill, SectionCard, SectionGrid, type ICarouselItem } from '@/components/media/detail-parts';
+import { FicheBar, GENERAL_TAB, type IFicheTab } from '@/components/media/fiche-bar';
 import { ManageEntry } from '@/components/list/manage-entry';
 import { TagVotes } from '@/components/media/tag-votes';
 import { openMedia } from '@/components/media-row';
@@ -164,10 +165,8 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const favorite = useIsFavorite(id, mediaType);
   const toggleFavorite = useToggleFavorite(id, mediaType);
   const [manageOpen, setManageOpen] = useState(false);
-  const [tabsOpen, setTabsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [recommendOpen, setRecommendOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [, setAdultTick] = useState(0);
   const similar = useQuery({ queryKey: ['similar', kind, id], queryFn: () => api.getSimilar(kind, id), staleTime: 10 * 60_000 });
   const reads = useLastReads();
@@ -280,18 +279,18 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
   const trailer = data.trailers?.[0]?.url;
   const youtubeId = trailer?.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/)?.[1];
 
-  const tabs: { id: string; label: string; icon: LucideIcon; section?: string; path?: string }[] = [
-    { id: 'general', label: 'Général', icon: LayoutList, section: 'top' },
+  const tabs: (IFicheTab & { section?: string })[] = [
+    GENERAL_TAB,
     { id: 'staffs', label: 'Staff', icon: Users, section: 'staffs' },
     { id: 'personnages', label: 'Personnages', icon: Users, section: 'characters' },
     ...(anime ? [{ id: 'musiques', label: 'Musiques', icon: Music, section: 'tracks' }] : []),
     { id: 'activites', label: 'Activités', icon: Activity, section: 'activities' },
     { id: 'statistiques', label: 'Statistiques', icon: BarChart3, section: 'stats' },
   ];
-  const goTab = (tab: (typeof tabs)[number]) => {
-    setTabsOpen(false);
-    if (tab.path) showSoon(`L’onglet « ${tab.label} »`);
-    else scroll.current?.scrollTo({ y: tab.section === 'top' ? 0 : Math.max(0, (offsets.current[tab.section ?? ''] ?? 0) - 8), animated: true });
+  const goSection = (section?: string) => {
+    const y = section ? offsets.current[section] : 0;
+    if (y === undefined) return;
+    scroll.current?.scrollTo({ y: section ? Math.max(0, (offsets.current.grid ?? 0) + y - 8) : 0, animated: true });
   };
   const at = (key: string) => (y: number) => {
     offsets.current[key] = y;
@@ -430,7 +429,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
                 ))}
               </View>
               {community && community.count > 0 ? (
-                <Pressable onPress={() => goTab({ id: 'community', label: '', icon: Users, section: 'community' })} style={styles.socialPill}>
+                <Pressable onPress={() => goSection('community')} style={styles.socialPill}>
                   <View style={styles.socialAvatars}>
                     {memberAvatars.map((e, i) => (
                       <View key={e.member.id} style={[styles.avatarRing, i > 0 && { marginLeft: -8 }]}>
@@ -472,63 +471,27 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
           </Pressable>
         ) : null}
 
-        {/* Barre d'actions (`MediaActionBar`, téléphone). */}
-        <View style={styles.actionBar}>
-          <ListEntrySheetTrigger entry={entry} loading={mine.isPending} onPress={() => setManageOpen(true)} />
-          <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={styles.tabButton}>
-            <LayoutList size={16} color={Tw.color.foreground} />
-            <Txt size="sm">Général</Txt>
-            <ChevronDown size={14} color={alpha(Tw.color.foreground, 0.6)} style={styles.tabChevron} />
-          </Pressable>
-          {lastRead ? (
-            <Button label={`Continuer · ${anime ? 'Ép.' : 'Ch.'} ${lastRead.number}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: lastRead.url, t: String(Date.now()) } })} />
-          ) : null}
-        </View>
-        <View style={styles.secondary}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: !!favorite.data }} onPress={() => toggleFavorite.mutate()} style={styles.secondaryButton}>
-            <Heart size={16} color={favorite.data ? Tw.color.rose400 : Tw.color.foreground} fill={favorite.data ? Tw.color.rose400 : 'transparent'} />
-            <Txt size="sm" weight="medium">
-              Favori
-            </Txt>
-          </Pressable>
-          {recommendations.data ? (
-            <Pressable accessibilityRole="button" onPress={() => setRecommendOpen(true)} style={styles.secondaryButton}>
-              <Send size={16} color={Tw.color.foreground} />
-              <Txt size="sm" weight="medium">
-                Recommander
-              </Txt>
-            </Pressable>
-          ) : null}
-          <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `${mediaTitle(data)} — ${WEB_URL}${sitePath}` }).catch(() => undefined)} style={styles.secondaryButton}>
-            <Share2 size={16} color={Tw.color.foreground} />
-            <Txt size="sm" weight="medium">
-              Partager
-            </Txt>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Plus d'actions" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen((open) => !open)} style={styles.secondaryButton}>
-            <Txt size="sm" weight="bold">
-              ⋯
-            </Txt>
-          </Pressable>
-        </View>
-        {moreOpen ? (
-          <View style={styles.secondary}>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/propose/${kind}/${id}` as Href)} style={styles.secondaryButton}>
-              <Pencil size={16} color={Tw.color.foreground} />
-              <Txt size="sm" weight="medium">
-                Proposer une modification
-              </Txt>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setReportOpen(true)} style={styles.secondaryButton}>
-              <TriangleAlert size={16} color={Tw.color.foreground} />
-              <Txt size="sm" weight="medium">
-                Signaler
-              </Txt>
-            </Pressable>
-          </View>
-        ) : null}
+        <FicheBar
+          leading={<ListEntrySheetTrigger entry={entry} loading={mine.isPending} onPress={() => setManageOpen(true)} />}
+          trailing={
+            lastRead ? (
+              <Button label={`Continuer · ${anime ? 'Ép.' : 'Ch.'} ${lastRead.number}`} onPress={() => router.navigate({ pathname: '/reading', params: { url: lastRead.url, t: String(Date.now()) } })} />
+            ) : null
+          }
+          tabs={tabs}
+          onTab={(tabId) => goSection(tabs.find((tab) => tab.id === tabId)?.section)}
+          actions={[
+            { id: 'favori', label: 'Favori', icon: Heart, activeColor: favorite.data ? Tw.color.rose400 : undefined, onPress: () => toggleFavorite.mutate() },
+            ...(recommendations.data ? [{ id: 'recommander', label: 'Recommander', icon: Send, onPress: () => setRecommendOpen(true) }] : []),
+            { id: 'partager', label: 'Partager', icon: Share2, onPress: () => void Share.share({ message: `${mediaTitle(data)} — ${WEB_URL}${sitePath}` }).catch(() => undefined) },
+          ]}
+          more={[
+            { id: 'proposer', label: 'Proposer une modification', icon: Pencil, onPress: () => router.push(`/propose/${kind}/${id}` as Href) },
+            { id: 'signaler', label: 'Signaler', icon: TriangleAlert, onPress: () => setReportOpen(true) },
+          ]}
+        />
 
-        <SectionGrid columns={width >= 900 ? 2 : 1} style={[styles.sections, wide && styles.sectionsWide]}>
+        <SectionGrid columns={width >= 900 ? 2 : 1} onTop={at('grid')} style={[styles.sections, wide && styles.sectionsWide]}>
           {synopsis ? (
             <SectionCard title="Synopsis" icon={BookOpen}>
               <Txt
@@ -829,24 +792,6 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
       <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} targetId={id} targetType={anime ? 'Anime' : 'Manga'} targetName={mediaTitle(data)} />
 
       <ManageEntry kind={kind} media={data} entry={entry} open={manageOpen} onClose={() => setManageOpen(false)} genres={genres.map((g) => g.name)} hideViewEntity />
-
-      <BottomSheet open={tabsOpen} onClose={() => setTabsOpen(false)} title="Navigation">
-        <View style={styles.tabList}>
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = tab.id === 'general';
-            return (
-              <Pressable key={tab.id} onPress={() => goTab(tab)} style={[styles.tabItem, active && styles.tabItemSelected, tab.path ? { opacity: SOON_OPACITY } : null]}>
-                <Icon size={20} color={active ? Selected.color : Tw.color.mutedForeground} />
-                <Txt size="sm" weight="semibold" color={active ? Selected.color : Tw.color.mutedForeground} style={styles.flex}>
-                  {tab.label}
-                </Txt>
-                {tab.path ? <Txt size="xs" color={Tw.color.mutedForeground}>Bientôt</Txt> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </BottomSheet>
     </Page>
   );
 }
@@ -926,11 +871,6 @@ const styles = StyleSheet.create({
   adult: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   adultText: { textAlign: 'center' },
   missing: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginHorizontal: ScreenGutter, minHeight: 44 },
-  secondary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: ScreenGutter, paddingTop: 8 },
-  secondaryButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: Tw.color.border },
-  actionBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: ScreenGutter, borderTopWidth: 1, borderBottomWidth: 1, borderColor: alpha(Tw.color.foreground, 0.05), marginTop: 8 },
-  tabButton: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 12, borderRadius: Tw.radius.lg, backgroundColor: Tw.color.card },
-  tabChevron: { marginLeft: 'auto' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Tw.radius.lg },
   sections: { paddingTop: 20, paddingHorizontal: ScreenGutter },
   sectionsWide: { paddingHorizontal: 24 },
@@ -947,9 +887,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   emptyTracks: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Tw.radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Tw.color.border, padding: 12 },
-  tabList: { paddingBottom: 24, gap: 4 },
-  tabItem: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: Tw.radius.lg, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 16, paddingVertical: 14 },
-  tabItemSelected: { backgroundColor: Selected.backgroundColor, borderColor: Selected.borderColor },
 });
 
 /** Garde d'erreur : une erreur imprévue reste dans l'écran (R1). */

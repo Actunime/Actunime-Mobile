@@ -1,4 +1,5 @@
-import { CharacterGenderObj, CharacterRoleObj, CompanyTypeObj, TrackTypeObj } from '@actunime/types';
+import { CharacterGenderObj, CharacterRoleObj, CompanyTypeObj, TrackTypeObj, VoiceLanguageObj } from '@actunime/types';
+import { VOICE_JOB_NAME, buildEntityRelation, type EntityRelationKind } from '@actunime/validations';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
@@ -7,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { FormChips } from '@/components/form-chips';
 import { Field, NumberField } from '@/components/form-fields';
 import { SettingsCard, SettingsPage, StatusNote } from '@/components/settings/settings-ui';
 import { EmptyState, ErrorState, Loading, errorMessage } from '@/components/states';
@@ -18,19 +20,28 @@ import { entityBadge, entityImage, entityName } from '@/lib/entity';
 import { mediaTitle } from '@/lib/media';
 import { buildRelationAdd, buildRelationCreate, type RelationKind } from '@/lib/propose';
 
-const CONFIG: Record<RelationKind, { entity: 'track' | 'company' | 'character' | 'person'; title: string; hint: string; empty: string; icon: typeof Music; create: string; nameLabel: string }> = {
+type CompleteKind = RelationKind | EntityRelationKind;
+const WHATS: readonly string[] = ['tracks', 'companies', 'characters', 'staffs', 'actors', 'artists'] satisfies CompleteKind[];
+const isPersonOfEntity = (what: CompleteKind): what is EntityRelationKind => what === 'actors' || what === 'artists';
+const LANGUAGE_OPTIONS = Object.entries(VoiceLanguageObj).map(([value, language]) => ({ value, label: language.label }));
+
+const CONFIG: Record<CompleteKind, { entity: 'track' | 'company' | 'character' | 'person'; title: string; hint: string; empty: string; icon: typeof Music; create: string; nameLabel: string }> = {
   tracks: { entity: 'track', title: 'Ajouter une musique', hint: 'Rechercher une musique', empty: 'Aucune musique trouvée.', icon: Music, create: 'Elle n’est pas dans la liste ? La créer', nameLabel: 'Titre de la musique' },
   staffs: { entity: 'person', title: 'Ajouter un membre du staff', hint: 'Rechercher une personne', empty: 'Aucune personne trouvée.', icon: User, create: 'Elle n’est pas dans la liste ? La créer', nameLabel: 'Nom de la personne' },
   characters: { entity: 'character', title: 'Ajouter un personnage', hint: 'Rechercher un personnage', empty: 'Aucun personnage trouvé.', icon: User, create: 'Il n’est pas dans la liste ? Le créer', nameLabel: 'Nom du personnage' },
+  actors: { entity: 'person', title: 'Ajouter un doubleur', hint: 'Rechercher une personne', empty: 'Aucune personne trouvée.', icon: User, create: 'La personne n’est pas dans la liste ? La créer', nameLabel: 'Nom de la personne' },
+  artists: { entity: 'person', title: 'Ajouter un artiste', hint: 'Rechercher une personne', empty: 'Aucune personne trouvée.', icon: User, create: 'La personne n’est pas dans la liste ? La créer', nameLabel: 'Nom de la personne' },
   companies: { entity: 'company', title: 'Ajouter une société', hint: 'Rechercher un studio, un éditeur…', empty: 'Aucune société trouvée.', icon: Building2, create: 'Elle n’est pas dans la liste ? La créer', nameLabel: 'Nom de la société' },
 };
 
 /** Types proposés à la création : seul strict minimum demandé, le reste de la fiche sera complété plus tard. */
-const TYPE_OPTIONS: Record<RelationKind, { value: string; label: string }[]> = {
+const TYPE_OPTIONS: Record<CompleteKind, { value: string; label: string }[]> = {
   tracks: Object.values(TrackTypeObj).map((type) => ({ value: type.value, label: type.label })),
   companies: Object.entries(CompanyTypeObj).map(([value, label]) => ({ value, label })),
   characters: [],
   staffs: [],
+  actors: [],
+  artists: [],
 };
 
 /** Rôle dans l'œuvre (obligatoire) et genre (facultatif) d'un personnage. */
@@ -44,17 +55,23 @@ const GENDER_OPTIONS = Object.entries(CharacterGenderObj).map(([value, gender]) 
 export default function CompleteScreen() {
   const { kind: rawKind, id, what: rawWhat } = useLocalSearchParams<{ kind: string; id: string; what: string }>();
   const kind: MediaKind = rawKind === 'manga' ? 'manga' : 'anime';
-  const what: RelationKind = rawWhat === 'companies' ? 'companies' : rawWhat === 'characters' ? 'characters' : rawWhat === 'staffs' ? 'staffs' : 'tracks';
+  const what: CompleteKind = WHATS.includes(rawWhat) ? (rawWhat as CompleteKind) : 'tracks';
+  const ofEntity = isPersonOfEntity(what);
+  const entityKind = what === 'artists' ? 'track' : 'character';
   const config = CONFIG[what];
   const Icon = config.icon;
 
-  const media = useQuery({ queryKey: ['media', kind, id], queryFn: () => api.getMedia(kind, id), enabled: !!id });
+  const media = useQuery({ queryKey: ['media', kind, id], queryFn: () => api.getMedia(kind, id), enabled: !!id && !ofEntity });
+  const owner = useQuery({ queryKey: ['entity', entityKind, id], queryFn: () => api.getEntity(entityKind, id), enabled: !!id && ofEntity });
   const linked = useQuery({
-    queryKey: ['media-links', kind, id, what, 'all'],
-    queryFn: () => api.getMediaLinks(kind, id, what, 100),
+    queryKey: ['complete-linked', ofEntity ? entityKind : kind, id, what],
+    queryFn: async () => {
+      if (isPersonOfEntity(what)) return (await api.getEntityRelation(entityKind, id, what, 1, 100)).results.map((person) => person.id);
+      return (await api.getMediaLinks(kind, id, what, 100)).results.flatMap((link) => (link.data?.id ? [link.data.id] : []));
+    },
     enabled: !!id,
   });
-  const linkedIds = new Set((linked.data?.results ?? []).map((link) => link.data?.id).filter(Boolean));
+  const linkedIds = new Set(linked.data ?? []);
 
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
@@ -74,28 +91,43 @@ export default function CompleteScreen() {
   const [type, setType] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [gender, setGender] = useState<string | null>(null);
-  const [job, setJob] = useState<number | null>(null);
+  const [pickedJob, setJob] = useState<number | null>(null);
+  const [language, setLanguage] = useState<string | null>(null);
+  // Un doubleur n'a qu'un poste possible : il est rempli tout seul. Introuvable, il se demande comme les autres.
+  const voiceJob = useQuery({
+    queryKey: ['metadata', 'JOB', 'voice'],
+    queryFn: async () => (await api.searchMetadata('JOB', VOICE_JOB_NAME)).find((meta) => meta.name === VOICE_JOB_NAME)?.id ?? null,
+    enabled: what === 'actors',
+    staleTime: Infinity,
+  });
+  const askJob = what === 'staffs' || what === 'artists' || (what === 'actors' && (voiceJob.isError || voiceJob.data === null));
+  const job = askJob ? pickedJob : voiceJob.data === undefined || voiceJob.data === null ? null : Number(voiceJob.data);
   const [start, setStart] = useState<number | undefined>(undefined);
   const [end, setEnd] = useState<number | undefined>(undefined);
   const withEpisodes = what === 'tracks' && kind === 'anime';
   const isCharacter = what === 'characters';
   // Le rôle est obligatoire pour un personnage (il décrit sa place dans l'œuvre) ; le type pour une musique ou une société.
-  const isStaff = what === 'staffs';
+  const isStaff = what === 'staffs' || ofEntity;
   const canCreate = name.trim().length > 0 && (isCharacter ? !!role : isStaff ? job !== null : !!type);
   const canAddPicked = isStaff ? job !== null : !isCharacter || !!role;
   const send = useMutation({
-    mutationFn: () =>
-      api.proposeRelationAdd(
+    mutationFn: () => {
+      if (isPersonOfEntity(what)) {
+        const relation = buildEntityRelation(what, { id: creating ? undefined : picked?.id, name, job: job as number, language: language ?? undefined });
+        return api.proposeEntity(entityKind, id, [{ key: what, label: config.title, relation }]);
+      }
+      return api.proposeRelationAdd(
         kind,
         id,
         creating
           ? buildRelationCreate(what, { name, type: type ?? undefined, role: role ?? undefined, gender: gender ?? undefined, job: job ?? undefined, startEpisode: start, endEpisode: end })
           : buildRelationAdd(what, { id: picked!.id, startEpisode: start, endEpisode: end, role: role ?? undefined, job: job ?? undefined }),
-      ),
+      );
+    },
   });
 
   return (
-    <SettingsPage title={config.title} description={media.data ? mediaTitle(media.data) : undefined}>
+    <SettingsPage title={config.title} description={owner.data ? entityName(owner.data) : media.data ? mediaTitle(media.data) : undefined}>
       {send.isSuccess ? (
         <SettingsCard>
           <StatusNote tone="success">Proposition envoyée. La modération la vérifie ; tu peux suivre son avancement dans « Propositions ».</StatusNote>
@@ -115,8 +147,9 @@ export default function CompleteScreen() {
               ) : null}
             </View>
           </View>
-          {isCharacter ? <Chips label="Rôle dans l’œuvre" options={ROLE_OPTIONS} value={role} onChange={setRole} /> : null}
-          {isStaff ? <JobPicker value={job} onChange={setJob} /> : null}
+          {isCharacter ? <FormChips label="Rôle dans l’œuvre" options={ROLE_OPTIONS} value={role} onChange={setRole} /> : null}
+          {askJob ? <JobPicker value={job} onChange={setJob} /> : null}
+          {ofEntity ? <LanguageChips value={language} onChange={setLanguage} /> : null}
           {withEpisodes ? <EpisodeFields start={start} end={end} onStart={setStart} onEnd={setEnd} /> : null}
           {send.isError ? <StatusNote tone="error">{errorMessage(send.error)}</StatusNote> : null}
           <Button label={send.isPending ? 'Envoi…' : 'Proposer l’ajout'} disabled={!canAddPicked || send.isPending} onPress={() => send.mutate()} />
@@ -129,13 +162,16 @@ export default function CompleteScreen() {
           </Field>
           {isCharacter ? (
             <>
-              <Chips label="Rôle dans l’œuvre" options={ROLE_OPTIONS} value={role} onChange={setRole} />
-              <Chips label="Genre (facultatif)" options={GENDER_OPTIONS} value={gender} onChange={(value) => setGender(gender === value ? null : value)} />
+              <FormChips label="Rôle dans l’œuvre" options={ROLE_OPTIONS} value={role} onChange={setRole} />
+              <FormChips label="Genre (facultatif)" options={GENDER_OPTIONS} value={gender} onChange={(value) => setGender(gender === value ? null : value)} />
             </>
           ) : isStaff ? (
-            <JobPicker value={job} onChange={setJob} />
+            <>
+              {askJob ? <JobPicker value={job} onChange={setJob} /> : null}
+              {ofEntity ? <LanguageChips value={language} onChange={setLanguage} /> : null}
+            </>
           ) : (
-            <Chips label="Type" options={TYPE_OPTIONS[what]} value={type} onChange={setType} />
+            <FormChips label="Type" options={TYPE_OPTIONS[what]} value={type} onChange={setType} />
           )}
           {withEpisodes ? <EpisodeFields start={start} end={end} onStart={setStart} onEnd={setEnd} /> : null}
           <Txt size="xs" color={Tw.color.mutedForeground}>
@@ -193,7 +229,7 @@ export default function CompleteScreen() {
 function JobPicker({ value, onChange }: Readonly<{ value: number | null; onChange: (value: number) => void }>) {
   const [filter, setFilter] = useState('');
   const jobs = useQuery({ queryKey: ['metadata', 'JOB'], queryFn: () => api.searchMetadata('JOB'), staleTime: 30 * 60_000 });
-  const shown = (jobs.data ?? []).filter((job) => job.name.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, 14);
+  const shown = (jobs.data ?? []).map((job) => ({ ...job, id: Number(job.id) })).filter((job) => job.name.toLowerCase().includes(filter.trim().toLowerCase())).slice(0, 14);
   return (
     <Field label="Poste" hint={value === null ? 'obligatoire' : undefined}>
       <TextInput value={filter} onChangeText={setFilter} placeholder="Filtrer les postes…" placeholderTextColor={Colors.textSecondary} autoCapitalize="none" autoCorrect={false} style={styles.input} />
@@ -214,23 +250,8 @@ function JobPicker({ value, onChange }: Readonly<{ value: number | null; onChang
   );
 }
 
-function Chips({ label, options, value, onChange }: Readonly<{ label: string; options: { value: string; label: string }[]; value: string | null; onChange: (value: string) => void }>) {
-  return (
-    <Field label={label}>
-      <View style={styles.chips}>
-        {options.map((option) => {
-          const selected = value === option.value;
-          return (
-            <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(option.value)} style={[styles.chip, selected && styles.chipSelected]}>
-              <Txt size="sm" weight="semibold" color={selected ? Selected.color : Tw.color.mutedForeground}>
-                {option.label}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
-    </Field>
-  );
+function LanguageChips({ value, onChange }: Readonly<{ value: string | null; onChange: (value: string | null) => void }>) {
+  return <FormChips label="Langue" hint="facultatif" options={LANGUAGE_OPTIONS} value={value} onChange={(next) => onChange(next === value ? null : next)} />;
 }
 
 function EpisodeFields({ start, end, onStart, onEnd }: Readonly<{ start?: number; end?: number; onStart: (v: number | undefined) => void; onEnd: (v: number | undefined) => void }>) {

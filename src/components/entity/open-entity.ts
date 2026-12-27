@@ -16,3 +16,8 @@ export function openMediaRelations(kind: MediaKind, id: string, what: 'character
 export function openEntityRelations(kind: EntityKind, id: string, what: EntityRelation): void {
   router.push({ pathname: '/relations', params: { scope: 'entity', kind, id, what } });
 }
+
+/** Rattacher une personne à une fiche : doubleur d'un personnage, artiste d'une musique. */
+export function openEntityComplete(kind: EntityKind, id: string, what: 'actors' | 'artists'): void {
+  router.push(`/complete/${kind}/${encodeURIComponent(id)}/${what}` as Href);
+}
