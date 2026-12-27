@@ -5,7 +5,19 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 - Sections possibles : Nouveautés, Améliorations, Corrections. 8 lignes au plus en tout.
 -->
 
+## Nouveautés
+
+- Les pages des personnages, personnes, sociétés et musiques ont la même barre que les animes, avec leurs statistiques (sauf les musiques).
+- Tu peux y proposer une modification, changer l'image, et ajouter un doubleur ou un artiste.
+- Tu peux aussi proposer une nouvelle affiche ou une nouvelle bannière pour un anime ou un manga.
+
 ## Améliorations
 
 - Dans « Amis », on voit enfin ce qui s'est passé : « Anime terminé », « Chapitres 17 et 18 lus », avec une barre de progression.
 - Un bouton « Ajouter » met directement dans ta liste ce que regardent tes amis.
+
+## Corrections
+
+- Les pages Communauté et Contributeurs, les filtres par genre ou par tag et la liste d'un membre se chargent à nouveau.
+- Le menu des sections d'une fiche t'amène au bon endroit.
+- La date de naissance d'une personne n'est plus décalée d'un jour.
