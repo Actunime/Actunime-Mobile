@@ -5,11 +5,14 @@ Note de la prochaine version, lue par les membres dans la fenêtre de mise à jo
 - Sections possibles : Nouveautés, Améliorations, Corrections. 8 lignes au plus en tout.
 -->
 
+## Nouveautés
+
+- La page de thème est refaite : l’aperçu reste sous tes yeux et toutes les couleurs se choisissent de la même façon.
+- Chaque palier de contribution débloque maintenant quelque chose, dès ta première contribution.
+- Le Soutien s’appelle désormais Ultinime, avec une page qui dit clairement ce que tu y gagnes.
+- Avec Ultinime, tes statistiques se regardent sur une année, les 30 derniers jours ou les dates de ton choix.
+- Tu peux envoyer une photo animée depuis ton téléphone, dès 500 contributions ou avec Ultinime.
+
 ## Améliorations
 
-- Quand tu proposes une modification, vider un champ propose bien de l’effacer.
-- La section des épisodes Crunchyroll n’apparaît plus sur les fiches.
-
-## Corrections
-
-- Ce que tu écris dans une proposition n’est plus perdu si la fiche se recharge.
+- Sur les profils, chaque badge a son emblème : touche-le pour savoir ce qu’il apporte.
