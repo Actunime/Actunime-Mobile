@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
-import { Flame, Info, TriangleAlert } from 'lucide-react-native';
+import { Check, Flame, Info, TriangleAlert } from 'lucide-react-native';
 import {
   AudienceScaleIntro,
   AudienceScaleNotes,
@@ -19,17 +19,20 @@ import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw, alpha } from '@/constants/theme';
+import { AUDIENCE_PAUSE_KEY, AUDIENCE_PAUSE_MS, isAudiencePaused } from '@/lib/audience-pause';
 import { WEB_URL } from '@/lib/config';
 
 /** Même clé et même forme (`Anime:<id>`) que l'accord mémorisé par le site. */
 const STORAGE_KEY = 'actunime_mature_ack';
 const accepted = new Set<string>();
+let pausedUntil = 0;
 let loaded: Promise<void> | null = null;
 let isLoaded = false;
 
 function loadAccepted(): Promise<void> {
-  loaded ??= AsyncStorage.getItem(STORAGE_KEY)
-    .then((raw) => {
+  loaded ??= Promise.all([AsyncStorage.getItem(STORAGE_KEY), AsyncStorage.getItem(AUDIENCE_PAUSE_KEY)])
+    .then(([raw, until]) => {
+      pausedUntil = Number(until);
       const parsed: unknown = JSON.parse(raw ?? '[]');
       if (Array.isArray(parsed)) parsed.forEach((v) => typeof v === 'string' && accepted.add(v));
     })
@@ -46,28 +49,35 @@ export const audienceLabel = (audience: IMediaAudience): string => MediaAudience
 export const warnedAudience = (audience?: IMediaAudience | null): 'MATURE' | 'RED_ZONE' | null =>
   audience === 'MATURE' || audience === 'RED_ZONE' ? audience : null;
 
-/** Accord donné pour cette œuvre : relu au démarrage, gardé d'une ouverture de l'app à l'autre. */
+/** Accord donné pour cette œuvre et pause de 24 h : relus au démarrage, gardés d'une ouverture de l'app à l'autre. */
 export function useAudienceAck(key: string) {
   // L'accord vit dans l'état React : le compilateur React mémoïse la lecture d'un `Set` du module, qui ne se verrait pas.
   const [ready, setReady] = useState(isLoaded);
   const [ok, setOk] = useState(() => accepted.has(key));
+  const [paused, setPaused] = useState(() => isAudiencePaused(pausedUntil));
   useEffect(() => {
     let alive = true;
     void loadAccepted().then(() => {
       if (!alive) return;
       setOk(accepted.has(key));
+      setPaused(isAudiencePaused(pausedUntil));
       setReady(true);
     });
     return () => {
       alive = false;
     };
   }, [key]);
-  const accept = () => {
+  const accept = (pause: boolean) => {
+    if (pause) {
+      pausedUntil = Date.now() + AUDIENCE_PAUSE_MS;
+      setPaused(true);
+      AsyncStorage.setItem(AUDIENCE_PAUSE_KEY, String(pausedUntil)).catch(() => undefined);
+    }
     accepted.add(key);
     setOk(true);
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([...accepted])).catch(() => undefined);
   };
-  return { ready, accepted: ok, accept };
+  return { ready, accepted: ok, paused, accept };
 }
 
 /** Tableau « Comment Actunime classe le public » en panneau du bas, comme sur le site mobile (E228). */
@@ -189,8 +199,9 @@ export function AudienceWarning({
   title,
   onContinue,
   onBack,
-}: Readonly<{ level: 'MATURE' | 'RED_ZONE'; title: string; onContinue: () => void; onBack: () => void }>) {
+}: Readonly<{ level: 'MATURE' | 'RED_ZONE'; title: string; onContinue: (pause: boolean) => void; onBack: () => void }>) {
   const [scaleOpen, setScaleOpen] = useState(false);
+  const [pause, setPause] = useState(false);
   const red = level === 'RED_ZONE';
   const text = AudienceWarningText[level];
   const description = red ? `« ${title} » est en Zone rouge : ${text}` : `« ${title} » : ${text}`;
@@ -218,11 +229,22 @@ export function AudienceWarning({
           {red ? (
             <>
               <Button label="Retour" onPress={onBack} />
-              <Button label="Entrer quand même" variant="destructive" onPress={onContinue} />
+              <Button label="Entrer quand même" variant="destructive" onPress={() => onContinue(false)} />
             </>
           ) : (
             <>
-              <Button label="Continuer" onPress={onContinue} />
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: pause }}
+                onPress={() => setPause(!pause)}
+                style={styles.pause}
+              >
+                <View style={[styles.checkbox, pause && styles.checkboxOn]}>
+                  {pause ? <Check size={14} color={Tw.color.primaryForeground} /> : null}
+                </View>
+                <Txt size="sm">Ne plus afficher pendant 24 h</Txt>
+              </Pressable>
+              <Button label="Continuer" onPress={() => onContinue(pause)} />
               <Button label="Retour" variant="outline" onPress={onBack} />
             </>
           )}
@@ -284,4 +306,15 @@ const styles = StyleSheet.create({
   redTitle: { textTransform: 'uppercase', letterSpacing: 1 },
   center: { textAlign: 'center' },
   buttons: { alignSelf: 'stretch', gap: 8, paddingTop: 4 },
+  pause: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44 },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: Tw.color.mutedForeground,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: Tw.color.primary, borderColor: Tw.color.primary },
 });

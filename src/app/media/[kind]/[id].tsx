@@ -40,6 +40,7 @@ import { Pressable } from '@/components/tap';
 import { ListEntrySheetTrigger } from '@/components/media/list-button';
 import { openEntity, openMediaRelations } from '@/components/entity/open-entity';
 import { openMember } from '@/components/member/open-member';
+import { needsAudienceWarning } from '@/lib/audience-pause';
 import { SOON_OPACITY, showSoon } from '@/lib/soon';
 import { RecommendSheet } from '@/components/recommendations/recommend-sheet';
 import { ReportSheet } from '@/components/report/report-sheet';
@@ -208,7 +209,7 @@ export function MediaDetail({ kind, id, embedded = false }: Readonly<{ kind: Med
 
   const data = media.data;
   const warned = warnedAudience(data.audience);
-  if (warned && !audienceAck.accepted) {
+  if (warned && needsAudienceWarning(warned, audienceAck)) {
     return <Page>{audienceAck.ready ? <AudienceWarning level={warned} title={mediaTitle(data)} onContinue={audienceAck.accept} onBack={() => router.back()} /> : null}</Page>;
   }
   const anime = kind === 'anime';
