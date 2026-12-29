@@ -13,6 +13,22 @@ export function scrubText(text: string): string {
   return text.replace(URL_IN_TEXT, '[adresse]').replace(EMAIL, '[courriel]').replace(QUOTED, '« … »');
 }
 
+/** Seules informations d'appareil envoyées ; la même liste est tenue côté natif (`EventCleaner.kt`). */
+const KEPT: Record<string, string[]> = {
+  device: ['manufacturer', 'brand', 'model', 'archs', 'memory_size', 'low_memory'],
+  app: ['app_version', 'app_build', 'in_foreground'],
+  os: ['name', 'version'],
+};
+
+function keepTechnical(contexts: ErrorEvent['contexts']): ErrorEvent['contexts'] {
+  const kept: NonNullable<ErrorEvent['contexts']> = {};
+  for (const [name, fields] of Object.entries(KEPT)) {
+    const entries = Object.entries(contexts?.[name] ?? {}).filter(([field]) => fields.includes(field));
+    if (entries.length > 0) kept[name] = Object.fromEntries(entries);
+  }
+  return kept;
+}
+
 /** Rapport technique seul : ni compte, ni appareil nommé, ni contenu. Les refus de l'API sont déjà suivis par l'API. */
 export function prepareEvent(event: ErrorEvent, hint: EventHint, route: string): ErrorEvent | null {
   if (hint.originalException instanceof ApiError) return null;
@@ -20,7 +36,7 @@ export function prepareEvent(event: ErrorEvent, hint: EventHint, route: string):
   delete event.request;
   delete event.extra;
   delete event.server_name;
-  if (event.contexts?.device) delete event.contexts.device.name;
+  event.contexts = keepTechnical(event.contexts);
   if (event.message) event.message = scrubText(event.message);
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = scrubText(exception.value);

@@ -20,7 +20,7 @@ describe('rapport d’erreur', () => {
       user: { id: '1', ip_address: '1.2.3.4' },
       extra: { saisie: 'texte' },
       request: { url: 'https://site.example' },
-      contexts: { device: { name: 'Téléphone de Léa', model: 'Pixel 7' } },
+      contexts: { device: { id: 'installation', name: 'Téléphone de Léa', model: 'Pixel 7' }, culture: { timezone: 'Europe/Paris' } },
       exception: { values: [{ type: 'TypeError', value: 'lecture de https://site.example/x' }] },
     } as unknown as ErrorEvent;
     const sent = prepareEvent(event, {}, '/media/anime/1');

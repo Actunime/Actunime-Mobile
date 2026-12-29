@@ -4,8 +4,10 @@ import { currentScreen } from './analytics';
 import { API_URL } from './config';
 import { hasErrorConsent, onErrorConsentChange } from './error-consent';
 import { prepareBreadcrumb, prepareEvent } from './error-event';
+import { NativeErrors } from '../../modules/actunime-errors/src';
 
 /** Erreurs de l'application vers GlitchTip : inactif sans `EXPO_PUBLIC_SENTRY_DSN`, et seulement avec l'accord du membre. */
+const ENVIRONMENT = 'beta';
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim() ?? '';
 
 let started = false;
@@ -19,10 +21,15 @@ export function startErrorReports(version: string): void {
   }
   if (started || !hasErrorConsent()) return;
   started = true;
+  const release = `v${version}`;
+  NativeErrors.start(dsn, release, ENVIRONMENT);
   Sentry.init({
     dsn,
-    environment: 'beta',
-    release: `v${version}`,
+    environment: ENVIRONMENT,
+    release,
+    // Déjà démarré ci-dessus, avec le nettoyage natif que cette option ne permet pas.
+    autoInitializeNativeSdk: false,
+    enableNativeNagger: false,
     sendDefaultPii: false,
     attachScreenshot: false,
     attachViewHierarchy: false,
