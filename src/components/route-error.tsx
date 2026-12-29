@@ -1,20 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, type ErrorBoundaryProps } from 'expo-router';
 import { TriangleAlert } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/tw';
 import { ScreenGutter, Tw } from '@/constants/theme';
 import { BackButton } from '@/components/back-button';
+import { reportScreenError } from '@/lib/error-reports';
 
 /**
  * Garde d'erreur de chaque écran (export `ErrorBoundary` d'Expo Router) : une erreur imprévue reste dans l'écran,
  * dite en français avec « Réessayer », au lieu de fermer toute l'app (règles R1, R2). La barre du bas reste utilisable.
  */
-export function RouteError({ retry }: Readonly<ErrorBoundaryProps>) {
+export function RouteError({ error, retry }: Readonly<ErrorBoundaryProps>) {
   const client = useQueryClient();
+  useEffect(() => reportScreenError(error), [error]);
   const again = async () => {
     // Recharge les données de l'écran : une réponse inattendue gardée en cache referait échouer l'affichage.
     await client.invalidateQueries();

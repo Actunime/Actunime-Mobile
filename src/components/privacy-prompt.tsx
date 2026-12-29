@@ -11,6 +11,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Tw } from '@/constants/theme';
 import { setAudienceConsent, setAudienceObjection, useAudienceChoices } from '@/lib/analytics';
 import { WEB_URL } from '@/lib/config';
+import { setErrorConsent } from '@/lib/error-consent';
 
 /** Forme choisie par le PO le 2026-12-16 : pourquoi on demande, puis trois garanties, l'anonymat en premier. */
 const GUARANTEES: { icon: LucideIcon; title: string; text: string }[] = [
@@ -24,12 +25,16 @@ const GUARANTEES: { icon: LucideIcon; title: string; text: string }[] = [
  * sur place. Réservée au membre connecté (l'app l'est aussi), après les conditions générales s'il doit les accepter.
  */
 export function PrivacyPrompt({ open, onDismiss }: Readonly<{ open: boolean; onDismiss: () => void }>) {
-  const { objection } = useAudienceChoices();
+  const { consent, objection } = useAudienceChoices();
+  const answerAll = (accepted: boolean) => {
+    setAudienceConsent(accepted);
+    setErrorConsent(accepted);
+  };
   const [customizing, setCustomizing] = useState(false);
   return (
     <BottomSheet open={open} onClose={onDismiss} title={customizing ? 'Vos choix' : 'Aidez-nous à améliorer Actunime'}>
       {customizing ? (
-        <AudienceChoices initialAnonymous={!objection} />
+        <AudienceChoices initialUsage={consent === true} initialAnonymous={!objection} />
       ) : (
         <View style={styles.body}>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.switches}>
@@ -49,10 +54,13 @@ export function PrivacyPrompt({ open, onDismiss }: Readonly<{ open: boolean; onD
                 </View>
               </View>
             ))}
+            <Txt size="xs" color={Tw.color.mutedForeground}>
+              « Accepter » active aussi le suivi des erreurs : un rapport technique nous est envoyé quand l’application plante.
+            </Txt>
           </ScrollView>
           <View style={styles.actions}>
-            <Button label="Refuser" variant="outline" style={styles.action} onPress={() => setAudienceConsent(false)} />
-            <Button label="Accepter" variant="outline" style={styles.action} onPress={() => setAudienceConsent(true)} />
+            <Button label="Refuser" variant="outline" style={styles.action} onPress={() => answerAll(false)} />
+            <Button label="Accepter" variant="outline" style={styles.action} onPress={() => answerAll(true)} />
           </View>
           <View style={styles.links}>
             <PromptLink label="Choisir en détail" role="button" onPress={() => setCustomizing(true)} />
@@ -68,19 +76,28 @@ export function PrivacyPrompt({ open, onDismiss }: Readonly<{ open: boolean; onD
   );
 }
 
-function AudienceChoices({ initialAnonymous }: Readonly<{ initialAnonymous: boolean }>) {
-  const [usage, setUsage] = useState(false);
+function AudienceChoices({ initialUsage, initialAnonymous }: Readonly<{ initialUsage: boolean; initialAnonymous: boolean }>) {
+  const [usage, setUsage] = useState(initialUsage);
+  const [errors, setErrors] = useState(false);
   const [anonymous, setAnonymous] = useState(initialAnonymous);
   return (
     <View style={styles.choices}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.switches}>
-        <AudienceSwitches usage={usage} anonymous={anonymous} onUsageChange={setUsage} onAnonymousChange={setAnonymous} />
+        <AudienceSwitches
+          usage={usage}
+          anonymous={anonymous}
+          errors={errors}
+          onUsageChange={setUsage}
+          onAnonymousChange={setAnonymous}
+          onErrorsChange={setErrors}
+        />
       </ScrollView>
       <Button
         label="Enregistrer mes choix"
         onPress={() => {
           setAudienceObjection(!anonymous);
           setAudienceConsent(usage);
+          setErrorConsent(errors);
         }}
       />
     </View>

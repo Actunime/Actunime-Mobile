@@ -7,6 +7,8 @@ import { Dimensions, Platform } from 'react-native';
 import { configureAnalytics, pageSource, trackEvent, trackScreen, userAgentFor } from '@/lib/analytics';
 import { instrumentClient } from '@/lib/analytics-events';
 import { api } from '@/lib/client';
+import { loadErrorConsent } from '@/lib/error-consent';
+import { startErrorReports } from '@/lib/error-reports';
 
 import { Updater } from '../../modules/actunime-updater/src';
 
@@ -49,6 +51,7 @@ export function useAnalytics(): void {
   useEffect(() => {
     instrumentClient(api());
     void configureAnalytics({ userAgent: userAgentFor(appVersion(), Platform.Version), screen: screenSize, storage: AsyncStorage });
+    void loadErrorConsent(AsyncStorage).then(() => startErrorReports(appVersion()));
     void trackInstalledUpdate().catch(() => undefined);
     void Linking.getInitialURL().then(trackNotificationLink).catch(() => undefined);
     const subscription = Linking.addEventListener('url', ({ url }) => trackNotificationLink(url));

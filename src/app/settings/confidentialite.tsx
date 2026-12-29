@@ -8,6 +8,7 @@ import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
 import { Selected, Tw } from '@/constants/theme';
 import { setAudienceConsent, setAudienceObjection, useAudienceChoices } from '@/lib/analytics';
+import { setErrorConsent, useErrorConsent } from '@/lib/error-consent';
 import { api, type ProfileVisibility } from '@/lib/api';
 
 const OPTIONS: { value: ProfileVisibility; label: string; description: string }[] = [
@@ -77,13 +78,16 @@ const styles = StyleSheet.create({
 
 function AudienceCard() {
   const { consent, objection } = useAudienceChoices();
+  const { accepted } = useErrorConsent();
   return (
     <SettingsCard>
       <AudienceSwitches
         usage={consent === true}
         anonymous={!objection}
+        errors={accepted === true}
         onUsageChange={setAudienceConsent}
         onAnonymousChange={(next) => setAudienceObjection(!next)}
+        onErrorsChange={setErrorConsent}
       />
     </SettingsCard>
   );

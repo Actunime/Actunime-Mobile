@@ -1,7 +1,8 @@
 const path = require('path');
-const { getDefaultConfig } = require('expo/metro-config');
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
-const config = getDefaultConfig(__dirname);
+// Configuration d'Expo, plus l'identifiant qui relie le code compilé à sa table de source (GlitchTip).
+const config = getSentryExpoConfig(__dirname, { includeWebReplay: false });
 const upstream = config.resolver.resolveRequest;
 
 // Thème global : React Native normalise toutes ses couleurs par ce module ; on le remplace par un branchement qui

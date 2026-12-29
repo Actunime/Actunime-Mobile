@@ -110,6 +110,9 @@ export function scrubPath(path: string): string {
   return path.replace(SENSITIVE_PARAM, '$1[Filtered]').replace(MEMBER_PATH, '$1[membre]');
 }
 
+/** Écran affiché, sans pseudo ni paramètre : dit où une erreur est arrivée. */
+export const currentScreen = (): string => scrubPath(currentPath || '/').split('?')[0];
+
 export function pageSource(path: string = currentPath): string {
   const [section = '', item] = path.split('?')[0].split('/').filter(Boolean);
   if (!section) return 'suivi';
