@@ -146,40 +146,6 @@ export function SmoothArea({ data, height = 190 }: Readonly<{ data: IChartEntry[
   );
 }
 
-/** Jauge circulaire d'un pourcentage (`RingGauge` du site) : l'affinité entre deux membres. */
-export function RingGauge({ value, label, size = 144 }: Readonly<{ value: number; label: string; size?: number }>) {
-  const palette = usePalette();
-  const clamped = Math.max(0, Math.min(100, value));
-  const stroke = size * 0.14;
-  const r = (size - stroke) / 2;
-  const length = 2 * Math.PI * r;
-  return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={palette.primary} strokeOpacity={0.15} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={palette.primary}
-          strokeWidth={stroke}
-          fill="none"
-          strokeDasharray={`${(length * clamped) / 100} ${length}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
-        <Txt size="2xl" weight="bold" style={styles.gauge}>
-          {`${clamped} %`}
-        </Txt>
-        <Txt size="11" color={Tw.color.mutedForeground}>
-          {label}
-        </Txt>
-      </View>
-    </View>
-  );
-}
-
 /** Bleu de la seconde forme du radar à deux séries (`#38bdf8` du site). */
 export const DUEL_COLOR = '#38bdf8';
 

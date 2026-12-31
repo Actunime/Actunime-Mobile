@@ -23,6 +23,7 @@ import type {
   INotification,
   IMember,
   IMemberDetailStats as ILibMemberDetailStats,
+  IMemberAffinity,
   IMemberPublicProfile as ILibMemberPublicProfile,
   IMetadata as ILibMetadata,
   INewsArticle as ILibNewsArticle,
@@ -84,16 +85,7 @@ export type IFavorite = IFavoris;
 export type IMyProfile = IMember;
 export type IFriendRequest = IFriendship;
 
-/** Affinité entre deux membres (`IMemberAffinity` de `@actunime/types`, pas encore dans la version publiée). */
-export interface IMemberAffinity {
-  /** Faux si blocage, listes non visibles ou membre = moi. */
-  available: boolean;
-  score: number;
-  commonCount: number;
-  viewerCount: number;
-  targetCount: number;
-  topCommon: { mediaId: string; mediaType: 'Anime' | 'Manga'; title: string | null; posterUrl?: string | null }[];
-}
+export type { IMemberAffinity };
 export type ISession = ILibSession;
 /** `activityId` : activité qui porte les réactions de l'actu (E200), servie par l'API avant la version des types installée. */
 export type INewsArticle = ILibNewsArticle & { activityId?: string | null };

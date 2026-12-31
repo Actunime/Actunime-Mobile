@@ -5,8 +5,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { CardCarousel, SectionCard, SectionGrid } from '@/components/media/detail-parts';
 import { openMedia } from '@/components/media-row';
-import { ChartWithTop, Donut, DuelRadar, RingGauge, TopList, type IDonutEntry, type ITopItem } from '@/components/member/insight-charts';
+import { ChartWithTop, Donut, DuelRadar, TopList, type IDonutEntry, type ITopItem } from '@/components/member/insight-charts';
 import { Description, HeroStat, TileRows } from '@/components/member/list-insights';
+import { CommonTastes } from '@/components/member/common-tastes';
 import { openMember } from '@/components/member/open-member';
 import { Segmented } from '@/components/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/states';
@@ -178,10 +179,7 @@ function CompareWithMe({ username, inBoard = false }: Readonly<{ username: strin
             </Txt>
             <Avatar name={targetName} url={target.avatarUrl} size={36} />
           </View>
-          <RingGauge value={affinity.score} label="de goûts en commun" />
-          <Txt size="sm" color={Tw.color.mutedForeground} style={styles.centered}>
-            {affinity.commonCount > 0 ? `${affinity.commonCount} œuvre${affinity.commonCount > 1 ? 's' : ''} en commun` : 'Aucune œuvre en commun'}
-          </Txt>
+          <CommonTastes tastes={affinity} layout="gauge" commonCount={affinity.commonCount} />
           {affinity.commonCount === 0 ? (
             <>
               <Pressable accessibilityRole="link" onPress={() => openMember(target.username)}>
@@ -308,7 +306,6 @@ function FriendsBoard() {
     const s = r[kind];
     if (activeSort === 'time') return s.minutes ? formatDuration(s.minutes) : '—';
     if (activeSort === 'score') return s.averageScore ? `${s.averageScore.toFixed(1).replace('.', ',')} / 10` : '—';
-    if (activeSort === 'affinity') return r.isMe ? '—' : `${r.affinity ?? 0} %`;
     return nf.format(s.units);
   };
   const visible = rows.filter((r) => !r.hidden).sort((a, b) => metric(b) - metric(a));
@@ -362,33 +359,31 @@ function FriendsBoard() {
                     }`}
                   </Txt>
                 </View>
-                <View style={styles.friendValue}>
+                {activeSort !== 'affinity' ? (
                   <Txt size="lg" weight="bold" color={palette.primary}>
                     {shown(r)}
                   </Txt>
-                  {!r.isMe && activeSort !== 'affinity' && r.affinity !== undefined ? (
-                    <Txt size="11" color={Tw.color.mutedForeground}>
-                      {`${r.affinity} % de goûts en commun`}
-                    </Txt>
-                  ) : null}
-                </View>
+                ) : null}
               </Pressable>
               {!r.isMe ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Comparer avec ${nameOf(r)}`}
-                  accessibilityState={{ selected: open }}
-                  onPress={() => setCompared((cur) => (cur === r.username ? null : r.username))}
-                  style={[
-                    styles.pill,
-                    open ? { borderColor: palette.primary, backgroundColor: palette.primary } : { borderColor: alpha(palette.primary, 0.4), backgroundColor: alpha(palette.primary, 0.1) },
-                  ]}
-                >
-                  <Scale size={14} color={open ? palette.primaryForeground : palette.primary} />
-                  <Txt size="xs" weight="semibold" color={open ? palette.primaryForeground : palette.primary}>
-                    {open ? 'Fermer' : 'Comparer'}
-                  </Txt>
-                </Pressable>
+                <View style={styles.friendActions}>
+                  {r.commonTastes ? <CommonTastes tastes={r.commonTastes} layout="chip" /> : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Comparer avec ${nameOf(r)}`}
+                    accessibilityState={{ selected: open }}
+                    onPress={() => setCompared((cur) => (cur === r.username ? null : r.username))}
+                    style={[
+                      styles.pill,
+                      open ? { borderColor: palette.primary, backgroundColor: palette.primary } : { borderColor: alpha(palette.primary, 0.4), backgroundColor: alpha(palette.primary, 0.1) },
+                    ]}
+                  >
+                    <Scale size={14} color={open ? palette.primaryForeground : palette.primary} />
+                    <Txt size="xs" weight="semibold" color={open ? palette.primaryForeground : palette.primary}>
+                      {open ? 'Fermer' : 'Comparer'}
+                    </Txt>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
           );
@@ -479,6 +474,6 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: alpha('#ffffff', 0.06) },
   sort: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: alpha('#ffffff', 0.08) },
   friend: { gap: 10, padding: 12, borderRadius: Tw.radius.xl, borderWidth: 1, borderColor: alpha('#ffffff', 0.06), backgroundColor: alpha(Tw.color.card, 0.5) },
+  friendActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   friendLink: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  friendValue: { alignItems: 'flex-end' },
 });

@@ -1,4 +1,3 @@
-import { ActIcon } from '@/components/act-icon';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Users } from 'lucide-react-native';
@@ -7,6 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { openMedia } from '@/components/media-row';
 import { SectionCard } from '@/components/media/detail-parts';
 import { AuraAvatar } from '@/components/member/aura-avatar';
+import { CommonTastes } from '@/components/member/common-tastes';
 import { openMember } from '@/components/member/open-member';
 import { Pressable } from '@/components/tap';
 import { Txt } from '@/components/tw';
@@ -21,7 +21,7 @@ export function ProfileSocial({ memberId, isOwner, signedIn, friendsVisible }: R
   const affinity = useAffinity(memberId, signedIn && !isOwner).data;
   const friendsData = useMemberFriends(memberId, friendsVisible).data;
   const friends = friendsData?.friends ?? [];
-  const hasAffinity = !isOwner && !!affinity?.available && affinity.commonCount > 0;
+  const hasAffinity = !isOwner && !!affinity?.available;
   if (!hasAffinity && friends.length === 0) return null;
   const total = Math.max(friendsData?.total ?? 0, friends.length);
 
@@ -30,15 +30,7 @@ export function ProfileSocial({ memberId, isOwner, signedIn, friendsVisible }: R
       <View style={styles.stack}>
         {hasAffinity && affinity ? (
           <View style={styles.stack}>
-            <View style={styles.row}>
-              <ActIcon name="gouts" gradient="tastes" size={18} />
-              <Txt size="sm" weight="semibold">
-                {affinity.score} % de goûts en commun
-              </Txt>
-            </View>
-            <Txt size="xs" color={Tw.color.mutedForeground}>
-              {affinity.commonCount > 1 ? `${affinity.commonCount} œuvres en commun` : '1 œuvre en commun'}
-            </Txt>
+            <CommonTastes tastes={affinity} commonCount={affinity.commonCount} />
             {affinity.topCommon.length > 0 ? (
               <View style={styles.row}>
                 {affinity.topCommon.map((media) => (
