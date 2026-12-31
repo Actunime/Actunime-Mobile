@@ -15,7 +15,7 @@ import { Txt } from '@/components/tw';
 import { Tw } from '@/constants/theme';
 import { entityRoute, parseDescribe } from '@/lib/activity-describe';
 import type { IListEntry, IMedia } from '@/lib/api';
-import { describeListActivity, getActivityMedia, getTargetName, type IListActivitySummary } from '@/lib/list-activity';
+import { listStartCounts, describeListActivity, getActivityMedia, getTargetName, type IListActivitySummary } from '@/lib/list-activity';
 import { LIST_STATUS_META } from '@/lib/list-status';
 import { timeAgo } from '@/lib/notifications';
 import { signatureCardTint, signatureNameColor } from '@/lib/signature';
@@ -114,9 +114,11 @@ export function ActivityCard({ activity, onOwnPage, myEntry, onMyList }: Readonl
   const hidden = !!author?.isAnonymous;
   const authorName = hidden ? 'Membre privé' : (author?.displayName ?? '');
   const isArrival = activity.action === 'AUTH_REGISTER';
-  const label = summary?.headline ?? (isArrival ? 'Vient de rejoindre Actunime' : ((ActivityActionObj as Record<string, string>)[activity.action] ?? activity.action));
+  const started = activity.action === 'LIST_START';
+  const fixedLabel = isArrival ? 'Vient de rejoindre Actunime' : started ? 'A commencé sa liste' : undefined;
+  const label = summary?.headline ?? fixedLabel ?? (ActivityActionObj as Record<string, string>)[activity.action] ?? activity.action;
   const status = summary?.status && LIST_STATUS_META[summary.status];
-  const describe = !isArrival && !(summary && (name || onOwnPage)) ? activity.describe : undefined;
+  const describe = !isArrival && !(summary && (name || onOwnPage)) ? (started ? listStartCounts(activity.metadata) : activity.describe) : undefined;
 
   const member = author ? (
     <Pressable

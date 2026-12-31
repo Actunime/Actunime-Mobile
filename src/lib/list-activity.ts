@@ -147,3 +147,14 @@ export function describeListActivity(activity: IActivity): IListActivitySummary 
   }
   return { ...base, headline: otherHeadline(kind, changes), icon: 'pencil', tone: undefined, progress: undefined };
 }
+
+/** « 34 animes et 1 manga » pour l'activité « a commencé sa liste » (E256). */
+export function listStartCounts(metadata: IActivity['metadata']): string | undefined {
+  const animes = num(metadata?.animes) ?? 0;
+  const mangas = num(metadata?.mangas) ?? 0;
+  const parts = [
+    animes > 0 ? `${animes} anime${animes > 1 ? 's' : ''}` : null,
+    mangas > 0 ? `${mangas} manga${mangas > 1 ? 's' : ''}` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' et ') : undefined;
+}

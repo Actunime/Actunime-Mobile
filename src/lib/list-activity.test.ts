@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IActivity } from '@actunime/types';
-import { describeListActivity } from './list-activity';
+import { describeListActivity, listStartCounts } from './list-activity';
 
 const activity = (action: string, metadata: Record<string, unknown>, type: 'Anime' | 'Manga' = 'Anime', total = 13) =>
   describeListActivity({
@@ -91,5 +91,13 @@ describe('describeListActivity', () => {
   it('ignore les autres familles et supporte une activité ancienne sans détail', () => {
     expect(activity('PROPOSAL_CREATE', {})).toBeNull();
     expect(activity('LIST_UPDATE', {})?.headline).toBe('Mise à jour de la liste');
+  });
+});
+
+describe('listStartCounts', () => {
+  it('compte les animes et les mangas, sans citer un nombre nul', () => {
+    expect(listStartCounts({ animes: 34, mangas: 1 })).toBe('34 animes et 1 manga');
+    expect(listStartCounts({ animes: 0, mangas: 2 })).toBe('2 mangas');
+    expect(listStartCounts(null)).toBeUndefined();
   });
 });
