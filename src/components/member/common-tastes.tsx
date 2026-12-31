@@ -92,7 +92,7 @@ export function CommonTastes({ tastes, layout = 'block', commonCount = 0 }: Read
   const summary = {
     chip: (
       <>
-        <TasteRing value={value} size={16} stroke={3} />
+        <ActIcon name="gouts" gradient="tastes" size={16} />
         <Txt size="xs" weight="semibold">
           {percent}
         </Txt>
