@@ -161,7 +161,7 @@ export function CommonTastes({ tastes, layout = 'block', commonCount = 0 }: Read
   );
 }
 
-const SOFT = alpha(Tw.color.foreground, 0.06);
+const SOFT = alpha(Tw.color.muted, 0.5);
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
